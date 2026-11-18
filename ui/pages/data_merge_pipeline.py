@@ -17,6 +17,7 @@ from PyQt6.QtWidgets import (
     QGridLayout,
     QFileDialog,
     QScrollArea,
+    QSizePolicy,
 )
 from PyQt6.QtCore import Qt, QPropertyAnimation, QEasingCurve
 from PyQt6.QtGui import QColor, QFont
@@ -28,7 +29,9 @@ from ui.components.loading_overlay import LoadingOverlay
 from services.system_config import SystemConfig
 from ui.dialogs.confirmation_dialog import show_error, show_info, show_warning
 
-from workers.data_merge_workers import _MergeWorker
+from workers.data_merge_workers import (
+    _MergeWorker, _OfficeDataLoader, OFFICE_PORTAL_KEYS,
+)
 from ui.dialogs.full_dataset_dialog import FullDatasetDialog
 from ui.widgets.merge_spinner import _MergeSpinner
 from ui.widgets.slide_stack import _SlideStack
@@ -76,6 +79,8 @@ class DataMergePipelinePage(PredictionMixin, QWidget):
         self._merge_result                = None
         self._accent                      = ACCENT
         self._on_proceed                  = None   # set by the main window
+        self._office_loader               = None
+        self._office_loaded_once          = False
 
         # Wizard navigation state
         self._current_step  = 0
@@ -327,12 +332,33 @@ class DataMergePipelinePage(PredictionMixin, QWidget):
         self._source_prog_lbl = QLabel("0 / 4 sources ready")
         self._source_prog_lbl.setObjectName("mergeCardSubtitle")
 
+        # MIS, SAO and Registrar upload from their own portals, so their
+        # data is read from the database here (Guidance admin only).
+        self._load_office_btn = QPushButton("⟳  Load Office Data")
+        self._load_office_btn.setObjectName("mergeLoadOfficeBtn")
+        self._load_office_btn.setCursor(Qt.CursorShape.PointingHandCursor)
+        self._load_office_btn.setToolTip(
+            "Load the latest data MIS, SAO and Registrar saved to the database")
+        self._load_office_btn.clicked.connect(self._load_office_data)
+
         title_layout.addWidget(icon)
         title_layout.addWidget(title)
         title_layout.addStretch()
         title_layout.addWidget(self._source_prog_lbl)
+        title_layout.addWidget(self._load_office_btn)
 
+        title_bar.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Fixed)
         layout.addWidget(title_bar)
+
+        self._office_status_lbl = QLabel(
+            "MIS, SAO and Registrar data is loaded from what each office "
+            "saved in its portal. Guidance data comes from Guidance Upload.")
+        self._office_status_lbl.setObjectName("mergeOfficeStatus")
+        self._office_status_lbl.setWordWrap(True)
+        self._office_status_lbl.setContentsMargins(24, 0, 24, 12)
+        self._office_status_lbl.setSizePolicy(
+            QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Fixed)
+        layout.addWidget(self._office_status_lbl)
         layout.addWidget(_divider())
 
         rows_container = QWidget()
@@ -1277,6 +1303,53 @@ class DataMergePipelinePage(PredictionMixin, QWidget):
             self._download_btn.setEnabled(store.unified_dataset is not None)
 
     # ==================================================================
+    # OFFICE DATA (MIS, SAO, Registrar) — read from the database
+    # ==================================================================
+
+    def showEvent(self, event):
+        super().showEvent(event)
+        # Load the offices' data the first time the page is opened.
+        if not self._office_loaded_once:
+            self._office_loaded_once = True
+            self._load_office_data()
+
+    def _load_office_data(self):
+        from services.auth_service import AuthService
+        if not AuthService.is_admin():
+            self._office_status_lbl.setText(
+                "Only the Guidance admin can load other offices' data.")
+            return
+        if self._office_loader is not None and self._office_loader.isRunning():
+            return
+        self._load_office_btn.setEnabled(False)
+        self._office_status_lbl.setText("Loading office data from the database…")
+        self._office_loader = _OfficeDataLoader()
+        self._office_loader.finished.connect(self._on_office_data_loaded)
+        self._office_loader.error.connect(self._on_office_data_error)
+        self._office_loader.start()
+
+    def _on_office_data_loaded(self, data: dict):
+        self._load_office_btn.setEnabled(True)
+        store = DataStore.get()
+        names = {"mis": "MIS", "sao": "SAO", "registrar": "Registrar"}
+        loaded, missing = [], []
+        for key in OFFICE_PORTAL_KEYS:
+            part = data.get(key)
+            if part:
+                store.set_portal(key, part["headers"], part["rows"])
+                loaded.append(f"{names[key]} {len(part['rows']):,} rows")
+            else:
+                missing.append(names[key])
+        text = ("Loaded: " + ", ".join(loaded)) if loaded else "No office data found."
+        if missing:
+            text += ("  ·  Not submitted yet: " + ", ".join(missing))
+        self._office_status_lbl.setText(text)
+
+    def _on_office_data_error(self, msg: str):
+        self._load_office_btn.setEnabled(True)
+        self._office_status_lbl.setText(f"Could not load office data: {msg}")
+
+    # ==================================================================
     # DATASTORE LISTENER
     # ==================================================================
 
@@ -1302,4 +1375,6 @@ class DataMergePipelinePage(PredictionMixin, QWidget):
 
     def closeEvent(self, event):
         DataStore.get().remove_listener(self._on_store_updated)
+        if self._office_loader is not None and self._office_loader.isRunning():
+            self._office_loader.wait(3000)
         super().closeEvent(event)
