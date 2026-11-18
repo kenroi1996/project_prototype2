@@ -1,17 +1,4 @@
-"""
-workers/settings_workers.py
-==============================
-Background QThread workers for the Settings page.
 
-  - _UserLoader           : loads all user accounts
-  - _UserDeleter          : permanently removes a user account
-  - _ConfigLoader         : loads system_config key/value rows
-  - _AuditLoader          : loads the current user's login audit trail
-  - _AllActivityLoader    : loads filtered activity_log rows (admin view)
-  - _ActivityLogCleaner   : deletes activity_log rows (by id list or filter)
-
-Extracted verbatim from ui/pages/settings_page.py — no logic changes.
-"""
 from __future__ import annotations
 
 from PyQt6.QtCore import QThread, pyqtSignal

@@ -1,13 +1,3 @@
-"""
-Model status panel — top strip on the Prediction Center showing whether a
-trained model is active, and its headline metrics.
-
-Fully self-sufficient: reads DataStore().trained_model itself, so callers
-just need to call refresh() whenever the "trained_model" DataStore key
-changes (or on page showEvent, to catch anything that happened while the
-page was hidden).
-"""
-
 from PyQt6.QtWidgets import QFrame, QLabel, QHBoxLayout, QVBoxLayout
 from PyQt6.QtCore import Qt
 

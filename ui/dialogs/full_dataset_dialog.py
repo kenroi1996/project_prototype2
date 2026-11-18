@@ -1,11 +1,3 @@
-"""
-ui/dialogs/full_dataset_dialog.py
-====================================
-Full-screen modal dialog for viewing the complete unified/engineered dataset,
-with client-side search and filtered CSV export.
-
-Extracted verbatim from ui/pages/data_merge_pipeline_page.py — no logic changes.
-"""
 from __future__ import annotations
 
 from PyQt6.QtWidgets import (

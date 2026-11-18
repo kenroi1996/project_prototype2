@@ -1,13 +1,3 @@
-"""
-ui/dialogs/password_dialogs.py
-================================
-Reusable dialogs for the password recovery and change flows:
-
-  SecuritySetupDialog      — first-login: user sets their security Q&A
-  ForgotPasswordDialog     — 3-step recovery: username → answer → new pw
-  ForcePasswordChangeDialog— forced change after admin reset
-  AdminResetPasswordDialog — admin sets temp password for a user
-"""
 from __future__ import annotations
 
 from PyQt6.QtWidgets import (

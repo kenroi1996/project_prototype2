@@ -1,12 +1,3 @@
-"""
-Step indicator bar for the Prediction Center wizard — clickable badges
-with connecting lines showing current/completed/upcoming state.
-
-Purely presentational: this widget renders whatever state it's told via
-set_state() and emits step_clicked when a badge is clicked. The actual
-navigation/completion rules live in PredictionPage.
-"""
-
 from PyQt6.QtWidgets import QFrame, QLabel, QHBoxLayout
 from PyQt6.QtCore import Qt, pyqtSignal
 

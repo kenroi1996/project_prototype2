@@ -1,27 +1,3 @@
-"""
-EarlyAlert — Interactive Chart Widgets
-=======================================
-Upgraded chart_widgets.py with:
-
-  RiskDistributionChart
-    • Donut with per-slice labels (count + %)
-    • Hover explodes the slice + shows tooltip
-    • Click emits risk_filter_changed(category_str) for cross-filtering
-    • Centre label shows total students / hovered category
-
-  RiskAnalyticsChart
-    • Stacked bar uses REAL college names from data (no hardcoded list)
-    • Count labels on each bar segment
-    • Hover highlights bar + shows tooltip
-    • Click emits college_clicked(college_name) to drill down
-
-  ShapFactor
-    • Clickable row — emits clicked(feature_name)
-    • Hover highlight
-    • Tooltip shows full feature description
-
-  All signals are PyQt6 pyqtSignal so DashboardPage can wire them up.
-"""
 from __future__ import annotations
 
 from PyQt6.QtWidgets import (

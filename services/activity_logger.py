@@ -1,34 +1,3 @@
-"""
-Activity Logger
-===============
-Writes structured audit entries to public.activity_log using the
-current authenticated session from AuthService.
-
-Usage
------
-    from services.activity_logger import ActivityLogger
-
-    ActivityLogger.log(
-        conn,
-        action      = "TRAIN",
-        entity_type = "MODEL",
-        entity_id   = "rf",
-        description = "Random Forest trained — Recall 75.8%  F1 0.397",
-        new_values  = {"recall": 0.758, "f1": 0.397},
-        status      = "SUCCESS",
-    )
-
-Standard vocabulary
--------------------
-Actions     : LOGIN, LOGOUT, LOGIN_FAILED, UPLOAD, MERGE, TRAIN,
-              PREDICT, VIEW, EXPORT
-Entity types: SESSION, DATASET, MODEL, STUDENT
-
-All fields except action and entity_type are optional.
-user_id, user_name, and session_id are filled automatically from
-the current AuthService session — callers do not need to pass them.
-"""
-
 from __future__ import annotations
 
 import json

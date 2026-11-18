@@ -1,13 +1,3 @@
-"""
-workers/dashboard_workers.py
-===============================
-Background QThread workers for the Dashboard page.
-
-  - _InterventionRateLoader : counts total intervention log records
-                              across all terms
-
-Extracted verbatim from ui/pages/dashboard_page.py — no logic changes.
-"""
 from __future__ import annotations
 
 from PyQt6.QtCore import QThread, pyqtSignal as _Signal

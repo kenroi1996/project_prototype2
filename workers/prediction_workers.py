@@ -1,12 +1,3 @@
-"""
-Background worker for the Prediction Center's fused "Run Pipeline &
-Predict" action — feature engineering + model scoring + DB persistence,
-all off the UI thread.
-
-Extracted from ui/pages/prediction_page.py — no logic changes, only
-relocation and import wiring.
-"""
-
 from PyQt6.QtCore import QThread, pyqtSignal
 
 from services.excel_service import dataframe_to_rows, rows_to_dataframe

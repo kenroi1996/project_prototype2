@@ -1,10 +1,3 @@
-"""
-ui/widgets/student_result_card.py
-==================================
-Collapsible per-student result card used in the batch-analysis results list.
-
-Extracted verbatim from ui/pages/interventions_page.py — no logic changes.
-"""
 from __future__ import annotations
 
 from PyQt6.QtWidgets import QLabel, QVBoxLayout, QHBoxLayout, QFrame

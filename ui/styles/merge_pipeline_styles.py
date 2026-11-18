@@ -1,9 +1,3 @@
-"""
-ui/styles/merge_pipeline_styles.py
-=====================================
-QSS stylesheet for DataMergePipelinePage, extracted verbatim from
-ui/pages/data_merge_pipeline_page.py — no visual changes.
-"""
 
 MERGE_PIPELINE_STYLESHEET = """
             #mergeHeaderCard {

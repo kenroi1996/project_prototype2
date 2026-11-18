@@ -57,10 +57,10 @@ try:
             status = "✅" if count > 0 else "⚠️ "
             print(f"    {status} {table}: {count:,} rows")
         except Exception:
-            print(f"    ❌  {table}: table not found")
+            print(f" ❌  {table}: table not found")
     conn.close()
 except Exception as e:
-    print(f"    ❌ {e}")
+    print(f"  {e}")
 
 # ── 3. dim_risk_level seed check ──────────────────────────────────────
 print("\n[3] dim_risk_level Seed Data...")

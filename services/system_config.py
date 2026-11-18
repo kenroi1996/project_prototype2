@@ -1,22 +1,3 @@
-"""
-services/system_config.py
-==========================
-Singleton that caches the public.system_config table in memory.
-All pages read from this — never hardcode AY/semester strings again.
-
-Usage
------
-    from services.system_config import SystemConfig
-
-    ay  = SystemConfig.academic_year()   # "2024-2025"
-    sem = SystemConfig.semester()        # 1  (int)
-    lbl = SystemConfig.semester_label()  # "1st Semester"
-    lbl_short = SystemConfig.term_label()  # "1st Semester AY 2024-25"
-    inst = SystemConfig.institution()    # "CTU-Daanbantayan"
-
-    # After saving new values to DB:
-    SystemConfig.reload(conn)            # refreshes cache + notifies DataStore
-"""
 from __future__ import annotations
 
 _DEFAULTS = {

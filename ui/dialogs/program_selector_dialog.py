@@ -1,10 +1,3 @@
-"""
-ui/dialogs/program_selector_dialog.py
-=======================================
-Multi-select program filter dialog shown before AI batch analysis starts.
-
-Extracted verbatim from ui/pages/interventions_page.py — no logic changes.
-"""
 from __future__ import annotations
 
 from PyQt6.QtWidgets import (

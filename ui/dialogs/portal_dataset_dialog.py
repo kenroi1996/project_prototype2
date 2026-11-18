@@ -1,5 +1,3 @@
-"""View or edit the loaded portal dataset in a table dialog."""
-
 import copy
 
 from PyQt6.QtWidgets import (

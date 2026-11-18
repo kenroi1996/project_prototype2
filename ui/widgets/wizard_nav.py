@@ -1,20 +1,3 @@
-"""
-ui/widgets/wizard_nav.py
-===========================
-Back/Next navigation bar shared by every step-wizard page in this app.
-
-Relocated from ui/pages/prediction/wizard_nav.py — no logic changes.
-ui/pages/prediction/wizard_nav.py now just re-exports this for backward
-compatibility.
-
-Object names (predPrimaryBtn / predSecondaryBtn) are kept as-is on purpose
-even though this widget is no longer Prediction-specific: those names
-already have working styling wired up in theme.qss, and reusing them
-here means every wizard's Back/Next buttons look visually consistent
-with each other for free. Rename via QSS if a page ever needs a visually
-distinct nav bar.
-"""
-
 from PyQt6.QtWidgets import QFrame, QHBoxLayout, QPushButton, QLabel
 from PyQt6.QtCore import Qt, pyqtSignal
 

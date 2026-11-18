@@ -1,14 +1,3 @@
-"""
-tests/test_prediction_engine.py
-=================================
-classify_risk() regression tests.
-
-The headline case: classify_risk() used to read hardcoded module
-constants (RISK_HIGH = 50, RISK_MODERATE = 25), completely ignoring
-SystemConfig.risk_high_threshold()/risk_moderate_threshold() — the
-admin-configurable setting on the Settings page had zero real effect.
-classify_risk() now reads SystemConfig live on every call.
-"""
 from __future__ import annotations
 
 from services.prediction_engine import classify_risk, risk_label

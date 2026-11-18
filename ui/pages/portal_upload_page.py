@@ -1,37 +1,3 @@
-"""
-ui/pages/portal_upload_page.py
-=================================
-Data upload portal for office record uploads (MIS, SAO, Guidance, Registrar).
-
-Configuration data and the page stylesheet have been split out into their
-own modules to keep this file focused on the page's behavior:
-  ui/pages/portal_upload_configs.py  -> PORTAL_CONFIGS
-  ui/styles/portal_upload_styles.py  -> build_portal_upload_stylesheet()
-
-No logic changes — only relocation and import wiring. Everything else
-(dynamic-state helpers, DB push/pull, view/edit handlers, setup_ui) stays
-here since these methods are tightly bound to this page's own widgets
-(self._pipeline_log, self.file_label, etc.) — splitting them further would
-mean restructuring how they're called, not just relocating code.
-
-Upload History fix
---------------------
-Previously _add_history_entry() was only called from the "Browse Files ->
-Clean -> Continue" path, so editing an existing dataset or pulling from the
-database left no trace in the Upload History panel, and the history itself
-was never persisted anywhere (in-memory only, reset on every page reload).
-
-_add_history_entry() now takes an explicit `action` label ("Uploaded",
-"Edited", "Pulled from DB") instead of inferring display text purely from
-`level`, and both _on_edit_dataset() and _pull_from_database() call it.
-History is also now persisted via a plain dynamic attribute on the
-DataStore singleton (store.portal_upload_history), following the same
-pattern already used elsewhere in this codebase for state that isn't
-formally modeled in DataStore's class definition (e.g.
-prediction_page.py sets store.trained_model / store.model_ready directly
-as attributes). This assumes DataStore doesn't use __slots__ restricting
-arbitrary attributes — consistent with that existing, working usage.
-"""
 from pathlib import Path
 from typing import Optional
 

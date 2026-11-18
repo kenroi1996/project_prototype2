@@ -1,28 +1,3 @@
-"""
-services/risk_persistence_service.py
-=====================================
-Saves prediction results to the star-schema fact table.
-
-Score contract (single source of truth)
-----------------------------------------
-- PredictionEngine always puts  pred["score"] in 0–100 range  (e.g. 81.2)
-- _upsert_one converts to 0–1 for DB storage  (÷ 100)
-- _TermDataWorker converts back to 0–100 for display  (× 100)
-
-The old ">  1" / ">= 1.5" guard was fragile because a probability of
-exactly 0.01 rounds to 1.0 after × 100, making the guard ambiguous.
-The new approach is explicit: pred["score"] is ALWAYS 0-100, so we
-always divide by 100 before storing — no conditional needed.
-
-Per-student risk-factor breakdown
-----------------------------------
-pred["shap_factors"] — a list of (feature_name, human_label,
-formatted_value, pct) tuples produced by PredictionEngine._shap_factors()
-— is persisted verbatim as JSON in shap_factors_json so the dashboard and
-per-student risk views can reconstruct the exact per-student breakdown
-after an app restart, instead of falling back to the model's static
-global feature importances.
-"""
 from __future__ import annotations
 
 import json

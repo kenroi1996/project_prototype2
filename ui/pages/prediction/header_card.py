@@ -1,12 +1,3 @@
-"""
-Header card for the Prediction Center — title + pulsing "Model Active"
-pill with the current academic term.
-
-Fully self-sufficient: reads SystemConfig itself. Callers just need to
-call refresh_term_label() whenever the "system_config" DataStore key
-changes.
-"""
-
 from PyQt6.QtWidgets import (
     QFrame, QLabel, QVBoxLayout, QHBoxLayout, QGraphicsOpacityEffect,
 )

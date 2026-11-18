@@ -1,15 +1,3 @@
-"""
-tests/test_merge_engine.py
-============================
-MergeEngine regression tests.
-
-The headline case here is the Municipality / Home_Address collision bug:
-both used to map through overlapping alias lists in UNIFIED_FEATURE_MAP,
-so whichever column got processed second silently overwrote the other —
-location data went missing for any student whose portal exports included
-both fields. See services/merge_engine.py UNIFIED_FEATURE_MAP for the fix
-(distinct, non-overlapping alias lists).
-"""
 from __future__ import annotations
 
 from services.merge_engine import MergeEngine, UNIFIED_COLUMNS

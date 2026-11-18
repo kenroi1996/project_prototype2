@@ -1,24 +1,3 @@
-"""
-Login Dialog
-============
-Modal dialog shown before the main window.  Blocks until the user
-authenticates successfully or closes the window (which exits the app).
-
-Integration
------------
-In main.py / app.py, before showing the main window:
-
-    from ui.pages.login_dialog import LoginDialog
-
-    dialog = LoginDialog()
-    if dialog.exec() != LoginDialog.DialogCode.Accepted:
-        sys.exit(0)   # user closed without logging in
-
-    # Session is now populated in AuthService -- show main window
-    window = DashboardWindow()
-    window.show()
-"""
-
 import math
 
 from PyQt6.QtWidgets import (

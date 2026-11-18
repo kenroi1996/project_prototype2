@@ -1,13 +1,3 @@
-"""
-workers/data_merge_workers.py
-===============================
-Background QThread workers for the Data Merge & Pipeline page.
-
-  - _MergeWorker    : runs MergeEngine.merge() off the UI thread
-  - PipelineWorker  : runs the full preprocessing + training pipeline
-
-Extracted verbatim from ui/pages/data_merge_pipeline_page.py — no logic changes.
-"""
 from __future__ import annotations
 from pathlib import Path
 

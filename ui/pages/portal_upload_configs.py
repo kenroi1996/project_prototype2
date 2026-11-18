@@ -1,12 +1,3 @@
-"""
-ui/pages/portal_upload_configs.py
-====================================
-Per-portal configuration data (title, office name, description, accent
-color, expected fields, etc.) for the four upload portals: MIS, SAO,
-Guidance, and Registrar.
-
-Extracted verbatim from ui/pages/portal_upload_page.py — no logic changes.
-"""
 from __future__ import annotations
 
 PORTAL_CONFIGS = {

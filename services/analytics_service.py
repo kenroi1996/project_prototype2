@@ -1,65 +1,6 @@
-"""
-services/analytics_service.py
-================================
-All QThread workers for the Analytics page.
-Pure backend — no PyQt6.QtWidgets imports.
 
-Workers
--------
-AnalyticsLoader   — runs all 6 Level-1 queries in one DB round-trip and
-                    emits a single dict so the page only needs one worker.
-
-Query outputs (keys in the emitted dict):
-  primary_factor_freq   list[dict]  factor, count
-  municipality_risk     list[dict]  municipality, total, high, moderate, rate
-  hs_type_risk          list[dict]  hs_type, total, high, moderate, rate
-  income_risk           list[dict]  bracket, total, high, moderate, rate
-  intervention_coverage dict        term_ay, term_sem, high_risk_total,
-                                    intervened, coverage_pct
-  term_comparison       list[dict]  term_label, high, moderate, low, total
-  avg_hs_gpa             dict        average (float | None), count
-  shs_strand_risk        list[dict]  strand, total, high, moderate, rate
-
-Fixes vs previous version
---------------------------
-  1. HAVING COUNT(*) >= 5 lowered to >= 1 so small test cohorts aren't hidden.
-  2. term_comparison now respects the ay/sem filter (was missing {where}).
-  3. AnalyticsTermLoader falls back to dim_academic_term directly so the
-     filter bar populates even before any predictions exist.
-
-Advanced filters (this version)
----------------------------------
-AnalyticsLoader now accepts risk_level / college / program / gender
-filters in addition to ay/sem:
-  risk_level : "" | "high" | "moderate" | "low"
-  college    : "" | exact dim_program.college value
-  program    : "" | exact dim_program.program_name value
-  gender     : "" | exact dim_student.sex_code value (populated
-               dynamically in the dropdown — see AnalyticsTermLoader —
-               since the actual stored format ("M"/"F" vs "Male"/
-               "Female" etc.) isn't assumed here)
-
-dim_program (via fsr.program_key) and dim_risk_level (via
-fsr.risk_level_id) are now LEFT JOINed unconditionally into every query
-that supports these filters (queries 1-4 and 6), so the WHERE clause can
-reference them regardless of which filters are actually active. This is
-a deliberate "always join, conditionally filter" design — simpler and
-more robust than toggling joins in/out of the SQL string, and the LEFT
-JOINs are inexpensive since program_key/risk_level_id are 1:1 lookups.
-
-Query 5 (intervention_coverage) is intentionally NOT extended — it
-already ignores the ay/sem filter by design (always reports the single
-most-recent term), so adding these three filters there would be
-inconsistent with its existing behavior rather than an improvement.
-
-Distance-from-campus is NOT a backend filter — dist_km is computed
-client-side in ui/pages/analytics_page.py after the municipality rows
-load, so that filter is applied there with zero DB round-trip.
-"""
 from __future__ import annotations
-
 from PyQt6.QtCore import QThread, pyqtSignal
-
 from services.data_store import DataStore
 
 

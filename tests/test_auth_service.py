@@ -1,13 +1,3 @@
-"""
-tests/test_auth_service.py
-=============================
-Login throttling regression tests.
-
-After MAX_FAILED_ATTEMPTS failed logins for the same username within
-LOCKOUT_WINDOW_MINUTES, AuthService.login() must reject further attempts
-before ever querying public.users — verified below by asserting the
-users-table SELECT never runs once the threshold is hit.
-"""
 from __future__ import annotations
 
 import bcrypt

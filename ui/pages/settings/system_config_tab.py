@@ -1,11 +1,3 @@
-"""
-ui/pages/settings/system_config_tab.py
-=========================================
-Settings page — Tab 3: System Config.
-Institution name, default term, risk thresholds, and Ollama AI advisor config.
-
-Extracted verbatim from ui/pages/settings_page.py — no logic changes.
-"""
 from __future__ import annotations
 
 from PyQt6.QtCore import Qt, QTimer

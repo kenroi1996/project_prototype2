@@ -1,30 +1,3 @@
-"""
-Prediction History Page
-=======================
-Loads past prediction runs from fact_student_academic_risk and displays
-them in a browsable, filterable table. Users select an academic year and
-semester from dropdowns; clicking Load reconstructs the result from DB rows
-and updates all summary cards and the student table.
-
-Changes
--------
-- Added "🗑 Delete Term" button beside search bar
-- Search bar constrained to fixed width (no longer stretches full row)
-- _DeleteTermWorker: deletes all fact rows for the selected term from DB,
-  plus any dim_student rows left fully orphaned as a result (students with
-  no remaining record in any other term). Students still active in another
-  term are never touched.
-- _DeleteTermWorker now also deletes every LLM-generated intervention
-  record logged against the deleted term (public.interventions, matched
-  directly on academic_year/semester — that table isn't term_key-scoped,
-  so no orphan-check is needed, unlike the dim_student step). The
-  confirmation dialog and success message now disclose this.
-- Removed the "Name" column from the table (and the full_name field from
-  each row dict) per data privacy requirements — the Student ID is the
-  sole displayed identifier. NOTE: if CohortReportGenerator (used by
-  _ReportWorker for PDF export) reads row["full_name"], the PDF export
-  path needs a matching update — this file no longer populates that key.
-"""
 from __future__ import annotations
 
 from PyQt6.QtWidgets import (

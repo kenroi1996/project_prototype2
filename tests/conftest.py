@@ -1,8 +1,3 @@
-"""
-tests/conftest.py
-==================
-Shared fixtures for the EarlyAlert test suite.
-"""
 from __future__ import annotations
 
 import os

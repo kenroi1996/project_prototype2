@@ -1,21 +1,3 @@
-"""
-ui/widgets/step_indicator.py
-===============================
-Reusable clickable step badges with connecting lines, showing
-current/completed/upcoming state for any multi-step wizard.
-
-Originally built specifically for the Prediction Center wizard
-(ui/pages/prediction/step_indicator.py, which imported its step list and
-accent color from ui.pages.prediction.constants). Generalized here so any
-page can reuse it — pass your own step list and accent color instead.
-ui/pages/prediction/step_indicator.py now just re-exports this for
-backward compatibility.
-
-Purely presentational: this widget renders whatever state it's told via
-set_state() and emits step_clicked when a badge is clicked. The actual
-navigation/completion rules live in the owning page.
-"""
-
 from PyQt6.QtWidgets import QFrame, QLabel, QHBoxLayout
 from PyQt6.QtCore import Qt, pyqtSignal
 

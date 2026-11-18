@@ -1,5 +1,3 @@
-"""Clean Data Window — UI only. Cleaning logic lives in preprocessing_service."""
-
 import copy
 
 from PyQt6.QtWidgets import (

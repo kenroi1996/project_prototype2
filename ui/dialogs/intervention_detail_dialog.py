@@ -1,11 +1,3 @@
-"""
-ui/dialogs/intervention_detail_dialog.py
-==========================================
-Read-only detail dialog for a single intervention log record
-(per-student recommendations or a cohort systemic-issues summary).
-
-Extracted verbatim from ui/pages/interventions_page.py — no logic changes.
-"""
 from __future__ import annotations
 
 from PyQt6.QtWidgets import (

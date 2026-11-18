@@ -1,11 +1,3 @@
-"""
-ui/pages/settings/user_management_tab.py
-===========================================
-Settings page — Tab 1: User Management.
-Add / edit role / disable-enable / permanently remove users.
-
-Extracted verbatim from ui/pages/settings_page.py — no logic changes.
-"""
 from __future__ import annotations
 
 from PyQt6.QtCore import Qt, QTimer

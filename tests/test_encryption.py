@@ -1,13 +1,3 @@
-"""
-tests/test_encryption.py
-==========================
-Field-level encryption regression tests (home_address, birthdate).
-
-Uses the `encryption_key` fixture from conftest.py, which sets a real
-Fernet key and reimports the module — encryption_utils.py builds its
-Fernet instance once at import time from os.environ, so tests can't
-just monkeypatch the env var after the fact and expect it to take effect.
-"""
 from __future__ import annotations
 
 

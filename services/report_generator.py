@@ -1,19 +1,3 @@
-"""
-EarlyAlert — Report Generators
-================================
-Two generators, both accept an optional `config` dict produced by
-ReportCustomizationDialog:
-
-CohortReportGenerator(rows, term_label, academic_year, semester,
-                      institution="University", config=None)
-
-InterventionReportGenerator(records, term_label, academic_year, semester,
-                            institution="University", config=None)
-
-Config dicts are documented in ui/dialogs/report_customization.py.
-When config=None, all sections are included and no filters are applied
-(backward-compatible with existing call sites).
-"""
 from __future__ import annotations
 
 import io

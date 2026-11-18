@@ -1,10 +1,3 @@
-"""
-ui/dialogs/term_select_dialog.py
-==================================
-Academic-term picker dialog shown before exporting an intervention report.
-
-Extracted verbatim from ui/pages/interventions_page.py — no logic changes.
-"""
 from __future__ import annotations
 
 from PyQt6.QtWidgets import (

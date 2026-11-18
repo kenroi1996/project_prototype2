@@ -273,7 +273,7 @@ class DashboardWindow(AnimatedBackground):
 
         for text, icon, key in [
             ("Dashboard",      "assets/icons/dashboard.svg",       "Dashboard"),
-            ("Data Analytics", "assets/icons/analytics.png",       "Data Analytics"),
+            ("Data Analytics", "assets/icons/analytics.svg",       "Data Analytics"),
             ("Risk Alerts",    "assets/icons/risk-alerts.svg",     "Risk Alerts"),
             ("Student Cohort", "assets/icons/student-cohorts.svg", "Student Cohort"),
         ]:

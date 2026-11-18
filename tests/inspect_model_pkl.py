@@ -1,18 +1,3 @@
-"""
-inspect_model_pkl.py
-=====================
-Loads a saved EarlyAlert model artifact and reports what's ACTUALLY inside
-it — encoders, preprocessor, feature names, dtypes — rather than trusting
-the metadata JSON, which we've already found to be out of sync with the
-real training feature set.
-
-Usage:
-    python inspect_model_pkl.py "D:\\project_prototype_2\\ml\\saved_models\\model_20260731_212954.pkl"
-
-Run this on the machine where the .pkl actually lives (this environment
-doesn't have access to your local filesystem).
-"""
-
 import sys
 import pickle
 import joblib

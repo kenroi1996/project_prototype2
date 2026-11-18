@@ -1,12 +1,6 @@
 from __future__ import annotations
 
 
-# =====================================
-# STUDENT ID COLUMN ALIASES
-# Each portal may name the student ID differently.
-# Listed in priority order.
-# =====================================
-
 STUDENT_ID_ALIASES: dict[str, list[str]] = {
     "mis":       ["ID_NO", "KEYID", "SYSTEMCODE", "student_id", "STUDENT_ID"],
     "sao":       ["STUDENT_ID", "student_id", "ID_NO", "KEYID"],

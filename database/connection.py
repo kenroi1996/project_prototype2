@@ -22,11 +22,7 @@ def get_connection():
 
 
 def get_server_version(conn) -> str:
-    """
-    Short PostgreSQL server version string, e.g. 'PostgreSQL 16.2'.
-    Moved here from ui/pages/settings/about_tab.py — a UI page has no
-    business opening its own cursor against the connection.
-    """
+
     if not conn:
         return "Not connected"
     try:

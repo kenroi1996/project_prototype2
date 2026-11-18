@@ -1,28 +1,6 @@
-"""
-EarlyAlert — Counselor Window
-==============================
-Same sidebar layout as DashboardWindow but restricted to:
-  Dashboard, Risk Alerts, Student Cohort, Prediction History,
-  Interventions, Settings
-
-Shared term selector header bar (always visible):
-  AY [combo]  Semester [combo]  [Load Term Data]  ← status label
-  On Load → _CounselorTermLoader queries DB → builds PredictionResult
-  → pushes to DataStore.predictions → all pages update automatically.
-
-Per-student risk-factor breakdown
-----------------------------------
-fact_student_academic_risk.shap_factors_json holds each student's exact
-per-student breakdown as saved by RiskPersistenceService (a JSON-encoded
-list of [feature_name, human_label, formatted_value, pct] tuples).
-_CounselorTermLoader now reads this column and uses it per-student, same
-as DashboardTermService on the admin side. Rows saved before this column
-existed will have NULL here — for those we fall back to the model's
-global feature importances (the previous behavior for every row), which
-is an approximation, not a per-student value.
-"""
 import json
 import sys
+import math
 
 from PyQt6.QtWidgets import (
     QApplication, QWidget, QLabel, QPushButton,
@@ -30,8 +8,8 @@ from PyQt6.QtWidgets import (
     QGraphicsDropShadowEffect, QScrollArea, QStackedWidget,
     QComboBox,
 )
-from PyQt6.QtCore import Qt, QThread, pyqtSignal
-from PyQt6.QtGui import QColor, QPainter, QPixmap, QIcon
+from PyQt6.QtCore import Qt, QThread, pyqtSignal, QTimer, QRectF
+from PyQt6.QtGui import QColor, QPainter, QPixmap, QIcon, QLinearGradient, QRadialGradient
 
 from services.auth_service  import AuthService
 from services.data_store    import DataStore
@@ -321,9 +299,65 @@ class _CounselorTermLoader(QThread):
 # ── Window background ─────────────────────────────────────────────────────────
 
 class _Bg(QWidget):
-    def paintEvent(self, e):
-        QPainter(self).fillRect(self.rect(), QColor("#13172a"))
+    """
+    Counselor-window counterpart to DashboardWindow's AnimatedBackground —
+    same soft drifting glow, kept in sync so admin and counselor shells
+    don't feel like two different apps. See AnimatedBackground in
+    dashboard_window_new.py for the full rationale/comment.
+    """
 
+    _COLORS = ["#4f8cff", "#a78bfa", "#34d399"]
+
+    def __init__(self):
+        super().__init__()
+        self._t = 0.0
+        self._bg_timer = QTimer(self)
+        self._bg_timer.timeout.connect(self._tick)
+        self._bg_timer.start(60)
+
+    def _tick(self) -> None:
+        self._t += 0.010
+        self.update()
+
+    def paintEvent(self, e):
+        w, h = self.width(), self.height()
+        if w <= 0 or h <= 0:
+            return
+
+        painter = QPainter(self)
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+
+        base = QLinearGradient(0, 0, w, h)
+        base.setColorAt(0.0, QColor("#0d1020"))
+        base.setColorAt(1.0, QColor("#161b32"))
+        painter.fillRect(self.rect(), base)
+
+        painter.setCompositionMode(QPainter.CompositionMode.CompositionMode_Plus)
+        specs = [
+            (0.20, 0.30, 1.00, 0.7, 0.0),
+            (0.75, 0.65, 0.80, 1.0, 2.1),
+            (0.45, 0.80, 1.30, 0.6, 4.2),
+        ]
+        for i, (cx, cy, fx, fy, phase) in enumerate(specs):
+            dx = math.sin(self._t * fx + phase) * 0.10
+            dy = math.cos(self._t * fy + phase) * 0.10
+            x  = (cx + dx) * w
+            y  = (cy + dy) * h
+            r  = min(w, h) * 0.35
+
+            color = QColor(self._COLORS[i % len(self._COLORS)])
+            glow  = QColor(color); glow.setAlpha(50)
+            edge  = QColor(color); edge.setAlpha(0)
+
+            grad = QRadialGradient(x, y, r)
+            grad.setColorAt(0.0, glow)
+            grad.setColorAt(1.0, edge)
+
+            painter.setPen(Qt.PenStyle.NoPen)
+            painter.setBrush(grad)
+            painter.drawEllipse(QRectF(x - r, y - r, r * 2, r * 2))
+
+        painter.end()
 
 # ── Counselor Window ──────────────────────────────────────────────────────────
 
@@ -483,7 +517,7 @@ class CounselorWindow(_Bg):
         lo.setSpacing(14)
 
         # System identity
-        px = QPixmap("assets/main_logo.png")
+        px = QPixmap("assets/images/Cebu_Technological_University_Logo-removebg-preview.png")
         logo = QLabel()
         if not px.isNull():
             logo.setPixmap(px.scaled(
@@ -612,7 +646,7 @@ class CounselorWindow(_Bg):
         nav_lo.addWidget(self._section_label("OVERVIEW"))
         for text, icon, key in [
             ("Dashboard",      "assets/icons/dashboard.svg",       "Dashboard"),
-            ("Data Analytics", "assets/icons/analytics.png",       "Data Analytics"),  # ← ADD
+            ("Data Analytics", "assets/icons/analytics.svg",       "Data Analytics"),  # ← ADD
             ("Risk Alerts",    "assets/icons/risk-alerts.svg",     "Risk Alerts"),
             ("Student Cohort", "assets/icons/student-cohorts.svg", "Student Cohort"),
         ]:
@@ -897,7 +931,7 @@ class CounselorWindow(_Bg):
         _launch_for_role(dlg.db_conn)
 
     def closeEvent(self, event):
-        """Stop all running threads before the window is destroyed."""
+        self._bg_timer.stop()
         for worker in (self._term_list_loader, self._term_loader):
             if worker is None:
                 continue

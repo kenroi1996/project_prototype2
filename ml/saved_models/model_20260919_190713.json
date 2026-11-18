@@ -1,5 +1,5 @@
 {
-  "timestamp": "2026-08-03T23:03:06.770409",
+  "timestamp": "2026-09-19T19:07:13.952288",
   "model_id": "rf",
   "model_name": "Random Forest",
   "feature_names": [
@@ -30,9 +30,9 @@
   ],
   "feature_count": 24,
   "feature_schema_version": "759237da",
-  "pkl_path": "D:\\project_prototype_2\\ml\\saved_models\\model_20260803_230306.pkl",
-  "saved_at": "model_20260803_230306.pkl",
+  "pkl_path": "D:\\project_prototype_2\\ml\\saved_models\\model_20260919_190713.pkl",
+  "saved_at": "model_20260919_190713.pkl",
   "has_preprocessor": false,
-  "model_size_bytes": 6414587,
+  "model_size_bytes": 5766735,
   "stored_in_db": true
 }

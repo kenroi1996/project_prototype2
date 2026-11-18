@@ -1,22 +1,3 @@
-"""
-tests/test_training_engine.py
-================================
-Regression test for the SMOTE dtype-coercion bug.
-
-Numeric feature columns arriving from the merge pipeline as strings
-(e.g. Entrance_Exam_Score = "88.5") used to be silently skipped by
-df.median(numeric_only=True), because a string column isn't "numeric"
-to pandas even if every value parses as a number. Their NaNs (from
-missing/blank cells) never got filled — RandomForestClassifier tolerates
-NaN, so training "worked", but SMOTE rejects NaN outright and failed on
-every single fold with real data. The fix: pd.to_numeric(..., errors=
-"coerce") on every numeric column before the fillna(median) step.
-
-This test builds a small but realistic *raw* historical dataset (the
-shape MergeEngine would hand off — post-merge, pre-engineering) with
-numeric fields deliberately passed as strings, and drives it through
-the real TrainingEngine._prepare_features() pipeline end to end.
-"""
 from __future__ import annotations
 
 import numpy as np

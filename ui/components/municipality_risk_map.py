@@ -1,17 +1,3 @@
-"""
-ui/components/municipality_risk_map.py
-========================================
-Static bubble map showing high-risk student concentration by home municipality.
-Rendered with pure Python + QPainter — no WebEngine, no external deps.
-
-Distance features (all three options):
-  Option 1 — Hover tooltip includes geodesic distance from CTU-Daanbantayan.
-  Option 2 — Dashed lines from campus pin to each bubble; midpoint km label.
-  Option 3 — Distance is attached to each bubble dict so the analytics page
-              ranked list can display a Distance column (see analytics_page.py).
-
-Bubbles are sized by high-risk count and coloured by risk density.
-"""
 from __future__ import annotations
 
 import math

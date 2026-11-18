@@ -1,33 +1,3 @@
-"""
-ui/pages/prediction_page.py
-==============================
-4-step wizard: Dataset Details -> Upload Portals -> Merge & Clean ->
-Run Pipeline & Predict. Each step is a full-width page inside a
-_SlideStack; Back/Next slide between them.
-
-Extracted into their own modules to keep this file focused on page
-orchestration:
-  workers/prediction_workers.py            -> _FusedPredictionWorker
-  ui/widgets/slide_stack.py                -> _SlideStack
-  ui/widgets/step_indicator.py             -> StepIndicatorBar (shared with
-                                               data_merge_pipeline_page.py)
-  ui/widgets/wizard_nav.py                 -> WizardNavBar (shared with
-                                               data_merge_pipeline_page.py)
-  ui/pages/prediction/constants.py         -> ACCENT, PORTAL_CONFIG,
-                                               DATASET_CONFIG, STEP_META
-  ui/pages/prediction/model_status_panel.py-> ModelStatusPanel
-  ui/pages/prediction/header_card.py       -> HeaderCard
-  ui/helpers/prediction_render.py          -> step_label, input_label
-
-What stays here: the four step-card builders and all business logic
-(portal upload + validation, merge, clean, the fused predict flow, the
-duplicate-term DB check, and the wizard's Back/Next state machine). These
-methods read and write self._portal_data, self._merged_headers/rows,
-self._name_input, DataStore, and dialogs directly — splitting them further
-would mean introducing a controller/presenter layer, which is a design
-change, not a relocation (same reasoning as portal_upload_page.py's
-refactor earlier in this project).
-"""
 from PyQt6.QtWidgets import (
     QWidget, QLabel, QPushButton, QVBoxLayout, QHBoxLayout,
     QFrame, QLineEdit, QFileDialog,

@@ -1,12 +1,3 @@
-"""
-ui/styles/portal_upload_styles.py
-====================================
-QSS stylesheet builder for PortalUploadPage. The stylesheet depends on the
-portal's accent color, so it's exposed as a function rather than a plain
-constant.
-
-Extracted verbatim from ui/pages/portal_upload_page.py — no visual changes.
-"""
 from __future__ import annotations
 
 

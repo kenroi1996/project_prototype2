@@ -1,12 +1,3 @@
-"""
-services/password_utils.py
-=============================
-Password validation and hashing helpers used by the Settings page
-(user creation, password changes) and available for reuse elsewhere
-(e.g. login/auth flows).
-
-Extracted verbatim from ui/pages/settings_page.py — no logic changes.
-"""
 from __future__ import annotations
 import re
 

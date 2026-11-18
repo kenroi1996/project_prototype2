@@ -4,18 +4,6 @@ import random
 from services.system_config import SystemConfig
 
 
-# =====================================
-# RISK THRESHOLDS
-# =====================================
-# These used to be hardcoded here, which meant SystemConfig's admin-
-# configurable risk_high_threshold / risk_moderate_threshold (Settings
-# page) had no actual effect on classification — a saved threshold was
-# never consulted. classify_risk() now reads the live values on every
-# call so an admin's change takes effect immediately, no restart needed.
-#
-# Defaults (50 / 25) match SystemConfig's own fallback defaults, so
-# behavior is unchanged for anyone who has never touched the setting.
-
 def _risk_high_threshold() -> float:
     return SystemConfig.risk_high_threshold()
 

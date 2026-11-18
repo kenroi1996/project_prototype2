@@ -1,11 +1,3 @@
-"""
-ui/pages/settings/security_tab.py
-====================================
-Settings page — Tab 2: Security.
-Change own password + view login audit log.
-
-Extracted verbatim from ui/pages/settings_page.py — no logic changes.
-"""
 from __future__ import annotations
 import re
 

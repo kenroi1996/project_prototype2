@@ -1,28 +1,3 @@
-"""
-Machine Learning inference service.
-=====================================
-MLService is intentionally inference-only.
-
-ALL training logic (feature engineering, SMOTE, stratified CV, threshold
-optimisation, metrics, model persistence) lives exclusively in TrainingEngine.
-MLService is called AFTER training, by PredictionEngine, to serve
-predict / predict_proba on already-encoded feature arrays.
-
-Previous responsibilities removed from this class
---------------------------------------------------
-  ✗  train()                — now in TrainingEngine._train_sklearn()
-  ✗  SMOTE oversampling     — now inside TrainingEngine CV fold loop
-  ✗  cross_val_score        — now StratifiedKFold in TrainingEngine
-  ✗  accuracy / CV metrics  — now Recall / F1 / PR-AUC in TrainingEngine
-  ✗  save_model()           — now ModelRegistry.save_model()
-  ✗  load_model()           — now ModelRegistry.load_latest_model()
-  ✗  MODEL_REGISTRY dict    — only RF is used; no dispatch table needed
-
-The preprocessor (fitted DataPipeline with LabelEncoders + StandardScaler)
-is stored here after being loaded from ModelRegistry so PredictionEngine can
-call ml_service.preprocessor without knowing about the registry.
-"""
-
 from typing import Optional
 
 import numpy as np

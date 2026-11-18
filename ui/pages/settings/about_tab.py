@@ -1,11 +1,3 @@
-"""
-ui/pages/settings/about_tab.py
-=================================
-Settings page — Tab 4: About.
-Versions, DB info, installed packages, credits.
-
-Extracted verbatim from ui/pages/settings_page.py — no logic changes.
-"""
 from __future__ import annotations
 from datetime import datetime
 

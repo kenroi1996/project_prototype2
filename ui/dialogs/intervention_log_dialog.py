@@ -1,11 +1,3 @@
-"""
-ui/dialogs/intervention_log_dialog.py
-=======================================
-Full-featured intervention log viewer: search, filter, pagination,
-checkbox multi-select, and batch delete.
-
-Extracted verbatim from ui/pages/interventions_page.py — no logic changes.
-"""
 from __future__ import annotations
 import json
 

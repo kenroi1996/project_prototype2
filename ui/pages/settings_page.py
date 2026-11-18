@@ -1,41 +1,3 @@
-"""
-EarlyAlert — Settings Page
-==========================
-Admin-only page. Counselors never see this in the sidebar.
-
-Tabs
-----
-  👤  User Management   — add / edit role / disable-enable / remove users
-  🔐  Security          — change own password + login audit log
-  ⚙️  System Config     — institution name, default term, risk thresholds
-  ℹ️  About             — versions, DB info
-  📋  Activity Logs     — view and clean up all activity log entries
-
-Each tab, the shared workers, password utilities, and UI-builder helpers
-have been split out into their own modules to keep this file focused on
-the page container itself:
-  services/password_utils.py            -> password validation/hashing
-  workers/settings_workers.py           -> all QThread workers
-  ui/helpers/settings_render.py         -> shared card/input/badge builders
-  ui/pages/settings/user_management_tab.py
-  ui/pages/settings/security_tab.py
-  ui/pages/settings/system_config_tab.py
-  ui/pages/settings/about_tab.py
-  ui/pages/settings/activity_logs_tab.py
-
-No logic changes — only relocation and import wiring.
-
-DB additions used here
-----------------------
-  ALTER TABLE public.users ADD COLUMN IF NOT EXISTS last_login TIMESTAMP;
-
-  CREATE TABLE IF NOT EXISTS public.system_config (
-      key        VARCHAR(100) PRIMARY KEY,
-      value      TEXT,
-      updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-      updated_by VARCHAR(100)
-  );
-"""
 from __future__ import annotations
 
 from PyQt6.QtCore import Qt
@@ -43,13 +5,14 @@ from PyQt6.QtWidgets import (
     QWidget, QLabel, QPushButton, QVBoxLayout, QHBoxLayout,
     QFrame, QScrollArea,
 )
+from PyQt6.QtGui import QIcon
+from PyQt6.QtCore import QSize
 
 from services.auth_service import AuthService
 
 from ui.pages.settings.user_management_tab import _UserManagementTab
 from ui.pages.settings.security_tab import _SecurityTab
 from ui.pages.settings.system_config_tab import _SystemConfigTab
-from ui.pages.settings.about_tab import _AboutTab
 from ui.pages.settings.activity_logs_tab import _ActivityLogsTab
 
 
@@ -57,13 +20,12 @@ class SettingsPage(QWidget):
     """Admin-only Settings page."""
 
     _ALL_TABS = [
-        ("👤", "User Management"),
-        ("🔐", "Security"),
-        ("⚙️", "System Config"),
-        ("ℹ️",  "About"),
-        ("📋", "Activity Logs"),
+        ("assets/icons/user-management.svg", "User Management"),
+        ("assets/icons/security-lock.svg",    "Security"),
+        ("assets/icons/settings-gear.svg",    "System Config"),
+        ("assets/icons/activity-logs.svg",    "Activity Logs"),
     ]
-    _COUNSELOR_TABS = {"Security", "About"}
+    _COUNSELOR_TABS = {"Security"}
 
     def __init__(self):
         super().__init__()
@@ -97,8 +59,10 @@ class SettingsPage(QWidget):
             "background:transparent; padding: 0 8px 12px 8px;")
         side_lo.addWidget(title)
 
-        for i, (icon, label) in enumerate(self._TABS):
-            btn = QPushButton(f"  {icon}  {label}")
+        for i, (icon_path, label) in enumerate(self._TABS):
+            btn = QPushButton(f"  {label}")
+            btn.setIcon(QIcon(icon_path))
+            btn.setIconSize(QSize(16, 16))
             btn.setCheckable(True)
             btn.setObjectName("settingsTabBtn")
             btn.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -152,7 +116,6 @@ class SettingsPage(QWidget):
             "User Management": _UserManagementTab,
             "Security":        _SecurityTab,
             "System Config":   _SystemConfigTab,
-            "About":           _AboutTab,
             "Activity Logs":   _ActivityLogsTab,
         }
         self._tabs = [
@@ -181,7 +144,6 @@ class SettingsPage(QWidget):
             "User Management": "Manage accounts, roles, and access control",
             "Security":        "Change your password and review login activity",
             "System Config":   "Institution settings and model configuration",
-            "About":           "System information and installed packages",
             "Activity Logs":   "View and clean up all system activity logs",
         }
         self._page_title.setText(label)

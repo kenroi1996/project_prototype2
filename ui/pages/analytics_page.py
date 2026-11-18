@@ -1,9 +1,3 @@
-"""
-ui/pages/analytics_page.py
-============================
-Dedicated Level-1 Data Analytics page for EarlyAlert.
-
-"""
 from __future__ import annotations
 
 from PyQt6.QtWidgets import (

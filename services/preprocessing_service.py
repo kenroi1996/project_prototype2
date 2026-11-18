@@ -1,5 +1,3 @@
-"""Data preprocessing / cleaning engine — pure logic, no UI."""
-
 import csv as _csv_mod
 import pandas as pd
 import numpy as np

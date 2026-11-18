@@ -1,41 +1,3 @@
-"""
-Model Registry
-==============
-Centralized service for persisting, loading, and versioning trained ML models.
-
-Storage layers (both used together):
-  1. PostgreSQL  — public.model_registry table (primary; stores the model
-                   binary itself in model_blob, plus queryable metadata)
-  2. Disk        — ml/saved_models/*.pkl + *.json (fast startup load / fallback)
-
-The serialized package (pickle) always contains the full dict:
-    {
-        "model":                sklearn estimator,
-        "feature_names":        list[str],
-        "feature_schema_version": str,   ← SHA-1 fingerprint of TRAINING_FEATURES
-        "target_classes":       list,
-        "training_history":     dict,
-        "metadata":             dict,
-        "preprocessor":         fitted DataPipeline  ← LabelEncoders + Scaler
-    }
-
-FEATURE SCHEMA VERSIONING
---------------------------
-Every artifact carries a "feature_schema_version" fingerprint (a short SHA-1
-of the sorted TRAINING_FEATURES list exported by feature_engineering.py).
-On load, _unpack() compares the saved version against the current one.
-A mismatch means the artifact was trained on a different feature set and is
-rejected outright — it will never be served silently with stale feature names.
-
-The version is computed automatically from TRAINING_FEATURES, so it updates
-whenever the feature list changes without any manual bump required.
-
-Storing the preprocessor alongside the model ensures that PredictionEngine
-can replay the exact same encode+scale transformations used during training,
-preventing the "0 or 100 risk score" bug that occurs when categorical columns
-are sent as raw strings to model.predict_proba().
-"""
-
 import json
 import pickle
 from datetime import datetime
@@ -44,20 +6,6 @@ from typing import Any, Dict, Optional
 
 
 def _current_schema_version() -> str:
-    """
-    Return the feature schema version fingerprint.
-
-    FIX: previously fell back to a hardcoded, duplicate copy of
-    TRAINING_FEATURES when the bare `import feature_engineering` failed —
-    which it always does under the app's real entry point (main.py runs
-    from the project root and imports everything as `services.X`, so
-    `feature_engineering` is only reachable as `services.feature_engineering`,
-    never bare). That stale fallback list still had "Sex_code" in it,
-    producing a schema hash that never matched the real TRAINING_FEATURES —
-    every model trained through the actual app was carrying a wrong
-    fingerprint. Mirrors the same two-step import already used correctly
-    in TrainingEngine._prepare_features().
-    """
     try:
         from feature_engineering import FEATURE_SCHEMA_VERSION
     except ImportError:

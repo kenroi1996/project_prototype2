@@ -1,41 +1,3 @@
-"""
-ui/pages/interventions_page.py
-================================
-Counselor Portal — AI Intervention Advisor (UI only).
-
-All backend logic (Ollama workers, DB workers, prompt strings) lives in:
-  services/interventions_service.py
-
-Dialogs, the results card widget, and shared render helpers used by this
-page have been split out into their own modules to keep this file focused
-on the page itself:
-  ui/helpers/intervention_render.py     -> _risk_color, _rec_card, _cohort_row
-  ui/widgets/student_result_card.py     -> _StudentResultCard
-  ui/dialogs/program_selector_dialog.py -> _ProgramSelectorDialog
-  ui/dialogs/intervention_detail_dialog.py -> _InterventionDetailDialog
-  ui/dialogs/intervention_log_dialog.py -> InterventionLogDialog
-  ui/dialogs/term_select_dialog.py      -> _TermSelectDialog
-
-Layout
-------
-  ┌─ Term selector ──────────────────────────────────────────────────┐
-  │  AY [combo]  Sem [combo]  [Load High-Risk Students]  N loaded   │
-  └──────────────────────────────────────────────────────────────────┘
-  [🤖 Analyze All]  [✕ Cancel]  [📊 Cohort Summary]
-  [📄 Export]  [📋 Logs]
-  ════ Progress bar (visible during batch) ════
-  ┌─ Results scroll ─────────────────────────────────────────────────┐
-  │  Collapsible card per student, appended live as AI completes     │
-  └──────────────────────────────────────────────────────────────────┘
-
-Change log
-----------
-  - Added _ProgramSelectorDialog: multi-select program filter shown
-    before AI analysis starts. Counselor picks which programs to
-    analyze instead of always processing all high-risk students.
-  - Split dialogs/widgets/render-helpers into their own modules
-    (see module docstring above). No logic changes.
-"""
 from __future__ import annotations
 
 from PyQt6.QtWidgets import (
@@ -126,7 +88,7 @@ class InterventionsPage(QWidget):
         root.addWidget(sel)
 
         btn_row = QHBoxLayout(); btn_row.setSpacing(12)
-        self._analyze_btn = QPushButton("🤖  Analyze High-Risk Students")
+        self._analyze_btn = QPushButton("Analyze High-Risk Students")
         self._analyze_btn.setObjectName("intervAnalyzeBtn"); self._analyze_btn.setFixedHeight(38)
         self._analyze_btn.setCursor(Qt.CursorShape.PointingHandCursor)
         self._analyze_btn.setEnabled(False)
@@ -135,15 +97,15 @@ class InterventionsPage(QWidget):
         self._cancel_btn.setObjectName("intervCancelBtn"); self._cancel_btn.setFixedHeight(38)
         self._cancel_btn.setCursor(Qt.CursorShape.PointingHandCursor)
         self._cancel_btn.setVisible(False); self._cancel_btn.clicked.connect(self._on_cancel_batch)
-        self._cohort_btn = QPushButton("📊  Cohort Summary")
+        self._cohort_btn = QPushButton("Cohort Summary")
         self._cohort_btn.setObjectName("intervCohortBtn"); self._cohort_btn.setFixedHeight(38)
         self._cohort_btn.setCursor(Qt.CursorShape.PointingHandCursor)
         self._cohort_btn.setEnabled(False); self._cohort_btn.clicked.connect(self._on_cohort_summary)
-        self._export_btn = QPushButton("📄  Export Report")
+        self._export_btn = QPushButton("Export Report")
         self._export_btn.setObjectName("intervExportBtn"); self._export_btn.setFixedHeight(38)
         self._export_btn.setCursor(Qt.CursorShape.PointingHandCursor)
         self._export_btn.setEnabled(False); self._export_btn.clicked.connect(self._on_export_report)
-        self._logs_btn = QPushButton("📋  Intervention Logs")
+        self._logs_btn = QPushButton("Intervention Logs")
         self._logs_btn.setObjectName("intervLogsBtn"); self._logs_btn.setFixedHeight(38)
         self._logs_btn.setCursor(Qt.CursorShape.PointingHandCursor)
         self._logs_btn.clicked.connect(self._on_show_logs)
@@ -165,7 +127,7 @@ class InterventionsPage(QWidget):
         self._results_stack = QStackedWidget()
         empty_w = QWidget(); el = QVBoxLayout(empty_w)
         el.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        ei = QLabel("🤖"); ei.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        ei = QLabel(""); ei.setAlignment(Qt.AlignmentFlag.AlignCenter)
         ei.setStyleSheet("font-size:52px;")
         em = QLabel("Load high-risk students for a term, then click\n"
                     "\"Analyze High-Risk Students\" to choose programs\n"
@@ -278,7 +240,7 @@ class InterventionsPage(QWidget):
         ]
 
         if not filtered_students:
-            self._progress_lbl.setText("⚠ No students matched the selected programs.")
+            self._progress_lbl.setText("No students matched the selected programs.")
             return
 
         count = len(filtered_students)
@@ -508,7 +470,7 @@ class InterventionsPage(QWidget):
 
     def _on_records_loaded(self, rows, ay, sem, term_label, path):
         if not rows:
-            self._export_btn.setEnabled(True); self._export_btn.setText("📄  Export Report")
+            self._export_btn.setEnabled(True); self._export_btn.setText("Export Report")
             self._progress_lbl.setText(f"⚠ No records found for {term_label}."); return
         self._export_btn.setText("Generating PDF…")
 
@@ -517,7 +479,7 @@ class InterventionsPage(QWidget):
         dlg = ReportCustomizationDialog(parent=self, colleges=sorted(colleges))
         if dlg.exec() != QDialog.DialogCode.Accepted:
             self._export_btn.setEnabled(True)
-            self._export_btn.setText("📄  Export Report")
+            self._export_btn.setText("Export Report")
             return
         self._report_worker = InterventionReportWorker(
             rows, term_label, ay, sem, path,
@@ -533,7 +495,7 @@ class InterventionsPage(QWidget):
         self._report_worker.start()
 
     def _on_export_done(self, path: str):
-        self._export_btn.setEnabled(True); self._export_btn.setText("📄  Export Report")
+        self._export_btn.setEnabled(True); self._export_btn.setText("Export Report")
         self._progress_lbl.setText("✓  Report saved.")
         import subprocess, sys, os
         try:
@@ -545,7 +507,7 @@ class InterventionsPage(QWidget):
             "Intervention report saved successfully.\n\n" + path)
 
     def _on_export_error(self, msg: str):
-        self._export_btn.setEnabled(True); self._export_btn.setText("📄  Export Report")
+        self._export_btn.setEnabled(True); self._export_btn.setText("Export Report")
         self._progress_lbl.setText(f"⚠ Export failed: {msg[:80]}")
 
     def _on_show_logs(self):

@@ -1,115 +1,3 @@
-"""
-Feature Engineering for EarlyAlert Student Risk Prediction
-===========================================================
-
-Input  : unified DataFrame produced by MergeEngine (UNIFIED_COLUMNS names)
-Output : ML-ready DataFrame with pre-enrollment features + binary risk_label
-
-KEY DESIGN PRINCIPLE — NO LEAKAGE
------------------------------------
-Only features available BEFORE a student's first semester are used for
-training and prediction.  Grade-derived features (GPA_Tier, Has_College_Grade,
-Year_Level) are computed for display purposes only and are NEVER fed to the
-model.  Including them causes ~100 % training accuracy that collapses to
-near-chance on real incoming students who have no grades yet.
-
-Program_Risk_Index and Municipality_Risk_Index have been REMOVED from the
-training feature set.  Both were computed from risk_label on the full dataset
-before splitting, causing direct target leakage.  If you want to reintroduce
-them in a future iteration, compute them inside each training fold only and
-apply the learned mapping to held-out rows — never on the full dataset.
-
-TARGET DERIVATION — Final_Avg_GRD ONLY
------------------------------------------
-define_target() derives risk_label from Final_Avg_GRD alone. A row with no
-Final_Avg_GRD gets risk_label = NaN and is dropped by TrainingEngine's
-valid_mask (listwise deletion) — it is never imputed and never labeled from
-a substitute signal.
-
-A previous version fell back to Entrance_Exam_Score when Final_Avg_GRD was
-missing, and defaulted to "at_risk" when both were missing. Both were bugs:
-  1. Falling back to Entrance_Exam_Score created direct target leakage —
-     Entrance_Exam_Score is also a TRAINING_FEATURES input, so for those rows
-     the label was literally a thresholded copy of a feature the model was
-     simultaneously trained to use as a predictor.
-  2. Defaulting to "at_risk" when both were missing fabricated a positive
-     label with zero grounding in any actual data. Because the result was
-     always a valid string, never NaN, TrainingEngine's listwise-deletion
-     safety net (valid_mask) had nothing to catch — these fabricated rows
-     silently entered training as if they were real at-risk students.
-
-CHANGELOG — post real-data audit
----------------------------------
-Three confirmed bugs fixed after auditing against real institutional data
-(3,358 first-year students, MIS/Guidance/Registrar/SAO):
-
-  1. Gap_Years always computed as 0 for every student. Root cause: the
-     formula subtracted an extra 1 on top of (Year_Enrolled - Year_Graduated).
-     Philippine HS graduation (Mar/Apr) and college enrollment (Jun/Aug) fall
-     in the SAME calendar year for immediate enrollees, so
-     Year_Enrolled - Year_Graduated == 0 already means "no gap." The old
-     "- 1" pushed that 0 down to -1, which clip(lower=0) then flattened back
-     to 0 — indistinguishable from a genuine 1-year gap. Fixed by removing
-     the extra "- 1".
-
-  2. Strand_Program_Match returned an integer (0 / 1 / 2) that looked
-     ordinal but wasn't: 1 (TVL/GAS credit) and 2 (verified alignment) are
-     two DIFFERENT kinds of match, not "more" of the same thing. Feeding
-     that into StandardScaler implied a false 2 > 1 > 0 ordering. Fixed by
-     returning explicit string categories ("full_match" / "partial_match" /
-     "no_match" / "unknown") so DataPipeline.encode_categorical() treats it
-     as a category, not a magnitude — and "unknown" (missing/unmapped
-     strand) is now a distinct, visible case instead of falling through
-     silently.
-
-  3. First_Name / Last_Name / Full_Name were never in COLS_TO_DROP, so the
-     TRAINING path (drop_raw_columns -> DataPipeline.encode_categorical)
-     had no exclusion for them. encode_categorical() auto-encodes every
-     object column except the target, so raw student names were being
-     label-encoded into arbitrary per-student integers and used as model
-     inputs — a privacy problem and a leakage risk (a near-unique ID
-     hiding in the feature matrix). Fixed by adding all three to
-     COLS_TO_DROP. This only affects run_full_feature_pipeline() (training)
-     — run_prediction_pipeline() never calls drop_raw_columns(), so names
-     still pass through for display via PASSTHROUGH_COLUMNS, unchanged.
-
-  NOTE ON SCHEMA VERSIONING: FEATURE_SCHEMA_VERSION hashes the *names* in
-  TRAINING_FEATURES, not their dtypes. Strand_Program_Match's name didn't
-  change (int -> str), so this fix does NOT bump the hash automatically.
-  Any model artifact trained before this change must be retrained — a
-  saved model expecting numeric 0/1/2 will silently misread the new string
-  categories rather than raising a schema mismatch. Retrain and verify
-  ModelRegistry metadata manually after pulling this update; do not rely
-  on FEATURE_SCHEMA_VERSION to catch this specific case.
-
-Two-phase usage
----------------
-  Phase 1 — Training (historical data that has Final_Avg_GRD):
-      df = run_full_feature_pipeline(df)
-      → feed result to TrainingEngine
-
-  Phase 2 — Prediction (incoming students, no grades):
-      df = run_prediction_pipeline(df)
-      → feed result to PredictionEngine
-
-Pipeline position
------------------
-  [MergeEngine] → [normalize_columns] → [define_target*] → [engineer_features]
-               → [drop_raw_columns]   → [deduplicate_on_id] → [drop_training_leakage]
-               → [DataPipeline: encode / scale]
-               → [TrainingEngine / PredictionEngine]
-
-  * define_target only in Phase 1 (training).
-
-DUPLICATE DETECTION LOGIC
---------------------------
-Deduplication is performed on Student_ID BEFORE it is dropped, so only true
-duplicate student records (same student appearing more than once) are removed.
-Doing this AFTER Student_ID is gone would incorrectly collapse distinct students
-who happen to share identical engineered feature values — causing ~43% data loss
-with low-cardinality bucketed features.
-"""
-
 from __future__ import annotations
 
 from typing import Any
@@ -120,12 +8,6 @@ import pandas as pd
 
 # ── GPA scale ────────────────────────────────────────────────────────────────
 GPA_AT_RISK_THRESHOLD  = 3.0
-
-# NOTE: EXAM_AT_RISK_THRESHOLD is no longer used to derive risk_label — see
-# "TARGET DERIVATION" above. Kept only in case a future iteration reintroduces
-# entrance-exam-based labeling in a leakage-safe way (e.g. as a separate,
-# clearly-disclosed weak-label signal, never mixed into the same target used
-# to train on Entrance_Exam_Score as a feature).
 EXAM_AT_RISK_THRESHOLD = 60
 
 # ── Strand–Program alignment tables ──────────────────────────────────────────
@@ -294,9 +176,6 @@ COLS_TO_DROP: list[str] = [
 TRAINING_FEATURES = [
     "Entrance_Exam_Score",
     "HS_GPA",
-    # Entrance_Exam_Tier and HS_Performance_Tier removed: both are discretized
-    # versions of the continuous scores above.  Keeping only the raw scores
-    # avoids redundancy and lets the model find its own decision boundaries.
     "Strand_Program_Match",
     "Financial_Stress",
     "First_Gen_Student",
@@ -309,17 +188,6 @@ TRAINING_FEATURES = [
     "Distance_KM",
     "Distance_Bucket",
     "Program",
-    # Sex_code intentionally omitted: sex is not a causal risk factor and
-    # including it causes two students with identical academic and socioeconomic
-    # profiles to receive different risk scores based solely on sex — a fairness
-    # violation. Any correlation in historical data is a proxy for program
-    # composition or other confounders, not a direct predictor of failure.
-    # Program_Risk_Index and Municipality_Risk_Index intentionally omitted.
-    # Both were derived from risk_label on the full dataset before any
-    # train/test split, which is direct target leakage.
-    # To reintroduce them safely: compute inside each training fold only,
-    # then apply the learned mapping to held-out / prediction rows.
-    # sklearn's TargetEncoder inside a Pipeline is the cleanest way to do this.
 ]
 
 DISPLAY_ONLY_FEATURES: list[str] = [
@@ -356,10 +224,6 @@ PREDICTION_ID_COLUMN = "Student_ID"
 PREDICTION_FEATURES: list[str] = [PREDICTION_ID_COLUMN] + TRAINING_FEATURES
 
 _PREDICTION_FEATURE_DEFAULTS: dict[str, Any] = {
-    # FIX: was 0.5 (a numeric midpoint) under the old int-coded scheme.
-    # Strand_Program_Match is now a string category — "unknown" is the
-    # correct default for a prediction row with no strand data, matching
-    # what _strand_match() itself returns for missing/unmapped strands.
     "Strand_Program_Match":    "unknown",
     "Financial_Stress":        3,
     "First_Gen_Student":       0,
@@ -371,7 +235,6 @@ _PREDICTION_FEATURE_DEFAULTS: dict[str, Any] = {
     "Age_Group":               "traditional",
     "Distance_Bucket":         "unknown",
     "Program":                 "UNKNOWN",
-    # Sex_code removed — not a training feature
 }
 
 PASSTHROUGH_COLUMNS: list[str] = [

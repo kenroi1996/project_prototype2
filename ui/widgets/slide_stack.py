@@ -1,18 +1,7 @@
 """
 Horizontal slide-carousel container — lightweight equivalent of
 QStackedWidget with an animated transition between pages.
-
-Uses the same QPropertyAnimation-on-geometry technique as
-StudentProfileDrawer's slide-in panel
-(ui/components/student_profile_drawer.py), just horizontal and scoped to a
-fixed-size host instead of a full-window overlay. Qt clips child widgets to
-their parent's rect by default, so pages positioned outside the host's
-bounds during the slide are simply not painted — no manual clipping needed.
-
-Extracted from ui/pages/prediction_page.py — no logic changes, only
-relocation.
 """
-
 from PyQt6.QtWidgets import QWidget
 from PyQt6.QtCore import (
     QPropertyAnimation, QEasingCurve, QRect, QParallelAnimationGroup,

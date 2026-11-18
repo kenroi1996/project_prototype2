@@ -1,27 +1,3 @@
-"""
-services/encryption_utils.py
-=============================
-Field-level encryption for sensitive student attributes at rest.
-
-Uses Fernet (AES-128-CBC + HMAC, from the `cryptography` package) for
-symmetric encryption/decryption of specific database columns — currently
-`mis_students.home_address` and `sao_student_profile.birthdate`.
-
-The encryption key is loaded from the environment (.env), the same
-pattern already used for database credentials in config.py — never
-hardcoded, never committed to version control.
-
-Design notes
-------------
-- Encryption/decryption happens at the DatabaseService boundary (push_data
-  / pull_data), NOT inside MergeEngine or the feature engineering /
-  training pipeline. Those continue operating on in-memory plaintext
-  during a single upload-to-prediction session, exactly as before —
-  only data actually persisted to these two staging table columns is
-  encrypted at rest.
-- If ENCRYPTION_KEY is missing, encrypt_field()/decrypt_field() raise
-  clearly rather than silently storing plaintext or crashing obscurely.
-"""
 from __future__ import annotations
 
 import os
