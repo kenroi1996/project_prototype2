@@ -1008,25 +1008,26 @@ def _launch_for_role(db_conn):
         target = "DashboardWindow"
     elif role == _roles.COUNSELOR:
         target = "CounselorWindow"
+    elif _roles.is_office_role(role):
+        target = "OfficePortalWindow"
     else:
         target = None
     print(f"[Routing] current_role='{role}' → {target or 'refused'}")
 
     if target is None:
         from PyQt6.QtWidgets import QMessageBox
-        if _roles.is_office_role(role):
-            text = (f"{_roles.label(role)} accounts will sign in to their "
-                    "own upload portal, which is not available in this "
-                    "version yet.")
-        else:
-            text = ("This account has no recognised role. Ask the "
-                    "Guidance admin to check it.")
-        QMessageBox.information(None, "Sign-in not available", text)
+        QMessageBox.information(
+            None, "Sign-in not available",
+            "This account has no recognised role. Ask the Guidance admin "
+            "to check it.")
         _AS.logout(db_conn)
         sys.exit(0)
 
     if target == "CounselorWindow":
         w = CounselorWindow(db_conn=db_conn)
+    elif target == "OfficePortalWindow":
+        from ui.office_portal_window import OfficePortalWindow
+        w = OfficePortalWindow(db_conn=db_conn)
     else:
         from ui.dashboard_window_new import DashboardWindow
         w = DashboardWindow(db_conn=db_conn)
