@@ -33,10 +33,12 @@ class SettingsPage(QWidget):
 
         from services.auth_service import AuthService
         role = (AuthService.current_role() or "").strip().lower()
-        if role == "counselor":
-            self._TABS = [t for t in self._ALL_TABS if t[1] in self._COUNSELOR_TABS]
-        else:
+        # Only the Guidance admin gets every tab; everyone else
+        # (counselors and office accounts) gets Security only.
+        if role == "admin":
             self._TABS = list(self._ALL_TABS)
+        else:
+            self._TABS = [t for t in self._ALL_TABS if t[1] in self._COUNSELOR_TABS]
 
         self._setup_ui()
         self._apply_styles()

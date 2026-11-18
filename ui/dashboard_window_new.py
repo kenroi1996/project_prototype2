@@ -366,7 +366,8 @@ class DashboardWindow(AnimatedBackground):
         _user = AuthService.current_user() or {}
         admin_name = QLabel(_user.get("full_name", "—"))
         admin_name.setObjectName("adminName")
-        admin_role = QLabel(_user.get("role", "").title())
+        from services import roles as _roles
+        admin_role = QLabel(_roles.label(_user.get("role")))
         admin_role.setObjectName("adminRole")
 
         logout_btn = QPushButton("Sign Out")

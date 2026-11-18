@@ -996,14 +996,36 @@ def _launch_for_role(db_conn):
         setup.exec()
 
     # ── Route to the correct window ────────────────────────────────────
-    role = (_AS.current_role() or "").strip().lower()
-    print(f"[Routing] current_role='{role}' → "
-          f"{'CounselorWindow' if role == 'counselor' else 'DashboardWindow'}")
+    # Only the Guidance admin opens the main window. Any other or unknown
+    # role is refused rather than falling through to it.
+    from services import roles as _roles
+    role = _roles.normalize(_AS.current_role())
 
     app = QApplication.instance()
     app._main_window = None
 
-    if role == "counselor":
+    if role == _roles.ADMIN:
+        target = "DashboardWindow"
+    elif role == _roles.COUNSELOR:
+        target = "CounselorWindow"
+    else:
+        target = None
+    print(f"[Routing] current_role='{role}' → {target or 'refused'}")
+
+    if target is None:
+        from PyQt6.QtWidgets import QMessageBox
+        if _roles.is_office_role(role):
+            text = (f"{_roles.label(role)} accounts will sign in to their "
+                    "own upload portal, which is not available in this "
+                    "version yet.")
+        else:
+            text = ("This account has no recognised role. Ask the "
+                    "Guidance admin to check it.")
+        QMessageBox.information(None, "Sign-in not available", text)
+        _AS.logout(db_conn)
+        sys.exit(0)
+
+    if target == "CounselorWindow":
         w = CounselorWindow(db_conn=db_conn)
     else:
         from ui.dashboard_window_new import DashboardWindow
