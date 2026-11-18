@@ -785,9 +785,9 @@ class PredictionPage(PredictionMixin, QWidget):
                 }
                 store.model_ready = True
             else:
-                show_warning(self, "No Trained Model",
-                             "No trained model was found.",
-                             "Complete Model Training first, then return here.")
+                show_warning(self, "No Model Loaded",
+                             "No prediction model is loaded.",
+                             "An administrator must load the model bundle before prediction can run.")
                 return
 
         # ── Duplicate term check ──────────────────────────────────────

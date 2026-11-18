@@ -24,10 +24,10 @@ class ModelStatusPanel(QFrame):
 
         status_col = QVBoxLayout()
         status_col.setSpacing(3)
-        self._title = QLabel("No Model Trained")
+        self._title = QLabel("No Model Loaded")
         self._title.setObjectName("predStatusTitle")
         self._sub = QLabel(
-            "Train a model from the Model Training page before running prediction."
+            "An administrator must load the model bundle before prediction can run."
         )
         self._sub.setObjectName("predStatusSub")
         self._sub.setWordWrap(True)
@@ -63,9 +63,9 @@ class ModelStatusPanel(QFrame):
             self._dot.setStyleSheet(
                 "color: #ff5b5b; font-size: 11px; background: transparent;"
             )
-            self._title.setText("No Model Trained")
+            self._title.setText("No Model Loaded")
             self._sub.setText(
-                "Train a model from the Model Training page before running prediction."
+                "An administrator must load the model bundle before prediction can run."
             )
             self._title.setStyleSheet(
                 "color: rgba(255,255,255,0.75); font-size: 14px; "

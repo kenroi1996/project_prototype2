@@ -42,7 +42,6 @@ from PyQt6.QtGui import (
 from .pages.dashboard_page import DashboardPage
 from .pages.risk_alerts_page import RiskAlertsPage
 from .pages.student_cohort_page import StudentCohortPage
-from .pages.model_training_page import ModelTrainingPage
 from .pages.portal_upload_page import (
     MisPortalPage,
     SaoPortalPage,
@@ -66,15 +65,14 @@ _PAGE_IDX = {
     "Data Analytics":       1,
     "Risk Alerts":          2,
     "Student Cohort":       3,
-    "Model Training":       4,
-    "Data Merge & Pipeline":5,
-    "MIS Portal":           6,
-    "SAO Portal":           7,
-    "Guidance Portal":      8,
-    "Registrar Portal":     9,
-    "Prediction":           10,
-    "Prediction History":   11, # ← NEW
-    "Settings":             12  # ← NEW (admin only)
+    "Data Merge & Pipeline":4,
+    "MIS Portal":           5,
+    "SAO Portal":           6,
+    "Guidance Portal":      7,
+    "Registrar Portal":     8,
+    "Prediction":           9,
+    "Prediction History":   10,
+    "Settings":             11  # admin only
 }
 
 
@@ -306,12 +304,13 @@ class DashboardWindow(AnimatedBackground):
 
         sidebar_layout.addSpacing(10)
 
-        # ── MACHINE LEARNING ──────────────────────────────────────────
-        sidebar_layout.addWidget(self._section_label("MACHINE LEARNING"))
+        # ── DATA PREPARATION ──────────────────────────────────────────
+        # The model is built outside the app and only loaded here, so this
+        # section no longer contains a Model Training page.
+        sidebar_layout.addWidget(self._section_label("DATA PREPARATION"))
 
         for text, icon, key in [
             ("Data Merge & Pipeline", "assets/icons/pipeline.svg",       "Data Merge & Pipeline"),
-            ("Model Training",        "assets/icons/model-training.svg", "Model Training"),
         ]:
             idx = _PAGE_IDX[key]
             btn = self.create_nav_button(text, icon)
@@ -412,7 +411,6 @@ class DashboardWindow(AnimatedBackground):
         self._analytics_page         = AnalyticsPage()
         self.risk_alerts_page        = RiskAlertsPage()
         self.student_cohort_page     = StudentCohortPage()
-        self.model_training_page     = ModelTrainingPage()
         self.merge_pipeline_page     = DataMergePipelinePage()
         self.mis_portal_page         = MisPortalPage()
         self.sao_portal_page         = SaoPortalPage()
@@ -422,10 +420,10 @@ class DashboardWindow(AnimatedBackground):
         self.prediction_history_page = PredictionHistoryPage()   # ← NEW
         self.settings_page           = SettingsPage()             # ← NEW
 
-        # Wire proceed button on merge page → Model Training
-        self.merge_pipeline_page._on_proceed_training = (
+        # Wire proceed button on merge page → Prediction
+        self.merge_pipeline_page._on_proceed = (
             lambda: self.on_nav_button_clicked(
-                "Model Training", _PAGE_IDX["Model Training"]
+                "Prediction", _PAGE_IDX["Prediction"]
             )
         )
 
@@ -437,7 +435,6 @@ class DashboardWindow(AnimatedBackground):
             (self._analytics_page,         _PAGE_IDX["Data Analytics"]),
             (self.risk_alerts_page,        _PAGE_IDX["Risk Alerts"]),
             (self.student_cohort_page,     _PAGE_IDX["Student Cohort"]),
-            (self.model_training_page,     _PAGE_IDX["Model Training"]),
             (self.merge_pipeline_page,     _PAGE_IDX["Data Merge & Pipeline"]),
             (self.mis_portal_page,         _PAGE_IDX["MIS Portal"]),
             (self.sao_portal_page,         _PAGE_IDX["SAO Portal"]),
