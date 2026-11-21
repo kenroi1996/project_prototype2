@@ -1,0 +1,351 @@
+From e4de8995dcfa5740a3e415503e92afb8fd289066 Mon Sep 17 00:00:00 2001
+From: "Kenneth Roi P. Novabos" <kennethroi.novabos.21@usjr.edu.ph>
+Date: Wed, 18 Nov 2026 18:55:00 +0800
+Subject: [PATCH] Remove office upload pages from the Guidance admin window
+
+MIS, SAO and Registrar now upload from their own portals, so their
+upload pages are removed from the admin sidebar. Guidance keeps its
+own upload page, now "Guidance Upload" under Data Preparation.
+
+So the merge still gets every office's data:
+
+- Data Merge & Pipeline has a "Load Office Data" button that reads
+  what MIS, SAO and Registrar saved to the database, and it loads
+  once automatically when the page is first opened.
+- A status line shows what was loaded and which offices have not
+  submitted yet.
+- The loader refuses for any account other than the Guidance admin.
+
+Also fixes the sidebar label "Data Merge _Pipeline" (a single "&"
+is a Qt shortcut marker) and renumbers the page indexes.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01T5hrpoztnEDneBAE8bZai9
+---
+ ui/dashboard_window_new.py         | 49 +++++--------------
+ ui/pages/data_merge_pipeline.py    | 77 +++++++++++++++++++++++++++++-
+ ui/styles/merge_pipeline_styles.py | 19 ++++++++
+ workers/data_merge_workers.py      | 55 +++++++++++++++++++++
+ 4 files changed, 162 insertions(+), 38 deletions(-)
+
+diff --git a/ui/dashboard_window_new.py b/ui/dashboard_window_new.py
+index 4b0adb2..8d733d0 100644
+--- a/ui/dashboard_window_new.py
++++ b/ui/dashboard_window_new.py
+@@ -42,11 +42,10 @@ from PyQt6.QtGui import (
+ from .pages.dashboard_page import DashboardPage
+ from .pages.risk_alerts_page import RiskAlertsPage
+ from .pages.student_cohort_page import StudentCohortPage
++# MIS, SAO and Registrar upload in their own office portals
++# (ui/office_portal_window.py); only Guidance uploads from this window.
+ from .pages.portal_upload_page import (
+-    MisPortalPage,
+-    SaoPortalPage,
+     GuidancePortalPage,
+-    RegistrarPortalPage,
+ )
+ from .pages.data_merge_pipeline import DataMergePipelinePage
+ from .pages.prediction_page import PredictionPage
+@@ -66,13 +65,10 @@ _PAGE_IDX = {
+     "Risk Alerts":          2,
+     "Student Cohort":       3,
+     "Data Merge & Pipeline":4,
+-    "MIS Portal":           5,
+-    "SAO Portal":           6,
+-    "Guidance Portal":      7,
+-    "Registrar Portal":     8,
+-    "Prediction":           9,
+-    "Prediction History":   10,
+-    "Settings":             11  # admin only
++    "Guidance Upload":      5,
++    "Prediction":           6,
++    "Prediction History":   7,
++    "Settings":             8  # admin only
+ }
+ 
+ 
+@@ -285,32 +281,17 @@ class DashboardWindow(AnimatedBackground):
+ 
+         sidebar_layout.addSpacing(5)
+ 
+-        # ── DATA UPLOADS ──────────────────────────────────────────────
+-        sidebar_layout.addWidget(self._section_label("DATA UPLOADS"))
+-
+-        for text, icon, key in [
+-            ("MIS Portal",       "assets/icons/mis-portal.svg",       "MIS Portal"),
+-            ("SAO Portal",       "assets/icons/sao-portal.svg",       "SAO Portal"),
+-            ("Guidance Portal",  "assets/icons/guidance-portal.svg",  "Guidance Portal"),
+-            ("Registrar Portal", "assets/icons/registrar-portal.svg", "Registrar Portal"),
+-        ]:
+-            idx = _PAGE_IDX[key]
+-            btn = self.create_nav_button(text, icon)
+-            self.nav_buttons[key] = btn
+-            btn.clicked.connect(
+-                lambda _, i=idx, k=key: self.on_nav_button_clicked(k, i)
+-            )
+-            sidebar_layout.addWidget(btn)
+-
+-        sidebar_layout.addSpacing(10)
+-
+         # ── DATA PREPARATION ──────────────────────────────────────────
+         # The model is built outside the app and only loaded here, so this
+         # section no longer contains a Model Training page.
++        # MIS, SAO and Registrar upload from their own office portals, so
++        # the only upload page here is Guidance's own.
+         sidebar_layout.addWidget(self._section_label("DATA PREPARATION"))
+ 
+         for text, icon, key in [
+-            ("Data Merge & Pipeline", "assets/icons/pipeline.svg",       "Data Merge & Pipeline"),
++            ("Guidance Upload",       "assets/icons/guidance-portal.svg", "Guidance Upload"),
++            # "&&" shows a literal "&" (a single "&" marks a shortcut key)
++            ("Data Merge && Pipeline", "assets/icons/pipeline.svg",      "Data Merge & Pipeline"),
+         ]:
+             idx = _PAGE_IDX[key]
+             btn = self.create_nav_button(text, icon)
+@@ -413,10 +394,7 @@ class DashboardWindow(AnimatedBackground):
+         self.risk_alerts_page        = RiskAlertsPage()
+         self.student_cohort_page     = StudentCohortPage()
+         self.merge_pipeline_page     = DataMergePipelinePage()
+-        self.mis_portal_page         = MisPortalPage()
+-        self.sao_portal_page         = SaoPortalPage()
+         self.guidance_portal_page    = GuidancePortalPage()
+-        self.registrar_portal_page   = RegistrarPortalPage()
+         self.prediction_page         = PredictionPage()
+         self.prediction_history_page = PredictionHistoryPage()   # ← NEW
+         self.settings_page           = SettingsPage()             # ← NEW
+@@ -437,10 +415,7 @@ class DashboardWindow(AnimatedBackground):
+             (self.risk_alerts_page,        _PAGE_IDX["Risk Alerts"]),
+             (self.student_cohort_page,     _PAGE_IDX["Student Cohort"]),
+             (self.merge_pipeline_page,     _PAGE_IDX["Data Merge & Pipeline"]),
+-            (self.mis_portal_page,         _PAGE_IDX["MIS Portal"]),
+-            (self.sao_portal_page,         _PAGE_IDX["SAO Portal"]),
+-            (self.guidance_portal_page,    _PAGE_IDX["Guidance Portal"]),
+-            (self.registrar_portal_page,   _PAGE_IDX["Registrar Portal"]),
++            (self.guidance_portal_page,    _PAGE_IDX["Guidance Upload"]),
+             (self.prediction_page,         _PAGE_IDX["Prediction"]),
+             (self.prediction_history_page, _PAGE_IDX["Prediction History"]),
+             (self.settings_page,           _PAGE_IDX["Settings"]),
+diff --git a/ui/pages/data_merge_pipeline.py b/ui/pages/data_merge_pipeline.py
+index a7f2e2c..5c58e87 100644
+--- a/ui/pages/data_merge_pipeline.py
++++ b/ui/pages/data_merge_pipeline.py
+@@ -17,6 +17,7 @@ from PyQt6.QtWidgets import (
+     QGridLayout,
+     QFileDialog,
+     QScrollArea,
++    QSizePolicy,
+ )
+ from PyQt6.QtCore import Qt, QPropertyAnimation, QEasingCurve
+ from PyQt6.QtGui import QColor, QFont
+@@ -28,7 +29,9 @@ from ui.components.loading_overlay import LoadingOverlay
+ from services.system_config import SystemConfig
+ from ui.dialogs.confirmation_dialog import show_error, show_info, show_warning
+ 
+-from workers.data_merge_workers import _MergeWorker
++from workers.data_merge_workers import (
++    _MergeWorker, _OfficeDataLoader, OFFICE_PORTAL_KEYS,
++)
+ from ui.dialogs.full_dataset_dialog import FullDatasetDialog
+ from ui.widgets.merge_spinner import _MergeSpinner
+ from ui.widgets.slide_stack import _SlideStack
+@@ -76,6 +79,8 @@ class DataMergePipelinePage(PredictionMixin, QWidget):
+         self._merge_result                = None
+         self._accent                      = ACCENT
+         self._on_proceed                  = None   # set by the main window
++        self._office_loader               = None
++        self._office_loaded_once          = False
+ 
+         # Wizard navigation state
+         self._current_step  = 0
+@@ -327,12 +332,33 @@ class DataMergePipelinePage(PredictionMixin, QWidget):
+         self._source_prog_lbl = QLabel("0 / 4 sources ready")
+         self._source_prog_lbl.setObjectName("mergeCardSubtitle")
+ 
++        # MIS, SAO and Registrar upload from their own portals, so their
++        # data is read from the database here (Guidance admin only).
++        self._load_office_btn = QPushButton("⟳  Load Office Data")
++        self._load_office_btn.setObjectName("mergeLoadOfficeBtn")
++        self._load_office_btn.setCursor(Qt.CursorShape.PointingHandCursor)
++        self._load_office_btn.setToolTip(
++            "Load the latest data MIS, SAO and Registrar saved to the database")
++        self._load_office_btn.clicked.connect(self._load_office_data)
++
+         title_layout.addWidget(icon)
+         title_layout.addWidget(title)
+         title_layout.addStretch()
+         title_layout.addWidget(self._source_prog_lbl)
++        title_layout.addWidget(self._load_office_btn)
+ 
++        title_bar.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Fixed)
+         layout.addWidget(title_bar)
++
++        self._office_status_lbl = QLabel(
++            "MIS, SAO and Registrar data is loaded from what each office "
++            "saved in its portal. Guidance data comes from Guidance Upload.")
++        self._office_status_lbl.setObjectName("mergeOfficeStatus")
++        self._office_status_lbl.setWordWrap(True)
++        self._office_status_lbl.setContentsMargins(24, 0, 24, 12)
++        self._office_status_lbl.setSizePolicy(
++            QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Fixed)
++        layout.addWidget(self._office_status_lbl)
+         layout.addWidget(_divider())
+ 
+         rows_container = QWidget()
+@@ -1276,6 +1302,53 @@ class DataMergePipelinePage(PredictionMixin, QWidget):
+         if store.ready_count() > 0:
+             self._download_btn.setEnabled(store.unified_dataset is not None)
+ 
++    # ==================================================================
++    # OFFICE DATA (MIS, SAO, Registrar) — read from the database
++    # ==================================================================
++
++    def showEvent(self, event):
++        super().showEvent(event)
++        # Load the offices' data the first time the page is opened.
++        if not self._office_loaded_once:
++            self._office_loaded_once = True
++            self._load_office_data()
++
++    def _load_office_data(self):
++        from services.auth_service import AuthService
++        if not AuthService.is_admin():
++            self._office_status_lbl.setText(
++                "Only the Guidance admin can load other offices' data.")
++            return
++        if self._office_loader is not None and self._office_loader.isRunning():
++            return
++        self._load_office_btn.setEnabled(False)
++        self._office_status_lbl.setText("Loading office data from the database…")
++        self._office_loader = _OfficeDataLoader()
++        self._office_loader.finished.connect(self._on_office_data_loaded)
++        self._office_loader.error.connect(self._on_office_data_error)
++        self._office_loader.start()
++
++    def _on_office_data_loaded(self, data: dict):
++        self._load_office_btn.setEnabled(True)
++        store = DataStore.get()
++        names = {"mis": "MIS", "sao": "SAO", "registrar": "Registrar"}
++        loaded, missing = [], []
++        for key in OFFICE_PORTAL_KEYS:
++            part = data.get(key)
++            if part:
++                store.set_portal(key, part["headers"], part["rows"])
++                loaded.append(f"{names[key]} {len(part['rows']):,} rows")
++            else:
++                missing.append(names[key])
++        text = ("Loaded: " + ", ".join(loaded)) if loaded else "No office data found."
++        if missing:
++            text += ("  ·  Not submitted yet: " + ", ".join(missing))
++        self._office_status_lbl.setText(text)
++
++    def _on_office_data_error(self, msg: str):
++        self._load_office_btn.setEnabled(True)
++        self._office_status_lbl.setText(f"Could not load office data: {msg}")
++
+     # ==================================================================
+     # DATASTORE LISTENER
+     # ==================================================================
+@@ -1302,4 +1375,6 @@ class DataMergePipelinePage(PredictionMixin, QWidget):
+ 
+     def closeEvent(self, event):
+         DataStore.get().remove_listener(self._on_store_updated)
++        if self._office_loader is not None and self._office_loader.isRunning():
++            self._office_loader.wait(3000)
+         super().closeEvent(event)
+\ No newline at end of file
+diff --git a/ui/styles/merge_pipeline_styles.py b/ui/styles/merge_pipeline_styles.py
+index e134631..fe2070a 100644
+--- a/ui/styles/merge_pipeline_styles.py
++++ b/ui/styles/merge_pipeline_styles.py
+@@ -202,6 +202,25 @@ MERGE_PIPELINE_STYLESHEET = """
+                 padding: 9px 20px;
+             }
+             #mergeSaveBtn:hover { background-color: rgba(52,211,153,0.20); }
++            #mergeLoadOfficeBtn {
++                background-color: rgba(79,140,255,0.10);
++                border: 1px solid rgba(79,140,255,0.35);
++                border-radius: 8px;
++                color: #4f8cff;
++                font-size: 12px;
++                font-weight: 600;
++                padding: 6px 14px;
++            }
++            #mergeLoadOfficeBtn:hover { background-color: rgba(79,140,255,0.20); }
++            #mergeLoadOfficeBtn:disabled {
++                color: rgba(255,255,255,0.30);
++                border-color: rgba(255,255,255,0.10);
++            }
++            #mergeOfficeStatus {
++                color: rgba(255,255,255,0.45);
++                font-size: 11px;
++                background: transparent;
++            }
+             #mergeProceedBtn {
+                 background-color: #4f8cff;
+                 border: none;
+diff --git a/workers/data_merge_workers.py b/workers/data_merge_workers.py
+index a322c8d..00069bc 100644
+--- a/workers/data_merge_workers.py
++++ b/workers/data_merge_workers.py
+@@ -21,3 +21,58 @@ class _MergeWorker(QThread):
+             self.finished.emit(result)
+         except Exception as e:
+             self.error.emit(str(e))
++
++
++# =====================================
++# OFFICE DATA LOADER
++# =====================================
++
++# Offices whose data reaches the merge only through the database, because
++# they upload from their own portals on their own accounts.
++OFFICE_PORTAL_KEYS = ("mis", "sao", "registrar")
++
++
++class _OfficeDataLoader(QThread):
++    """
++    Reads the data each office saved to the database, for the merge.
++
++    Guidance admin only: it refuses for any other account. Returns
++    {portal_key: {"headers", "rows", "table"} or None if nothing saved}.
++    """
++    finished = pyqtSignal(object)
++    error    = pyqtSignal(str)
++
++    def __init__(self, keys=OFFICE_PORTAL_KEYS):
++        super().__init__()
++        self._keys = tuple(keys)
++
++    def run(self):
++        from services.auth_service import AuthService
++        if not AuthService.is_admin():
++            self.error.emit("Only the Guidance admin can load other "
++                            "offices' data.")
++            return
++        try:
++            from services.database_service import DatabaseService
++            out = {}
++            with DatabaseService() as db:
++                if db._conn is None:
++                    self.error.emit("Could not connect to the database.")
++                    return
++                for key in self._keys:
++                    try:
++                        res = db.pull_data(key)
++                    except Exception as exc:
++                        # A missing table means that office never saved.
++                        db._conn.rollback()
++                        print(f"[OfficeDataLoader] {key}: {exc}")
++                        res = {"success": False}
++                    if res.get("success") and res.get("rows"):
++                        out[key] = {"headers": res["headers"],
++                                    "rows":    res["rows"],
++                                    "table":   res.get("table", "")}
++                    else:
++                        out[key] = None
++            self.finished.emit(out)
++        except Exception as exc:
++            self.error.emit(str(exc))
+-- 
+2.43.0
+
