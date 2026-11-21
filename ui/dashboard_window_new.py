@@ -67,9 +67,10 @@ _PAGE_IDX = {
     "Data Merge & Pipeline":4,
     "Guidance Upload":      5,
     "Data Submissions":     6,
-    "Prediction":           7,
-    "Prediction History":   8,
-    "Settings":             9  # admin only
+    "Model Administration": 7,
+    "Prediction":           8,
+    "Prediction History":   9,
+    "Settings":             10  # admin only
 }
 
 
@@ -309,6 +310,7 @@ class DashboardWindow(AnimatedBackground):
         sidebar_layout.addWidget(self._section_label("PREDICTION"))
 
         for text, icon, key in [
+            ("Model Administration", "assets/icons/check.svg",           "Model Administration"),
             ("Prediction",         "assets/icons/play.svg",              "Prediction"),
             ("Prediction History", "assets/icons/prediction-history.svg","Prediction History"),
         ]:
@@ -399,6 +401,8 @@ class DashboardWindow(AnimatedBackground):
         self.guidance_portal_page    = GuidancePortalPage()
         from .pages.data_submissions_page import DataSubmissionsPage
         self.data_submissions_page   = DataSubmissionsPage()
+        from .pages.model_admin_page import ModelAdminPage
+        self.model_admin_page        = ModelAdminPage()
         self.data_submissions_page._on_go_to_merge = (
             lambda: self.on_nav_button_clicked(
                 "Data Merge & Pipeline", _PAGE_IDX["Data Merge & Pipeline"])
@@ -425,6 +429,7 @@ class DashboardWindow(AnimatedBackground):
             (self.merge_pipeline_page,     _PAGE_IDX["Data Merge & Pipeline"]),
             (self.guidance_portal_page,    _PAGE_IDX["Guidance Upload"]),
             (self.data_submissions_page,   _PAGE_IDX["Data Submissions"]),
+            (self.model_admin_page,        _PAGE_IDX["Model Administration"]),
             (self.prediction_page,         _PAGE_IDX["Prediction"]),
             (self.prediction_history_page, _PAGE_IDX["Prediction History"]),
             (self.settings_page,           _PAGE_IDX["Settings"]),
