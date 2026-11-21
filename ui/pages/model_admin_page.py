@@ -87,8 +87,9 @@ class BundleCheckDialog(QDialog):
                 ("Inputs", ", ".join(m["feature_labels"])),
                 ("Validation AUC", _fmt_auc(m["val_auc"])),
                 ("Test AUC", _fmt_auc(m["test_auc"])),
-                ("Training cohorts", m.get("training_cohorts") or "—"),
-                ("Test cohort", m.get("test_cohort") or "—"),
+                ("Trained on", m.get("training_cohorts") or "—"),
+                ("Prediction moment", m.get("prediction_moment") or "—"),
+                ("Note", m.get("score_note") or "—"),
                 ("Thresholds", f"High ≥ {m['thresholds']['high']:.3f} · "
                                f"Moderate ≥ {m['thresholds']['moderate']:.3f}"),
             ]
@@ -262,7 +263,10 @@ class ModelAdminPage(QWidget):
         thr = m.get("thresholds") or {}
         for value, label in (
             (_fmt_auc(m.get("val_auc")), "Validation AUC"),
-            (_fmt_auc(m.get("test_auc")), f"Test AUC ({m.get('test_cohort') or '—'})"),
+            (_fmt_auc(m.get("test_auc")),
+             "Test AUC" + (f" ({m['test_cohort']})" if m.get("test_cohort") else "")
+             + (f" · 95% CI {m['test_ci95'][0]:.3f}–{m['test_ci95'][1]:.3f}"
+                if m.get("test_ci95") and None not in m["test_ci95"] else "")),
             (f"{thr.get('high', 0):.3f}", "High risk at or above"),
             (f"{thr.get('moderate', 0):.3f}", "Moderate risk at or above"),
         ):
@@ -276,7 +280,7 @@ class ModelAdminPage(QWidget):
 
         inputs = QLabel("Inputs:  " + "  ·  ".join(m.get("feature_labels") or m.get("features") or []))
         inputs.setObjectName("maText"); inputs.setWordWrap(True)
-        meta = QLabel(f"Training cohorts {m.get('training_cohorts') or '—'}  ·  "
+        meta = QLabel(f"Trained on {m.get('training_cohorts') or '—'}  ·  "
                       f"registered {_when(act['created_at'])} by {m.get('registered_by') or '—'}  ·  "
                       f"file {m.get('file_name') or '—'}")
         meta.setObjectName("maSub"); meta.setWordWrap(True)

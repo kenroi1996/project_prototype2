@@ -20,10 +20,12 @@ import re
 MODEL_INPUTS: dict[str, tuple[str, tuple[str, ...]]] = {
     "first_sem_grade": ("First-semester grade", (
         "first_sem_grade", "first_semester_grade", "sem1_grade", "grade_sem1",
-        "y1s1_grade", "first_sem_gpa", "first_semester_gpa", "gwa_sem1")),
+        "y1s1_grade", "first_sem_gpa", "first_semester_gpa", "gwa_sem1",
+        "first_yr_1st_sem", "first_year_first_sem", "first_yr_first_sem")),
     "household_income": ("Household income", (
         "household_income", "household_income_rank", "income_rank",
-        "income_bracket", "monthly_income_rank", "family_income")),
+        "income_bracket", "monthly_income_rank", "family_income",
+        "household_income_level", "income_level")),
     "entrance_exam_score": ("Entrance exam score", (
         "entrance_exam_score", "entrance_score", "entrance_exam",
         "admission_test_score", "cat_score")),
@@ -31,10 +33,10 @@ MODEL_INPUTS: dict[str, tuple[str, tuple[str, ...]]] = {
         "internet_access", "has_internet", "internet", "has_internet_access")),
     "dedicated_device": ("Dedicated device", (
         "dedicated_device", "has_device", "device", "has_dedicated_device",
-        "device_access", "has_gadget")),
+        "device_access", "has_gadget", "device_dedicated")),
     "tes_grant": ("TES grant", (
         "tes_grant", "tes", "has_tes", "tes_awarded", "tes_recipient",
-        "has_tes_grant")),
+        "has_tes_grant", "tes_scholar", "tes_scholarship")),
 }
 
 

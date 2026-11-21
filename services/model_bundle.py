@@ -4,7 +4,10 @@ Model Bundle
 Checks, registers and activates the prediction model, which is built
 outside the app (in the study notebooks) and saved as one bundle file.
 
-Bundle format (a dict saved with joblib):
+Bundle format (a dict saved with joblib). The study notebook's own key
+names are accepted too: "model" for the pipeline, top-level "val_auc" and
+"test_auc", and a "threshold_table" from which the 20% and 40% rows give
+the default High and Moderate thresholds.
 
     {
       "pipeline":   fitted sklearn Pipeline with predict_proba   (required)
@@ -85,15 +88,20 @@ def inspect_bundle(path: str) -> BundleReport:
                 f"Could not open it as a joblib file ({exc}).")
         return rep
 
-    if not isinstance(data, dict) or "pipeline" not in data or "features" not in data:
-        kind = type(data).__name__
+    if not isinstance(data, dict):
         rep.add("File is a saved model bundle", False,
-                f"Expected a dictionary with 'pipeline' and 'features'; got {kind}.")
+                f"Expected a dictionary; got {type(data).__name__}.")
         return rep
-    rep.add("File is a saved model bundle", True)
-
-    pipe = data["pipeline"]
-    feats = data["features"]
+    pipe = _first(data, PIPELINE_KEYS)
+    feats = _first(data, FEATURE_KEYS)
+    if pipe is None or feats is None:
+        missing = [n for n, v in (("model", pipe), ("features", feats)) if v is None]
+        rep.add("File is a saved model bundle", False,
+                f"No {' or '.join(missing)} found. Keys in this file: "
+                + ", ".join(map(str, data.keys())))
+        return rep
+    rep.add("File is a saved model bundle", True,
+            f"{len(data)} keys" + (f", version {data['version']}" if data.get("version") else ""))
 
     ok = hasattr(pipe, "predict_proba")
     classes = list(getattr(pipe, "classes_", []))
@@ -122,7 +130,7 @@ def inspect_bundle(path: str) -> BundleReport:
             ", ".join(model_inputs.label(f) for f in feats) if not unknown
             else "Not recognised: " + ", ".join(unknown))
 
-    thr = data.get("thresholds") or DEFAULT_THRESHOLDS
+    thr = _thresholds(data)
     try:
         hi, mod = float(thr["high"]), float(thr["moderate"])
         thr_ok = 0 < mod < hi < 1
@@ -145,30 +153,83 @@ def inspect_bundle(path: str) -> BundleReport:
     return _finish(rep, data)
 
 
+PIPELINE_KEYS = ("pipeline", "model", "estimator")
+FEATURE_KEYS = ("features", "feature_names", "feature_cols")
+
+
+def _first(data: dict, keys):
+    for k in keys:
+        if data.get(k) is not None:
+            return data[k]
+    return None
+
+
+def _thresholds(data: dict) -> dict:
+    """Explicit thresholds, else the 20% / 40% rows of the threshold table, else defaults."""
+    if isinstance(data.get("thresholds"), dict):
+        return data["thresholds"]
+    table = data.get("threshold_table") or []
+    by_pct = {}
+    for row in table:
+        try:
+            by_pct[round(float(row.get("flag_%")))] = float(row["threshold"])
+        except Exception:
+            pass
+    if 20 in by_pct and 40 in by_pct:
+        return {"high": by_pct[20], "moderate": by_pct[40]}
+    return dict(DEFAULT_THRESHOLDS)
+
+
+def _model_name(data: dict, pipe) -> str:
+    if data.get("model_name"):
+        return str(data["model_name"])
+    est = pipe
+    if hasattr(pipe, "steps"):
+        est = pipe.steps[-1][1]
+    kind = type(est).__name__
+    pretty = {"LogisticRegression": "Logistic regression"}.get(kind, kind)
+    n = len(_first(data, FEATURE_KEYS) or [])
+    return f"{pretty}, {n} inputs" + (f" ({data['version']})" if data.get("version") else "")
+
+
 def _finish(rep: BundleReport, data: dict) -> BundleReport:
-    thr = data.get("thresholds") or DEFAULT_THRESHOLDS
+    thr = _thresholds(data)
     metrics = data.get("metrics") or {}
-    feats = list(data.get("features") or [])
+    pipe = _first(data, PIPELINE_KEYS)
+    feats = list(_first(data, FEATURE_KEYS) or [])
+    ci = data.get("test_ci95")
     rep.meta = {
         "format":           BUNDLE_FORMAT,
-        "model_name":       data.get("model_name") or "Logistic regression",
+        "model_name":       _model_name(data, pipe),
+        "version_label":    str(data.get("version") or ""),
         "features":         feats,
         "feature_labels":   [model_inputs.label(f) for f in feats],
         "feature_count":    len(feats),
         "thresholds":       {"high": float(thr.get("high", DEFAULT_THRESHOLDS["high"])),
                              "moderate": float(thr.get("moderate", DEFAULT_THRESHOLDS["moderate"]))},
-        "val_auc":          _num(metrics.get("val_auc")),
-        "test_auc":         _num(metrics.get("test_auc")),
-        "training_cohorts": data.get("training_cohorts"),
+        "val_auc":          _num(metrics.get("val_auc", data.get("val_auc"))),
+        "test_auc":         _num(metrics.get("test_auc", data.get("test_auc"))),
+        "test_ci95":        [_num(x) for x in ci] if isinstance(ci, (list, tuple)) else None,
+        "training_cohorts": data.get("training_cohorts") or data.get("trained_on"),
         "test_cohort":      data.get("test_cohort"),
-        "trained_at":       str(data.get("trained_at") or ""),
-        "input_ranges":     data.get("input_ranges") or {},
+        "trained_at":       str(data.get("trained_at") or data.get("created") or ""),
+        "prediction_moment": data.get("prediction_moment"),
+        "score_note":       data.get("score_note"),
+        "threshold_table":  ModelRegistryJSON.safe(data.get("threshold_table") or []),
+        "input_ranges":     ModelRegistryJSON.safe(data.get("input_ranges") or {}),
         "file_name":        Path(rep.path).name,
         "sha256":           hashlib.sha256(rep.raw).hexdigest() if rep.raw else "",
         "size_bytes":       len(rep.raw),
     }
     rep.ok = bool(rep.checks) and all(c.ok for c in rep.checks)
     return rep
+
+
+class ModelRegistryJSON:
+    @staticmethod
+    def safe(obj):
+        from services.model_registry import ModelRegistry
+        return ModelRegistry._make_json_safe(obj)
 
 
 def _num(v):
