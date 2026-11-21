@@ -106,9 +106,9 @@ class PredictionMixin:
             from ui.dialogs.confirmation_dialog import show_warning
             show_warning(
                 self,
-                "No Trained Model",
-                "No trained model found.",
-                "Go to Model Training and train a model first.",
+                "No Model Loaded",
+                "No prediction model is loaded.",
+                "An administrator must load the model bundle before prediction can run.",
             )
             return
 

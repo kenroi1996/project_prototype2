@@ -42,12 +42,10 @@ from PyQt6.QtGui import (
 from .pages.dashboard_page import DashboardPage
 from .pages.risk_alerts_page import RiskAlertsPage
 from .pages.student_cohort_page import StudentCohortPage
-from .pages.model_training_page import ModelTrainingPage
+# MIS, SAO and Registrar upload in their own office portals
+# (ui/office_portal_window.py); only Guidance uploads from this window.
 from .pages.portal_upload_page import (
-    MisPortalPage,
-    SaoPortalPage,
     GuidancePortalPage,
-    RegistrarPortalPage,
 )
 from .pages.data_merge_pipeline import DataMergePipelinePage
 from .pages.prediction_page import PredictionPage
@@ -66,15 +64,11 @@ _PAGE_IDX = {
     "Data Analytics":       1,
     "Risk Alerts":          2,
     "Student Cohort":       3,
-    "Model Training":       4,
-    "Data Merge & Pipeline":5,
-    "MIS Portal":           6,
-    "SAO Portal":           7,
-    "Guidance Portal":      8,
-    "Registrar Portal":     9,
-    "Prediction":           10,
-    "Prediction History":   11, # ← NEW
-    "Settings":             12  # ← NEW (admin only)
+    "Data Merge & Pipeline":4,
+    "Guidance Upload":      5,
+    "Prediction":           6,
+    "Prediction History":   7,
+    "Settings":             8  # admin only
 }
 
 
@@ -287,31 +281,17 @@ class DashboardWindow(AnimatedBackground):
 
         sidebar_layout.addSpacing(5)
 
-        # ── DATA UPLOADS ──────────────────────────────────────────────
-        sidebar_layout.addWidget(self._section_label("DATA UPLOADS"))
+        # ── DATA PREPARATION ──────────────────────────────────────────
+        # The model is built outside the app and only loaded here, so this
+        # section no longer contains a Model Training page.
+        # MIS, SAO and Registrar upload from their own office portals, so
+        # the only upload page here is Guidance's own.
+        sidebar_layout.addWidget(self._section_label("DATA PREPARATION"))
 
         for text, icon, key in [
-            ("MIS Portal",       "assets/icons/mis-portal.svg",       "MIS Portal"),
-            ("SAO Portal",       "assets/icons/sao-portal.svg",       "SAO Portal"),
-            ("Guidance Portal",  "assets/icons/guidance-portal.svg",  "Guidance Portal"),
-            ("Registrar Portal", "assets/icons/registrar-portal.svg", "Registrar Portal"),
-        ]:
-            idx = _PAGE_IDX[key]
-            btn = self.create_nav_button(text, icon)
-            self.nav_buttons[key] = btn
-            btn.clicked.connect(
-                lambda _, i=idx, k=key: self.on_nav_button_clicked(k, i)
-            )
-            sidebar_layout.addWidget(btn)
-
-        sidebar_layout.addSpacing(10)
-
-        # ── MACHINE LEARNING ──────────────────────────────────────────
-        sidebar_layout.addWidget(self._section_label("MACHINE LEARNING"))
-
-        for text, icon, key in [
-            ("Data Merge & Pipeline", "assets/icons/pipeline.svg",       "Data Merge & Pipeline"),
-            ("Model Training",        "assets/icons/model-training.svg", "Model Training"),
+            ("Guidance Upload",       "assets/icons/guidance-portal.svg", "Guidance Upload"),
+            # "&&" shows a literal "&" (a single "&" marks a shortcut key)
+            ("Data Merge && Pipeline", "assets/icons/pipeline.svg",      "Data Merge & Pipeline"),
         ]:
             idx = _PAGE_IDX[key]
             btn = self.create_nav_button(text, icon)
@@ -367,7 +347,8 @@ class DashboardWindow(AnimatedBackground):
         _user = AuthService.current_user() or {}
         admin_name = QLabel(_user.get("full_name", "—"))
         admin_name.setObjectName("adminName")
-        admin_role = QLabel(_user.get("role", "").title())
+        from services import roles as _roles
+        admin_role = QLabel(_roles.label(_user.get("role")))
         admin_role.setObjectName("adminRole")
 
         logout_btn = QPushButton("Sign Out")
@@ -412,20 +393,16 @@ class DashboardWindow(AnimatedBackground):
         self._analytics_page         = AnalyticsPage()
         self.risk_alerts_page        = RiskAlertsPage()
         self.student_cohort_page     = StudentCohortPage()
-        self.model_training_page     = ModelTrainingPage()
         self.merge_pipeline_page     = DataMergePipelinePage()
-        self.mis_portal_page         = MisPortalPage()
-        self.sao_portal_page         = SaoPortalPage()
         self.guidance_portal_page    = GuidancePortalPage()
-        self.registrar_portal_page   = RegistrarPortalPage()
         self.prediction_page         = PredictionPage()
         self.prediction_history_page = PredictionHistoryPage()   # ← NEW
         self.settings_page           = SettingsPage()             # ← NEW
 
-        # Wire proceed button on merge page → Model Training
-        self.merge_pipeline_page._on_proceed_training = (
+        # Wire proceed button on merge page → Prediction
+        self.merge_pipeline_page._on_proceed = (
             lambda: self.on_nav_button_clicked(
-                "Model Training", _PAGE_IDX["Model Training"]
+                "Prediction", _PAGE_IDX["Prediction"]
             )
         )
 
@@ -437,12 +414,8 @@ class DashboardWindow(AnimatedBackground):
             (self._analytics_page,         _PAGE_IDX["Data Analytics"]),
             (self.risk_alerts_page,        _PAGE_IDX["Risk Alerts"]),
             (self.student_cohort_page,     _PAGE_IDX["Student Cohort"]),
-            (self.model_training_page,     _PAGE_IDX["Model Training"]),
             (self.merge_pipeline_page,     _PAGE_IDX["Data Merge & Pipeline"]),
-            (self.mis_portal_page,         _PAGE_IDX["MIS Portal"]),
-            (self.sao_portal_page,         _PAGE_IDX["SAO Portal"]),
-            (self.guidance_portal_page,    _PAGE_IDX["Guidance Portal"]),
-            (self.registrar_portal_page,   _PAGE_IDX["Registrar Portal"]),
+            (self.guidance_portal_page,    _PAGE_IDX["Guidance Upload"]),
             (self.prediction_page,         _PAGE_IDX["Prediction"]),
             (self.prediction_history_page, _PAGE_IDX["Prediction History"]),
             (self.settings_page,           _PAGE_IDX["Settings"]),

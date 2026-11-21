@@ -1,13 +1,16 @@
-import gzip
 import json
 from datetime import datetime
 from pathlib import Path
 
 import pandas as pd
 
-# Path for persisting the raw merged dataset between app restarts.
-# Stored as gzip-compressed JSON so it loads fast and takes minimal disk space.
-_RAW_CACHE_PATH = Path("outputs/_raw_merged_cache.json.gz")
+# Files written by earlier versions of the app, when it trained models
+# itself. They hold unencrypted student records, so they are deleted on
+# startup and by clear_all(); nothing reads them anymore.
+_LEGACY_DATA_FILES = (
+    Path("outputs/_raw_merged_cache.json.gz"),
+    Path("outputs/_unified_temp.csv"),
+)
 
 
 # =============================================================================
@@ -56,25 +59,10 @@ class DataStore:
 
     DATASET SLOTS
     -------------
-    raw_merged_dataset   : raw output from MergeEngine — headers + rows that
-                           still contain Final_Avg_GRD and all original columns.
-                           Used as the sole input to TrainingEngine so retraining
-                           always starts from unmodified data regardless of how
-                           many pipeline or prediction runs have happened since
-                           the last merge.
-
-                           Persisted to disk (_RAW_CACHE_PATH) immediately after
-                           each merge so it survives app restarts — retraining
-                           works correctly without forcing a re-merge every session.
-
-                           NEVER overwritten by the pipeline or prediction flow.
-                           Only replaced by a new merge run or clear_all().
-
-    unified_dataset      : current "active" dataset used by the pipeline and
-                           prediction engine.  After a merge this equals the raw
-                           merged data.  After a prediction run it may hold the
-                           incoming student dataset.
-                           Training NEVER reads from this slot.
+    unified_dataset      : current "active" dataset used by the prediction
+                           engine.  After a merge this equals the merged data.
+                           After a prediction run it may hold the incoming
+                           student dataset.  Kept in memory only.
     """
 
     _instance = None
@@ -94,7 +82,6 @@ class DataStore:
         }
 
         # ── Two separate dataset slots ─────────────────────────────────────────
-        self.raw_merged_dataset          = None   # raw merge output — training source
         self._original_unified_dataset   = None   # kept for prediction engine back-compat
         self.unified_dataset             = None   # engineered / active dataset
 
@@ -117,7 +104,7 @@ class DataStore:
         self.db_conn = None
 
         self._load_persisted_model()
-        self._load_raw_merged_cache()   # restore raw dataset from disk if available
+        self._remove_legacy_data_files()
 
     # ------------------------------------------------------------------
     # DB connection management
@@ -222,88 +209,19 @@ class DataStore:
             self._notify(key)
 
     # ------------------------------------------------------------------
-    # Raw merged dataset — training source, persisted across restarts
+    # Legacy files from in-app training
     # ------------------------------------------------------------------
 
-    def set_raw_merged_dataset(self, data: dict) -> None:
-        """
-        Store the raw MergeEngine output (headers + rows, still containing
-        Final_Avg_GRD and all original columns).
-
-        Called once from DataMergePipelinePage._on_merge_finished().
-        Immediately persisted to disk so retraining works correctly after an
-        app restart without requiring a re-merge.
-
-        This slot is ONLY replaced by a new merge run or clear_all() —
-        never by the pipeline or prediction flow.
-        """
-        self.raw_merged_dataset = data
-        print(
-            f"[DataStore] raw_merged_dataset stored: "
-            f"{len(data.get('rows', [])):,} rows × "
-            f"{len(data.get('headers', []))} columns"
-        )
-
-        # Persist to disk so it survives app restarts
-        try:
-            _RAW_CACHE_PATH.parent.mkdir(parents=True, exist_ok=True)
-            with gzip.open(_RAW_CACHE_PATH, "wt", encoding="utf-8") as f:
-                json.dump(data, f)
-            print(f"[DataStore] raw_merged_dataset cached to {_RAW_CACHE_PATH}")
-        except Exception as e:
-            print(f"[DataStore] WARNING: could not cache raw_merged_dataset to disk: {e}")
-
-        self._notify("raw_merged_dataset")
-
-    def _load_raw_merged_cache(self) -> None:
-        """
-        Restore the raw merged dataset from disk on startup.
-        Called once from __init__() after _load_persisted_model().
-        Silent if the cache file does not exist (first run or after clear_all).
-        """
-        if not _RAW_CACHE_PATH.exists():
-            return
-        try:
-            with gzip.open(_RAW_CACHE_PATH, "rt", encoding="utf-8") as f:
-                data = json.load(f)
-            self.raw_merged_dataset = data
-            print(
-                f"[DataStore] raw_merged_dataset restored from disk cache: "
-                f"{len(data.get('rows', [])):,} rows × "
-                f"{len(data.get('headers', []))} columns | "
-                f"Final_Avg_GRD present: {'Final_Avg_GRD' in data.get('headers', [])}"
-            )
-        except Exception as e:
-            print(f"[DataStore] WARNING: could not restore raw_merged_dataset from cache: {e}")
-
-    def get_raw_merged_dataset(self, warn: bool = True) -> dict | None:
-        """
-        Return the raw merged dataset for training.
-
-        Parameters
-        ----------
-        warn : bool
-            If True (default), print a warning when falling back to
-            unified_dataset.  Pass warn=False from UI readiness checks
-            that call this on every DataStore event — those don't need
-            the warning and would spam the console.
-        """
-        if self.raw_merged_dataset is not None:
-            return self.raw_merged_dataset
-
-        # Fallback: unified_dataset may still be raw (e.g. merge was run
-        # but pipeline was never run in this session AND cache is missing).
-        if self.unified_dataset is not None:
-            if warn:
-                print(
-                    "[DataStore] WARNING: raw_merged_dataset is None — "
-                    "falling back to unified_dataset for training. "
-                    "If training fails with 'risk_label missing', re-run "
-                    "the Data Merge to restore the raw dataset."
-                )
-            return self.unified_dataset
-
-        return None
+    @staticmethod
+    def _remove_legacy_data_files() -> None:
+        """Delete data files left by the removed in-app training feature."""
+        for path in _LEGACY_DATA_FILES:
+            try:
+                if path.exists():
+                    path.unlink()
+                    print(f"[DataStore] Removed legacy data file: {path}")
+            except Exception as e:
+                print(f"[DataStore] WARNING: could not remove {path}: {e}")
 
     # ------------------------------------------------------------------
     # Unified (active) dataset — pipeline and prediction engine only
@@ -311,8 +229,7 @@ class DataStore:
 
     def set_unified_dataset(self, data) -> None:
         """
-        Set the active dataset used by the pipeline and prediction engine.
-        Training NEVER reads from this slot — use get_raw_merged_dataset().
+        Set the active dataset used by the prediction engine.
         """
         self.unified_dataset = data
         if self._original_unified_dataset is None and data is not None:
@@ -338,19 +255,12 @@ class DataStore:
     def clear_all(self):
         for key in self.portals:
             self.portals[key] = None
-        self.raw_merged_dataset        = None
         self.unified_dataset           = None
         self._original_unified_dataset = None
         self.raw_meta_snapshot         = {}
         self.model_ready               = False
         self.last_prediction_run       = None
-        # Delete the disk cache so the next merge starts fresh
-        try:
-            if _RAW_CACHE_PATH.exists():
-                _RAW_CACHE_PATH.unlink()
-                print("[DataStore] raw_merged_dataset disk cache cleared.")
-        except Exception as e:
-            print(f"[DataStore] WARNING: could not delete raw_merged_dataset cache: {e}")
+        self._remove_legacy_data_files()
         self._notify("all")
 
     def get_prediction_dataset(self) -> dict:
@@ -469,26 +379,6 @@ class DataStore:
         self.model_ready = True
         self._notify("trained_model")
 
-    def save_model_to_disk(self, model_id: str, metadata: dict = None,
-                           db_conn=None) -> dict:
-        if not self.trained_model or "model" not in self.trained_model:
-            return {"success": False, "error": "No trained model in memory"}
-
-        from services.model_registry import ModelRegistry
-
-        feature_names = self.trained_model.get("feature_names", [])
-        model_obj     = self.trained_model["model"]
-        full_metadata = {
-            **(self.trained_model.get("training_history", {})),
-            **(metadata or {}),
-        }
-        preprocessor = self.trained_model.get("preprocessor")
-
-        return ModelRegistry.save_model(
-            model_obj, model_id, feature_names, full_metadata,
-            db_conn=db_conn, preprocessor=preprocessor,
-        )
-
     def _load_persisted_model(self) -> None:
         from services.model_registry import ModelRegistry
 
@@ -585,12 +475,4 @@ class DataStore:
             f"\n  All ready: {self.all_portals_ready()}  "
             f"({self.ready_count()}/4)"
         )
-        raw = self.raw_merged_dataset
-        if raw:
-            lines.append(
-                f"  raw_merged_dataset: "
-                f"{len(raw.get('rows', [])):,} rows × "
-                f"{len(raw.get('headers', []))} columns"
-                f" (cache: {'exists' if _RAW_CACHE_PATH.exists() else 'missing'})"
-            )
         return "\n".join(lines)

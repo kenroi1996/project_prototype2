@@ -202,6 +202,25 @@ MERGE_PIPELINE_STYLESHEET = """
                 padding: 9px 20px;
             }
             #mergeSaveBtn:hover { background-color: rgba(52,211,153,0.20); }
+            #mergeLoadOfficeBtn {
+                background-color: rgba(79,140,255,0.10);
+                border: 1px solid rgba(79,140,255,0.35);
+                border-radius: 8px;
+                color: #4f8cff;
+                font-size: 12px;
+                font-weight: 600;
+                padding: 6px 14px;
+            }
+            #mergeLoadOfficeBtn:hover { background-color: rgba(79,140,255,0.20); }
+            #mergeLoadOfficeBtn:disabled {
+                color: rgba(255,255,255,0.30);
+                border-color: rgba(255,255,255,0.10);
+            }
+            #mergeOfficeStatus {
+                color: rgba(255,255,255,0.45);
+                font-size: 11px;
+                background: transparent;
+            }
             #mergeProceedBtn {
                 background-color: #4f8cff;
                 border: none;

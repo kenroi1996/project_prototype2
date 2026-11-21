@@ -41,7 +41,8 @@ class _UserLoader(QThread):
 class _UserDeleter(QThread):
     """
     Permanently removes a user account and all their activity log entries.
-    Never call this on the currently-logged-in admin.
+    Refuses unless the caller is the Guidance admin, and never deletes
+    the Guidance admin account.
     """
     finished = pyqtSignal()
     error    = pyqtSignal(str)
@@ -54,6 +55,11 @@ class _UserDeleter(QThread):
         conn = DataStore.get().db_conn
         if not conn:
             self.error.emit("No database connection.")
+            return
+        from services.auth_service import AuthService
+        ok, err = AuthService.check_can_manage(conn, self._user_id)
+        if not ok:
+            self.error.emit(err)
             return
         try:
             with conn.cursor() as cur:

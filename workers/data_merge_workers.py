@@ -1,11 +1,9 @@
 from __future__ import annotations
-from pathlib import Path
 
 from PyQt6.QtCore import QThread, pyqtSignal
 
 from services.data_store import DataStore
 from services.merge_engine import MergeEngine
-from services.pipeline_orchestrator import PipelineOrchestrator
 
 
 # =====================================
@@ -26,62 +24,55 @@ class _MergeWorker(QThread):
 
 
 # =====================================
-# PIPELINE WORKER THREAD
+# OFFICE DATA LOADER
 # =====================================
 
-class PipelineWorker(QThread):
-    """Background worker for the full ML pipeline."""
+# Offices whose data reaches the merge only through the database, because
+# they upload from their own portals on their own accounts.
+OFFICE_PORTAL_KEYS = ("mis", "sao", "registrar")
 
-    step_started     = pyqtSignal(str, str)
-    step_progress    = pyqtSignal(int)
-    finished_success = pyqtSignal(dict)
-    finished_error   = pyqtSignal(str)
 
-    def __init__(self, parent=None):
-        super().__init__(parent)
-        self.orchestrator = PipelineOrchestrator()
+class _OfficeDataLoader(QThread):
+    """
+    Reads the data each office saved to the database, for the merge.
+
+    Guidance admin only: it refuses for any other account. Returns
+    {portal_key: {"headers", "rows", "table"} or None if nothing saved}.
+    """
+    finished = pyqtSignal(object)
+    error    = pyqtSignal(str)
+
+    def __init__(self, keys=OFFICE_PORTAL_KEYS):
+        super().__init__()
+        self._keys = tuple(keys)
 
     def run(self):
+        from services.auth_service import AuthService
+        if not AuthService.is_admin():
+            self.error.emit("Only the Guidance admin can load other "
+                            "offices' data.")
+            return
         try:
-            store = DataStore.get()
-
-            # ── FIX: always use raw_merged_dataset as training source ──────────
-            # unified_dataset may have been overwritten by a previous pipeline
-            # run with engineered data (Final_Avg_GRD dropped), which causes
-            # define_target() to be skipped → risk_label missing → training fails.
-            # raw_merged_dataset is set once after merge and never overwritten.
-            raw = store.get_raw_merged_dataset()
-            if raw is None:
-                raise ValueError(
-                    "No merged dataset found. "
-                    "Please run the Data Merge step first."
-                )
-
-            temp_path = Path("outputs/_unified_temp.csv")
-            temp_path.parent.mkdir(parents=True, exist_ok=True)
-
-            import pandas as pd
-            if isinstance(raw, dict):
-                df = pd.DataFrame(raw["rows"], columns=raw["headers"])
-            else:
-                df = raw
-            df.to_csv(temp_path, index=False)
-
-            print(
-                f"[PipelineWorker] Writing temp CSV from raw_merged_dataset: "
-                f"{len(df):,} rows | Final_Avg_GRD present: {'Final_Avg_GRD' in df.columns}"
-            )
-
-            def on_step(step, msg):
-                self.step_started.emit(step, msg)
-
-            results = self.orchestrator.run(
-                excel_path=str(temp_path),
-                model_type="random_forest",
-                save_path="outputs",
-                on_step=on_step,
-            )
-
-            self.finished_success.emit(results)
-        except Exception as e:
-            self.finished_error.emit(str(e))
+            from services.database_service import DatabaseService
+            out = {}
+            with DatabaseService() as db:
+                if db._conn is None:
+                    self.error.emit("Could not connect to the database.")
+                    return
+                for key in self._keys:
+                    try:
+                        res = db.pull_data(key)
+                    except Exception as exc:
+                        # A missing table means that office never saved.
+                        db._conn.rollback()
+                        print(f"[OfficeDataLoader] {key}: {exc}")
+                        res = {"success": False}
+                    if res.get("success") and res.get("rows"):
+                        out[key] = {"headers": res["headers"],
+                                    "rows":    res["rows"],
+                                    "table":   res.get("table", "")}
+                    else:
+                        out[key] = None
+            self.finished.emit(out)
+        except Exception as exc:
+            self.error.emit(str(exc))

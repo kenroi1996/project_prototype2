@@ -17,6 +17,7 @@ from PyQt6.QtWidgets import (
     QGridLayout,
     QFileDialog,
     QScrollArea,
+    QSizePolicy,
 )
 from PyQt6.QtCore import Qt, QPropertyAnimation, QEasingCurve
 from PyQt6.QtGui import QColor, QFont
@@ -28,7 +29,9 @@ from ui.components.loading_overlay import LoadingOverlay
 from services.system_config import SystemConfig
 from ui.dialogs.confirmation_dialog import show_error, show_info, show_warning
 
-from workers.data_merge_workers import _MergeWorker, PipelineWorker
+from workers.data_merge_workers import (
+    _MergeWorker, _OfficeDataLoader, OFFICE_PORTAL_KEYS,
+)
 from ui.dialogs.full_dataset_dialog import FullDatasetDialog
 from ui.widgets.merge_spinner import _MergeSpinner
 from ui.widgets.slide_stack import _SlideStack
@@ -44,7 +47,7 @@ STEP_META = [
     ("01", "Data Sources"),
     ("02", "Merge Configuration"),
     ("03", "Merge Results"),
-    ("04", "Data Pipeline"),
+    ("04", "Data Quality"),
 ]
 
 
@@ -57,9 +60,12 @@ class DataMergePipelinePage(PredictionMixin, QWidget):
     Section A — Data Merge (steps 1-3)
         Unify all four portal datasets into one clean dataset.
 
-    Section B — Data Pipeline (step 4)
-        Preprocess the unified dataset and train the ML model.
+    Section B — Data Quality (step 4)
+        Review the unified dataset's quality and export it as CSV.
         Unreachable until the merge step is complete (wizard-gated).
+
+    The prediction model is built outside the app and only loaded here,
+    so this page no longer trains a model.
     """
 
     _WIZARD_HEIGHT = 560   # generous height for the busiest step (Merge
@@ -71,10 +77,10 @@ class DataMergePipelinePage(PredictionMixin, QWidget):
     def __init__(self):
         super().__init__()
         self._merge_result                = None
-        self._pipeline_worker: PipelineWorker | None = None
         self._accent                      = ACCENT
-        self._on_proceed_training         = None
-        self._pipeline_engineered_dataset = None
+        self._on_proceed                  = None   # set by the main window
+        self._office_loader               = None
+        self._office_loaded_once          = False
 
         # Wizard navigation state
         self._current_step  = 0
@@ -127,7 +133,7 @@ class DataMergePipelinePage(PredictionMixin, QWidget):
 
         sub = QLabel(
             "Unify all portal datasets into one clean dataset, "
-            "then run the preprocessing pipeline for model training"
+            "then review its quality before running prediction"
         )
         sub.setObjectName("mergeSubtitle")
 
@@ -254,7 +260,7 @@ class DataMergePipelinePage(PredictionMixin, QWidget):
             return DataStore.get().all_portals_ready()
         if idx in (1, 2):
             return self._merge_result is not None and self._merge_result.success
-        return False   # step 3 (Data Pipeline) is terminal — no "next"
+        return False   # step 3 (Data Quality) is terminal — no "next"
 
     def _go_next(self):
         if self._current_step >= len(self._step_pages) - 1:
@@ -326,12 +332,33 @@ class DataMergePipelinePage(PredictionMixin, QWidget):
         self._source_prog_lbl = QLabel("0 / 4 sources ready")
         self._source_prog_lbl.setObjectName("mergeCardSubtitle")
 
+        # MIS, SAO and Registrar upload from their own portals, so their
+        # data is read from the database here (Guidance admin only).
+        self._load_office_btn = QPushButton("⟳  Load Office Data")
+        self._load_office_btn.setObjectName("mergeLoadOfficeBtn")
+        self._load_office_btn.setCursor(Qt.CursorShape.PointingHandCursor)
+        self._load_office_btn.setToolTip(
+            "Load the latest data MIS, SAO and Registrar saved to the database")
+        self._load_office_btn.clicked.connect(self._load_office_data)
+
         title_layout.addWidget(icon)
         title_layout.addWidget(title)
         title_layout.addStretch()
         title_layout.addWidget(self._source_prog_lbl)
+        title_layout.addWidget(self._load_office_btn)
 
+        title_bar.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Fixed)
         layout.addWidget(title_bar)
+
+        self._office_status_lbl = QLabel(
+            "MIS, SAO and Registrar data is loaded from what each office "
+            "saved in its portal. Guidance data comes from Guidance Upload.")
+        self._office_status_lbl.setObjectName("mergeOfficeStatus")
+        self._office_status_lbl.setWordWrap(True)
+        self._office_status_lbl.setContentsMargins(24, 0, 24, 12)
+        self._office_status_lbl.setSizePolicy(
+            QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Fixed)
+        layout.addWidget(self._office_status_lbl)
         layout.addWidget(_divider())
 
         rows_container = QWidget()
@@ -707,10 +734,10 @@ class DataMergePipelinePage(PredictionMixin, QWidget):
         self._save_btn.setCursor(Qt.CursorShape.PointingHandCursor)
         self._save_btn.clicked.connect(self._on_save)
 
-        self._proceed_btn = QPushButton("Proceed to Model Training  →")
+        self._proceed_btn = QPushButton("Proceed to Prediction  →")
         self._proceed_btn.setObjectName("mergeProceedBtn")
         self._proceed_btn.setCursor(Qt.CursorShape.PointingHandCursor)
-        self._proceed_btn.clicked.connect(self._on_proceed_training_clicked)
+        self._proceed_btn.clicked.connect(self._on_proceed_clicked)
 
         layout.addWidget(self._result_note)
         layout.addStretch()
@@ -719,12 +746,12 @@ class DataMergePipelinePage(PredictionMixin, QWidget):
         layout.addWidget(self._proceed_btn)
         return footer
 
-    def _on_proceed_training_clicked(self):
-        if callable(self._on_proceed_training):
-            self._on_proceed_training()
+    def _on_proceed_clicked(self):
+        if callable(self._on_proceed):
+            self._on_proceed()
 
     # ==================================================================
-    # STEP 04 — DATA PIPELINE
+    # STEP 04 — DATA QUALITY
     # ==================================================================
 
     def _build_pipeline_step(self) -> QWidget:
@@ -733,117 +760,30 @@ class DataMergePipelinePage(PredictionMixin, QWidget):
         layout.setContentsMargins(0, 0, 0, 0)
         layout.setSpacing(20)
 
-        preprocess_row = QHBoxLayout()
-        preprocess_row.setSpacing(16)
+        header = QVBoxLayout()
+        header.setSpacing(6)
 
-        preprocess_left = QVBoxLayout()
-        preprocess_left.setSpacing(6)
-
-        section_title = QLabel("Data Preprocessing Pipeline")
+        section_title = QLabel("Unified Dataset Quality")
         section_title.setObjectName("pipelineSectionTitle")
 
         section_desc = QLabel(
-            "Cleans, merges, and normalizes data from all four offices "
-            "into one unified dataset for ML training"
+            "Review the completeness of the merged data from all four offices "
+            "and export it as CSV. Feature preparation and scoring happen on "
+            "the Prediction page, using the loaded model."
         )
         section_desc.setObjectName("pipelineSectionDesc")
         section_desc.setWordWrap(True)
 
-        preprocess_left.addWidget(section_title)
-        preprocess_left.addWidget(section_desc)
-
-        self._run_pipeline_btn = QPushButton("▶  Run Pipeline")
-        self._run_pipeline_btn.setObjectName("pipelineRunBtn")
-        self._run_pipeline_btn.setCursor(Qt.CursorShape.PointingHandCursor)
-        self._run_pipeline_btn.setFixedHeight(40)
-        self._run_pipeline_btn.clicked.connect(self._run_pipeline)
-        self._run_pipeline_btn.setStyleSheet("""
-            QPushButton#pipelineRunBtn {
-                background-color: #4f8cff;
-                border: none;
-                border-radius: 8px;
-                color: white;
-                font-size: 13px;
-                font-weight: 600;
-                padding: 0 24px;
-            }
-            QPushButton#pipelineRunBtn:hover {
-                background-color: rgba(79,140,255,0.85);
-            }
-        """)
-
-        preprocess_row.addLayout(preprocess_left, 1)
-        preprocess_row.addWidget(self._run_pipeline_btn, 0, Qt.AlignmentFlag.AlignTop)
-        layout.addLayout(preprocess_row)
-
-        layout.addWidget(self._create_pipeline_stages())
+        header.addWidget(section_title)
+        header.addWidget(section_desc)
+        layout.addLayout(header)
 
         bottom_row = QHBoxLayout()
         bottom_row.setSpacing(20)
         bottom_row.addWidget(self._create_quality_report_card(), 1)
         bottom_row.addWidget(self._create_dataset_preview_card(), 1)
         layout.addLayout(bottom_row)
-
-        layout.addWidget(self._create_pipeline_log_card())
         return host
-
-    def _create_pipeline_stages(self) -> QFrame:
-        card = QFrame()
-        card.setObjectName("pipelineCard")
-        layout = QVBoxLayout(card)
-        layout.setContentsMargins(24, 20, 24, 24)
-        layout.setSpacing(20)
-
-        title = QLabel("PIPELINE STAGES")
-        title.setObjectName("pipelineCardTitle")
-        layout.addWidget(title)
-
-        self._stages_row = QHBoxLayout()
-        self._stages_row.setSpacing(0)
-
-        self._stage_widgets = []
-        self._stage_arrows  = []
-
-        stages = [
-            ("", "Ingest",     "read_excel"),
-            ("", "Clean",      "handle_missing"),
-            ("", "Merge",      "remove_duplicates"),
-            ("", "Normalize",  "scale_numerical"),
-            ("", "Ready",      "save_outputs"),
-        ]
-
-        for i, (icon, name, step_key) in enumerate(stages):
-            stage = QFrame()
-            stage.setObjectName("pipelineStage")
-            stage.setMinimumHeight(72)
-            stage_layout = QVBoxLayout(stage)
-            stage_layout.setAlignment(Qt.AlignmentFlag.AlignCenter)
-            stage_layout.setSpacing(6)
-
-            icon_lbl = QLabel(icon)
-            icon_lbl.setObjectName("pipelineStageIcon")
-            icon_lbl.setAlignment(Qt.AlignmentFlag.AlignCenter)
-
-            name_lbl = QLabel(name)
-            name_lbl.setObjectName("pipelineStageLabel")
-            name_lbl.setAlignment(Qt.AlignmentFlag.AlignCenter)
-
-            stage_layout.addWidget(icon_lbl)
-            stage_layout.addWidget(name_lbl)
-
-            self._stages_row.addWidget(stage, 1)
-            self._stage_widgets.append((stage, icon_lbl, name_lbl, step_key))
-
-            if i < len(stages) - 1:
-                arrow = QLabel("›")
-                arrow.setObjectName("pipelineStageArrow")
-                arrow.setAlignment(Qt.AlignmentFlag.AlignCenter)
-                arrow.setFixedWidth(20)
-                self._stages_row.addWidget(arrow)
-                self._stage_arrows.append(arrow)
-
-        layout.addLayout(self._stages_row)
-        return card
 
     def _create_quality_report_card(self) -> QFrame:
         card = QFrame()
@@ -896,51 +836,6 @@ class DataMergePipelinePage(PredictionMixin, QWidget):
         self._download_btn.setEnabled(False)
         self._download_btn.clicked.connect(self._download_unified_csv)
         self._pipeline_preview_layout.addWidget(self._download_btn)
-        return card
-
-    def _create_pipeline_log_card(self) -> QFrame:
-        card = QFrame()
-        card.setObjectName("pipelineCard")
-        layout = QVBoxLayout(card)
-        layout.setContentsMargins(24, 20, 24, 16)
-        layout.setSpacing(12)
-
-        title_row = QHBoxLayout()
-        title_row.setSpacing(12)
-
-        title = QLabel("PIPELINE LOG")
-        title.setObjectName("pipelineCardTitle")
-        title_row.addWidget(title)
-        title_row.addStretch()
-
-        self._view_pipeline_dataset_btn = QPushButton("👁  View Engineered Dataset")
-        self._view_pipeline_dataset_btn.setObjectName("pipelineViewDatasetBtn")
-        self._view_pipeline_dataset_btn.setCursor(Qt.CursorShape.PointingHandCursor)
-        self._view_pipeline_dataset_btn.setEnabled(False)
-        self._view_pipeline_dataset_btn.setFixedHeight(32)
-        self._view_pipeline_dataset_btn.clicked.connect(self._on_view_pipeline_dataset)
-        title_row.addWidget(self._view_pipeline_dataset_btn)
-
-        layout.addLayout(title_row)
-
-        self._pipeline_log = QTextEdit()
-        self._pipeline_log.setReadOnly(True)
-        self._pipeline_log.setPlaceholderText(
-            "Click 'Run Pipeline' to start…"
-        )
-        self._pipeline_log.setMaximumHeight(220)
-        self._pipeline_log.setStyleSheet("""
-            QTextEdit {
-                background-color: rgba(0,0,0,0.2);
-                border: 1px solid rgba(255,255,255,0.08);
-                border-radius: 8px;
-                color: #b8bcc8;
-                font-family: 'Consolas', monospace;
-                font-size: 12px;
-                padding: 10px;
-            }
-        """)
-        layout.addWidget(self._pipeline_log)
         return card
 
     def _create_metric_row(self, label, value, color, display_value=None) -> QWidget:
@@ -1126,14 +1021,6 @@ class DataMergePipelinePage(PredictionMixin, QWidget):
         )
         self._merge_log_line("Merge complete ✅", "success")
 
-        # ── FIX 1: store raw merged data separately so retraining always ──────
-        # has access to the original columns (including Final_Avg_GRD).
-        # raw_merged_dataset is NEVER overwritten by the pipeline or prediction
-        # flow — only by a new merge run.
-        DataStore.get().set_raw_merged_dataset({
-            "headers": result.headers,
-            "rows":    result.rows,
-        })
         DataStore.get().set_unified_dataset({
             "headers": result.headers,
             "rows":    result.rows,
@@ -1312,162 +1199,6 @@ class DataMergePipelinePage(PredictionMixin, QWidget):
     # SECTION B — LOGIC
     # ==================================================================
 
-    def _run_pipeline(self):
-        store = DataStore.get()
-
-        if store.unified_dataset is None:
-            show_warning(
-                self,
-                "Merge Required",
-                "Please complete the Data Merge step above before running the pipeline.",
-            )
-            return
-
-        self._run_pipeline_btn.setEnabled(False)
-        self._download_btn.setEnabled(False)
-        self._pipeline_log.clear()
-
-        self._pipeline_worker = PipelineWorker(self)
-        self._pipeline_worker.step_started.connect(self._on_pipeline_step)
-        self._pipeline_worker.step_progress.connect(self._on_pipeline_progress)
-        self._pipeline_worker.finished_success.connect(self._on_pipeline_success)
-        self._pipeline_worker.finished_error.connect(self._on_pipeline_error)
-        self._pipeline_worker.start()
-
-    def _on_pipeline_step(self, step: str, message: str):
-        self._pipeline_log.append(f"[{step}] {message}")
-        step_map = {
-            "read_excel": 0,     "validate": 0,
-            "remove_duplicates": 1, "handle_missing": 1,
-            "encode_categorical": 2, "scale_numerical": 2,
-            "generate_labels": 3,   "prepare_features": 3,
-            "train_model": 3,       "save_outputs": 4,
-        }
-        self._highlight_stage(step_map.get(step, -1))
-
-    def _on_pipeline_progress(self, progress: int):
-        pass
-
-    def _highlight_stage(self, active_idx: int):
-        for i, (stage, icon, name, key) in enumerate(self._stage_widgets):
-            if i == active_idx:
-                stage.setStyleSheet("""
-                    #pipelineStage {
-                        background-color: rgba(79,140,255,0.15);
-                        border: 1px solid rgba(79,140,255,0.4);
-                        border-radius: 10px;
-                    }
-                """)
-                icon.setStyleSheet("font-size: 24px; color: #4f8cff;")
-            elif i < active_idx:
-                stage.setStyleSheet("""
-                    #pipelineStage {
-                        background-color: rgba(52,211,153,0.10);
-                        border: 1px solid rgba(52,211,153,0.3);
-                        border-radius: 10px;
-                    }
-                """)
-                icon.setStyleSheet("font-size: 24px; color: #34d399;")
-            else:
-                stage.setStyleSheet("""
-                    #pipelineStage {
-                        background-color: rgba(255,255,255,0.03);
-                        border: 1px solid rgba(255,255,255,0.08);
-                        border-radius: 10px;
-                    }
-                """)
-                icon.setStyleSheet("font-size: 24px; color: rgba(255,255,255,0.4);")
-
-    def _on_pipeline_success(self, results: dict):
-        self._highlight_stage(4)
-
-        store           = DataStore.get()
-        training_result = results.get("training_result")
-        metrics = {
-            "accuracy": results.get("recall", 0) / 100,
-            "cv_mean":  results.get("f1_score", 0),
-            "cv_std":   0,
-        }
-
-        eng_headers = results.get("engineered_headers", [])
-        eng_rows    = results.get("engineered_rows", [])
-        if eng_headers and eng_rows:
-            self._pipeline_engineered_dataset = {
-                "headers": eng_headers,
-                "rows":    eng_rows,
-            }
-            # ── FIX 2: do NOT overwrite unified_dataset with engineered output ─
-            # raw_merged_dataset remains the training source (set in
-            # _on_merge_finished and never touched here).
-            # unified_dataset is also left as-is: the raw merged data set by
-            # _on_merge_finished is still the correct input for prediction
-            # (PredictionEngine runs feature engineering on demand).
-            self._pipeline_log.append(
-                f"📊 Engineered dataset: {len(eng_rows):,} rows "
-                f"· {len(eng_headers)} features"
-            )
-        else:
-            self._pipeline_engineered_dataset = None
-
-        self._pipeline_log.append("✅ Pipeline completed successfully!")
-        self._pipeline_log.append(
-            f"Accuracy: {metrics.get('accuracy', 'N/A'):.4f}"
-            if isinstance(metrics.get('accuracy'), float)
-            else f"Accuracy: {metrics.get('accuracy', 'N/A')}"
-        )
-        self._pipeline_log.append(
-            f"CV Score: {metrics.get('cv_mean', 'N/A')} "
-            f"± {metrics.get('cv_std', 'N/A')}"
-        )
-
-        self._refresh_pipeline_quality()
-        self._run_pipeline_btn.setEnabled(True)
-        self._download_btn.setEnabled(True)
-        self._view_pipeline_dataset_btn.setEnabled(
-            self._pipeline_engineered_dataset is not None
-        )
-
-        show_info(
-            self,
-            "Pipeline Complete",
-            "Model trained successfully!",
-            f"Recall: {results.get('recall', 'N/A')}%\n"
-            f"F1: {results.get('f1_score', 'N/A')}  PR-AUC: {results.get('pr_auc', 'N/A')}\n"
-            f"Features: {len(eng_headers) - 1} engineered columns\n"
-            f"Rows: {len(eng_rows):,}\n\n"
-            f"Click '👁 View Engineered Dataset' to inspect the result.",
-        )
-
-    def _on_pipeline_error(self, error: str):
-        self._pipeline_log.append(f"❌ ERROR: {error}")
-        self._run_pipeline_btn.setEnabled(True)
-        show_error(self, "Pipeline Error", "The preprocessing pipeline failed.", error)
-
-    def _on_view_pipeline_dataset(self):
-        dataset = getattr(self, "_pipeline_engineered_dataset", None)
-
-        if not dataset:
-            show_info(
-                self,
-                "No Engineered Dataset",
-                "Run the pipeline first to generate the engineered dataset.",
-            )
-            return
-
-        headers = dataset.get("headers", [])
-        rows    = dataset.get("rows", [])
-
-        if not headers or not rows:
-            show_info(self, "Empty Dataset", "The engineered dataset is empty.")
-            return
-
-        dialog = FullDatasetDialog(headers, rows, parent=self)
-        dialog._setup_title(
-            f"⚙️ Engineered Dataset  ·  {len(rows):,} rows  ·  "
-            f"{len(headers)} features"
-        )
-        dialog.exec()
-
     def _download_unified_csv(self):
         path, _ = QFileDialog.getSaveFileName(
             self,
@@ -1572,6 +1303,53 @@ class DataMergePipelinePage(PredictionMixin, QWidget):
             self._download_btn.setEnabled(store.unified_dataset is not None)
 
     # ==================================================================
+    # OFFICE DATA (MIS, SAO, Registrar) — read from the database
+    # ==================================================================
+
+    def showEvent(self, event):
+        super().showEvent(event)
+        # Load the offices' data the first time the page is opened.
+        if not self._office_loaded_once:
+            self._office_loaded_once = True
+            self._load_office_data()
+
+    def _load_office_data(self):
+        from services.auth_service import AuthService
+        if not AuthService.is_admin():
+            self._office_status_lbl.setText(
+                "Only the Guidance admin can load other offices' data.")
+            return
+        if self._office_loader is not None and self._office_loader.isRunning():
+            return
+        self._load_office_btn.setEnabled(False)
+        self._office_status_lbl.setText("Loading office data from the database…")
+        self._office_loader = _OfficeDataLoader()
+        self._office_loader.finished.connect(self._on_office_data_loaded)
+        self._office_loader.error.connect(self._on_office_data_error)
+        self._office_loader.start()
+
+    def _on_office_data_loaded(self, data: dict):
+        self._load_office_btn.setEnabled(True)
+        store = DataStore.get()
+        names = {"mis": "MIS", "sao": "SAO", "registrar": "Registrar"}
+        loaded, missing = [], []
+        for key in OFFICE_PORTAL_KEYS:
+            part = data.get(key)
+            if part:
+                store.set_portal(key, part["headers"], part["rows"])
+                loaded.append(f"{names[key]} {len(part['rows']):,} rows")
+            else:
+                missing.append(names[key])
+        text = ("Loaded: " + ", ".join(loaded)) if loaded else "No office data found."
+        if missing:
+            text += ("  ·  Not submitted yet: " + ", ".join(missing))
+        self._office_status_lbl.setText(text)
+
+    def _on_office_data_error(self, msg: str):
+        self._load_office_btn.setEnabled(True)
+        self._office_status_lbl.setText(f"Could not load office data: {msg}")
+
+    # ==================================================================
     # DATASTORE LISTENER
     # ==================================================================
 
@@ -1597,4 +1375,6 @@ class DataMergePipelinePage(PredictionMixin, QWidget):
 
     def closeEvent(self, event):
         DataStore.get().remove_listener(self._on_store_updated)
+        if self._office_loader is not None and self._office_loader.isRunning():
+            self._office_loader.wait(3000)
         super().closeEvent(event)

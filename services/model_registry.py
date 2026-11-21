@@ -409,7 +409,7 @@ class ModelRegistry:
 
         Rejects new-format artifacts whose feature_schema_version does not match
         the current TRAINING_FEATURES fingerprint.  Old-format artifacts are
-        rejected unconditionally with a retrain prompt.
+        rejected unconditionally.
         """
         current_version = _current_schema_version()
 
@@ -417,7 +417,7 @@ class ModelRegistry:
             # Old format — raw sklearn model, no version info
             print(
                 "[ModelRegistry] REJECTED: old-format artifact (no feature schema "
-                "version, no preprocessor).  Retrain the model to continue."
+                "version, no preprocessor).  Load a current model bundle."
             )
             return None
 
@@ -429,14 +429,14 @@ class ModelRegistry:
                 f"  Artifact trained with schema : {saved_version}\n"
                 f"  Current TRAINING_FEATURES    : {current_version}\n"
                 f"  The feature set has changed since this model was saved.\n"
-                f"  Retrain the model to generate a compatible artifact."
+                f"  Load a model bundle built for the current feature set."
             )
             return None
 
         preprocessor = data.get("preprocessor")
         if preprocessor is None:
             print("[ModelRegistry] WARNING: loaded model has no preprocessor. "
-                  "Risk scores may be 0 or 100. Retrain to fix.")
+                  "Risk scores may be 0 or 100. Load a complete model bundle.")
 
         return {
             "model":                  data["model"],
@@ -483,7 +483,7 @@ class ModelRegistry:
                 except Exception as e:
                     print(f"[ModelRegistry] Could not load {pkl_path.name}: {e}")
             print("[ModelRegistry] No compatible model artifact found on disk. "
-                  "Retrain to generate one.")
+                  "Load a model bundle to continue.")
             return None
         except Exception as e:
             print(f"[ModelRegistry] Error loading latest model from disk: {e}")

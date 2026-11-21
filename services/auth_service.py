@@ -10,6 +10,8 @@ import uuid
 from datetime import datetime
 from typing import Optional
 
+from services import roles as _roles
+
 _SESSION: Optional[dict] = None
 
 # ── Login throttling ────────────────────────────────────────────────────
@@ -97,7 +99,7 @@ class AuthService:
                 "username":   db_username,
                 "full_name":  full_name,
                 "email":      email or "",
-                "role":       role,
+                "role":       _roles.normalize(role),
                 "office":     office or "",
                 "session_id": session_id,
                 "login_at":   datetime.now().isoformat(),
@@ -125,10 +127,24 @@ class AuthService:
     # Moved here from ui/pages/settings/user_management_tab.py — data
     # access belongs in the service layer, not in a UI page.
 
+    # Every method below refuses unless the logged-in user is the Guidance
+    # admin, and none of them can create, change, disable or delete the
+    # Guidance admin account itself. The screens hide those buttons too;
+    # these checks are the real lock.
+
     @staticmethod
     def create_user(conn, username: str, password_hash: str, full_name: str,
                      email: str | None, role: str, office: str | None) -> tuple[bool, str]:
         """Insert a new user account. Returns (ok, error_message)."""
+        if not AuthService.is_admin():
+            return False, "Only the Guidance admin can create accounts."
+        role = _roles.normalize(role)
+        if role == _roles.ADMIN:
+            return False, ("There can be only one Guidance admin account, "
+                           "and it already exists.")
+        if role not in _roles.ASSIGNABLE_ROLES:
+            return False, f"Unknown role '{role}'."
+        office = office or _roles.office_for(role)
         try:
             with conn.cursor() as cur:
                 cur.execute(
@@ -148,12 +164,48 @@ class AuthService:
             return False, str(exc)
 
     @staticmethod
+    def user_role(conn, user_id) -> Optional[str]:
+        """Stored role of an account, or None if it does not exist."""
+        with conn.cursor() as cur:
+            cur.execute("SELECT role FROM public.users WHERE user_id=%s",
+                        (int(user_id),))
+            row = cur.fetchone()
+        return _roles.normalize(row[0]) if row else None
+
+    @staticmethod
+    def check_can_manage(conn, user_id) -> tuple[bool, str]:
+        """
+        True if the current user may change, disable or delete this
+        account: the caller must be the Guidance admin, and the target
+        must exist and must not be the Guidance admin.
+        """
+        if not AuthService.is_admin():
+            return False, "Only the Guidance admin can manage accounts."
+        try:
+            target = AuthService.user_role(conn, user_id)
+        except Exception as exc:
+            conn.rollback()
+            return False, str(exc)
+        if target is None:
+            return False, "User not found — may have already been deleted."
+        if target == _roles.ADMIN:
+            return False, "The Guidance admin account cannot be changed this way."
+        return True, ""
+
+    @staticmethod
     def set_user_role(conn, user_id: int, role: str) -> tuple[bool, str]:
+        role = _roles.normalize(role)
+        if role not in _roles.ASSIGNABLE_ROLES:
+            return False, ("There can be only one Guidance admin account."
+                           if role == _roles.ADMIN else f"Unknown role '{role}'.")
+        ok, err = AuthService.check_can_manage(conn, user_id)
+        if not ok:
+            return False, err
         try:
             with conn.cursor() as cur:
                 cur.execute(
-                    "UPDATE public.users SET role=%s WHERE user_id=%s",
-                    (role, user_id),
+                    "UPDATE public.users SET role=%s, office=%s WHERE user_id=%s",
+                    (role, _roles.office_for(role), user_id),
                 )
             conn.commit()
             return True, ""
@@ -163,6 +215,9 @@ class AuthService:
 
     @staticmethod
     def set_user_active(conn, user_id: int, active: bool) -> tuple[bool, str]:
+        ok, err = AuthService.check_can_manage(conn, user_id)
+        if not ok:
+            return False, err
         try:
             with conn.cursor() as cur:
                 cur.execute(
@@ -261,7 +316,13 @@ class AuthService:
 
     @staticmethod
     def is_admin() -> bool:
-        return (_SESSION or {}).get("role") == "admin"
+        """True only for the single Guidance admin account."""
+        return (_SESSION or {}).get("role") == _roles.ADMIN
+
+    @staticmethod
+    def is_office_user() -> bool:
+        """True for MIS, SAO and Registrar accounts."""
+        return _roles.is_office_role((_SESSION or {}).get("role"))
 
     # ── Password recovery ─────────────────────────────────────────────
 
@@ -505,10 +566,39 @@ class AuthService:
                     ALTER TABLE public.users
                     ADD COLUMN IF NOT EXISTS last_login TIMESTAMP
                 """)
+                # Fill in the office for accounts that have none, from
+                # their role. Existing offices are left as they are.
+                for role, office in _roles.ROLE_OFFICES.items():
+                    cur.execute(
+                        "UPDATE public.users SET office=%s "
+                        "WHERE LOWER(role)=%s AND (office IS NULL OR office='')",
+                        (office, role),
+                    )
             conn.commit()
             print("[AuthService] Users table ready.")
         except Exception as exc:
             print(f"[AuthService] Schema bootstrap error: {exc}")
+            try:
+                conn.rollback()
+            except Exception:
+                pass
+            return
+
+        # One Guidance admin only, enforced by the database too. If more
+        # than one admin already exists the index cannot be built; the app
+        # still runs, and the warning says what to fix.
+        try:
+            with conn.cursor() as cur:
+                cur.execute("""
+                    CREATE UNIQUE INDEX IF NOT EXISTS idx_users_single_admin
+                        ON public.users ((LOWER(role)))
+                        WHERE LOWER(role) = 'admin'
+                """)
+            conn.commit()
+        except Exception as exc:
+            print("[AuthService] WARNING: more than one admin account exists. "
+                  "Only one Guidance admin is allowed; change the extra "
+                  f"accounts' role in the users table. ({exc})")
             try:
                 conn.rollback()
             except Exception:

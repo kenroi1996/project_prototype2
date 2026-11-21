@@ -5,11 +5,12 @@ from PyQt6.QtGui import QColor
 from PyQt6.QtWidgets import (
     QWidget, QLabel, QPushButton, QVBoxLayout, QHBoxLayout,
     QLineEdit, QTableWidget, QTableWidgetItem, QHeaderView,
-    QAbstractItemView, QGridLayout, QDialog,
+    QAbstractItemView, QGridLayout, QDialog, QComboBox,
 )
 
 from services.data_store import DataStore
 from services.auth_service import AuthService
+from services import roles as _roles
 from services.password_utils import _validate_password, _hash_password
 from ui.dialogs.confirmation_dialog import (
     ConfirmationDialog, show_error, show_info, show_warning,
@@ -51,8 +52,13 @@ class _UserManagementTab(QWidget):
         self._new_fullname  = _input("Full Name")
         self._new_username  = _input("Username")
         self._new_email     = _input("Email (optional)")
-        self._new_office    = _input("Office / Department")
         self._new_role      = _combo([_ROLE_LABELS[r] for r in _ROLES])
+        # The office follows from the role, so it is shown, not typed.
+        self._new_office    = _input("Office / Department")
+        self._new_office.setReadOnly(True)
+        self._new_office.setToolTip("Set automatically from the role")
+        self._new_role.currentIndexChanged.connect(self._sync_office_field)
+        self._sync_office_field()
         self._new_pw        = _input("Password", password=True)
         self._new_pw_conf   = _input("Confirm Password", password=True)
 
@@ -226,18 +232,24 @@ class _UserManagementTab(QWidget):
             actions_lo.setContentsMargins(6, 2, 6, 2)
             actions_lo.setSpacing(6)
 
-            # Role toggle
-            role_btn = _ghost_btn(
-                "→ Counselor" if u["role"] == "admin" else "→ Admin"
-            )
+            # The single Guidance admin account cannot be changed,
+            # disabled or removed from here.
+            is_guidance_admin = _roles.normalize(u["role"]) == _roles.ADMIN
+            locked = is_self or is_guidance_admin
+            locked_tip = ("The Guidance admin account cannot be changed"
+                          if is_guidance_admin else "")
+
+            # Change role (among counselor and office roles only)
+            role_btn = _ghost_btn("Change Role")
             role_btn.setToolTip("Change role")
             role_btn.clicked.connect(
-                lambda _, uid=u["user_id"], cur_role=u["role"]:
-                self._toggle_role(uid, cur_role)
+                lambda _, uid=u["user_id"], cur_role=u["role"],
+                       name=u["full_name"]:
+                self._change_role(uid, cur_role, name)
             )
-            if is_self:
+            if locked:
                 role_btn.setEnabled(False)
-                role_btn.setToolTip("Cannot change your own role")
+                role_btn.setToolTip(locked_tip or "Cannot change your own role")
             actions_lo.addWidget(role_btn)
 
             # Disable / Enable
@@ -247,9 +259,9 @@ class _UserManagementTab(QWidget):
                     lambda _, uid=u["user_id"], name=u["full_name"]:
                     self._disable_user(uid, name)
                 )
-                if is_self:
+                if locked:
                     dis_btn.setEnabled(False)
-                    dis_btn.setToolTip("Cannot disable yourself")
+                    dis_btn.setToolTip(locked_tip or "Cannot disable yourself")
                 actions_lo.addWidget(dis_btn)
             else:
                 en_btn = _ghost_btn("Enable")
@@ -269,9 +281,9 @@ class _UserManagementTab(QWidget):
                        uname=u["username"]:
                 self._remove_user(uid, name, uname)
             )
-            if is_self:
+            if locked:
                 rem_btn.setEnabled(False)
-                rem_btn.setToolTip("Cannot delete your own account")
+                rem_btn.setToolTip(locked_tip or "Cannot delete your own account")
             actions_lo.addWidget(rem_btn)
 
             actions_lo.addStretch()
@@ -320,10 +332,10 @@ class _UserManagementTab(QWidget):
             self._set_add_feedback(
                 f"✓  User '{un}' created successfully.", error=False)
             for w in (self._new_fullname, self._new_username,
-                      self._new_email, self._new_office,
-                      self._new_pw, self._new_pw_conf):
+                      self._new_email, self._new_pw, self._new_pw_conf):
                 w.clear()
             self._new_role.setCurrentIndex(0)
+            self._sync_office_field()
             self.load_users()
         else:
             self._set_add_feedback(err_msg, error=True)
@@ -338,15 +350,49 @@ class _UserManagementTab(QWidget):
 
     # ── Role / disable / enable ───────────────────────────────────────
 
-    def _toggle_role(self, user_id: int, current_role: str):
-        new_role  = "counselor" if current_role == "admin" else "admin"
-        new_label = _ROLE_LABELS[new_role]
-        dlg = ConfirmationDialog(
-            "Change Role",
-            f"Change this user's role to {new_label}?",
-            parent=self,
-        )
+    def _sync_office_field(self):
+        role = _ROLES[self._new_role.currentIndex()]
+        self._new_office.setText(_roles.office_for(role) or "")
+
+    def _change_role(self, user_id: int, current_role: str, name: str):
+        dlg = QDialog(self)
+        dlg.setWindowTitle("Change Role")
+        dlg.setMinimumWidth(380)
+        dlg.setStyleSheet("QDialog { background-color:#0e1120; }")
+        lo = QVBoxLayout(dlg)
+        lo.setContentsMargins(24, 20, 24, 18)
+        lo.setSpacing(12)
+
+        msg = QLabel(f"New role for {name}:")
+        msg.setStyleSheet(
+            "color:rgba(255,255,255,0.80); font-size:12px; background:transparent;")
+        lo.addWidget(msg)
+
+        combo = _combo([_ROLE_LABELS[r] for r in _ROLES])
+        cur = _roles.normalize(current_role)
+        if cur in _ROLES:
+            combo.setCurrentIndex(_ROLES.index(cur))
+        lo.addWidget(combo)
+
+        note = QLabel("The office is updated to match the role.")
+        note.setStyleSheet(
+            "color:rgba(255,255,255,0.40); font-size:11px; background:transparent;")
+        lo.addWidget(note)
+
+        row = QHBoxLayout()
+        row.addStretch()
+        cancel = _ghost_btn("Cancel")
+        cancel.clicked.connect(dlg.reject)
+        save = _primary_btn("Save")
+        save.clicked.connect(dlg.accept)
+        row.addWidget(cancel)
+        row.addWidget(save)
+        lo.addLayout(row)
+
         if not dlg.exec():
+            return
+        new_role = _ROLES[combo.currentIndex()]
+        if new_role == cur:
             return
         conn = DataStore.get().db_conn
         ok, err_msg = AuthService.set_user_role(conn, user_id, new_role)

@@ -258,7 +258,7 @@ class PredictionEngine:
         errors = []
         if not model_data:
             errors.append(
-                "No trained model found. Complete Stage 3 (Model Training) first."
+                "No prediction model is loaded. An administrator must load the model bundle before prediction can run."
             )
         elif "model" not in model_data and not model_data.get("is_mock"):
             errors.append("Model artifact is missing.")

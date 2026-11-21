@@ -15,9 +15,18 @@ from PyQt6.QtWidgets import (
 )
 
 # ── Constants ─────────────────────────────────────────────────────────────────
-_ROLES = ["admin", "counselor"]
-_ROLE_LABELS = {"admin": "Administrator", "counselor": "Counselor"}
-_ROLE_COLORS = {"admin": "#4f8cff", "counselor": "#34d399"}
+from services import roles as _roles_mod
+
+# Roles offered when creating an account (never the Guidance admin).
+_ROLES = list(_roles_mod.ASSIGNABLE_ROLES)
+_ROLE_LABELS = dict(_roles_mod.ROLE_LABELS)
+_ROLE_COLORS = {
+    "admin":     "#4f8cff",
+    "counselor": "#34d399",
+    "mis":       "#60a5fa",
+    "sao":       "#2dd4bf",
+    "registrar": "#a78bfa",
+}
 
 _DEFAULT_INSTITUTION = "CTU-Daanbantayan"
 _DEFAULT_AY          = "2024-2025"
@@ -201,8 +210,9 @@ def _status_badge(active: bool) -> QLabel:
 
 
 def _role_badge(role: str) -> QLabel:
+    role  = _roles_mod.normalize(role)
     color = _ROLE_COLORS.get(role, "#8b949e")
-    label = _ROLE_LABELS.get(role, role.title())
+    label = _roles_mod.label(role)
     lbl   = QLabel(label)
     lbl.setStyleSheet(
         f"color:{color}; background:transparent; font-size:11px; font-weight:600;"

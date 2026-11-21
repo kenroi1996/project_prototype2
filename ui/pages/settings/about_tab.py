@@ -51,7 +51,6 @@ class _AboutTab(QWidget):
             ("scikit-learn",    self._pkg_version("sklearn")),
             ("pandas",          self._pkg_version("pandas")),
             ("numpy",           self._pkg_version("numpy")),
-            ("imbalanced-learn", self._pkg_version("imblearn")),
             ("reportlab",       self._pkg_version("reportlab")),
             ("bcrypt",          self._pkg_version("bcrypt")),
             ("psycopg2",        self._pkg_version("psycopg2")),

@@ -31,7 +31,7 @@ class MLService:
         if registry_result is None:
             raise ValueError(
                 "No compatible model artifact found. "
-                "Retrain the model on the Model Training page."
+                "Load a model bundle built for this version of the app."
             )
         self.model            = registry_result["model"]
         self.feature_names    = registry_result.get("feature_names", [])
@@ -42,7 +42,7 @@ class MLService:
         if self.preprocessor is None:
             print(
                 "[MLService] WARNING: loaded model has no preprocessor. "
-                "Risk scores may be 0 or 100. Retrain to fix."
+                "Risk scores may be 0 or 100. Load a complete model bundle."
             )
 
         print(
@@ -100,6 +100,5 @@ class MLService:
     def _require_model(self) -> None:
         if self.model is None:
             raise RuntimeError(
-                "No model loaded. Call load_from_registry() first, "
-                "or retrain on the Model Training page."
+                "No model loaded. Call load_from_registry() first."
             )
