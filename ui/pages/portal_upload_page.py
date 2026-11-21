@@ -161,7 +161,30 @@ class PortalUploadPage(QWidget):
         store.portal_upload_history[self._portal_key] = list(self._upload_history)
 
     def _load_persisted_history(self):
-        """Restore this portal's upload history from DataStore, if any."""
+        """
+        Restore this portal's upload history. Submissions come from the
+        database (so they survive signing out); if it cannot be reached,
+        fall back to this session's in-memory history.
+        """
+        from services.submission_service import SubmissionService
+        conn = DataStore.get().db_conn
+        if conn is not None:
+            try:
+                rows = SubmissionService.history(conn, self._portal_key, limit=10)
+                self._upload_history = [
+                    (r["file_name"] or "—",
+                     f"{r['submitted_at'].strftime('%b %d, %Y %I:%M %p')} · "
+                     f"{r['rows_submitted']:,} rows · {r['submitter_name'] or r['submitted_by'] or '—'}",
+                     "success", self._submit_action_label())
+                    for r in rows
+                ]
+                return
+            except Exception as exc:
+                try:
+                    conn.rollback()
+                except Exception:
+                    pass
+                print(f"[PortalUpload] history from DB unavailable: {exc}")
         store = DataStore.get()
         saved = getattr(store, "portal_upload_history", {}).get(self._portal_key)
         if saved:
@@ -354,6 +377,7 @@ class PortalUploadPage(QWidget):
                     self._pipeline_log.append(
                         f"📊 Total in {stats['table']}: {stats['total_records']}"
                     )
+                    self._record_submission(len(rows), stats.get("total_records"))
                     return True
 
                 self._pipeline_log.append(f"❌ {result['error']}")
@@ -363,6 +387,28 @@ class PortalUploadPage(QWidget):
             self._pipeline_log.append(f"❌ {e}")
             QMessageBox.critical(self, "Database Error", str(e))
             return False
+
+    def _record_submission(self, rows_submitted: int, rows_in_table):
+        """Log this save so Guidance sees who submitted what and when."""
+        from services.submission_service import SubmissionService
+        conn = DataStore.get().db_conn
+        if conn is None:
+            return
+        src = self._selected_file or ""
+        name = src.replace("\\", "/").split("/")[-1] if src else "edited dataset"
+        ok, err = SubmissionService.record(
+            conn, self._portal_key, name, rows_submitted, rows_in_table)
+        if ok:
+            from datetime import datetime
+            self._last_updated = datetime.now()
+            self._load_persisted_history()      # same format as after sign-in
+            self._refresh_history_ui()
+            self._persist_history()
+        else:
+            self._pipeline_log.append(f"⚠️ Submission not logged: {err}")
+
+    def _submit_action_label(self) -> str:
+        return "Saved to DB" if self._portal_key == "guidance" else "Submitted"
 
     def _on_view_dataset(self):
         data = self._get_loaded_dataset()
@@ -554,9 +600,11 @@ class PortalUploadPage(QWidget):
                     stats = db.get_stats(self._portal_key)
                 QMessageBox.information(
                     self,
-                    "Database Saved",
+                    "Database Saved" if self._portal_key == "guidance" else "Submitted to Guidance",
                     f"Saved {len(rows):,} rows.\n"
-                    f"Total in table: {stats.get('total_records', '—')}",
+                    f"Total in table: {stats.get('total_records', '—')}"
+                    + ("" if self._portal_key == "guidance" else
+                       "\n\nThe Guidance Office can now include this data in the merge."),
                 )
         finally:
             self._save_db_btn.setEnabled(True)
@@ -837,7 +885,8 @@ class PortalUploadPage(QWidget):
         self._sem_pill_lbl = QLabel(f"{SystemConfig.term_label()}  ▾")
         self._sem_pill_lbl.setObjectName("portalSemesterPill")
 
-        self._save_db_btn = QPushButton("💾 Save to DB")
+        self._save_db_btn = QPushButton(
+            "💾 Save to DB" if self._portal_key == "guidance" else "📤 Submit")
         self._save_db_btn.setObjectName("runButton")
         self._save_db_btn.setCursor(Qt.CursorShape.PointingHandCursor)
         self._save_db_btn.clicked.connect(self._save_to_database)
@@ -856,7 +905,9 @@ class PortalUploadPage(QWidget):
         #self._etl_btn.clicked.connect(self._run_star_schema_etl)
         #self._etl_btn.setFixedWidth(130)
 
-        model_layout.addWidget(model_status)
+        # The old "Model Active" badge was static text, so it is no longer shown.
+        status_animation.stop()
+        model_status.hide()
         model_layout.addWidget(self._sem_pill_lbl)
         model_layout.addWidget(self._save_db_btn)
         model_layout.addWidget(self._pull_db_btn)

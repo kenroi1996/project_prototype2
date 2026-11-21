@@ -66,9 +66,10 @@ _PAGE_IDX = {
     "Student Cohort":       3,
     "Data Merge & Pipeline":4,
     "Guidance Upload":      5,
-    "Prediction":           6,
-    "Prediction History":   7,
-    "Settings":             8  # admin only
+    "Data Submissions":     6,
+    "Prediction":           7,
+    "Prediction History":   8,
+    "Settings":             9  # admin only
 }
 
 
@@ -290,6 +291,7 @@ class DashboardWindow(AnimatedBackground):
 
         for text, icon, key in [
             ("Guidance Upload",       "assets/icons/guidance-portal.svg", "Guidance Upload"),
+            ("Data Submissions",      "assets/icons/activity-logs.svg",   "Data Submissions"),
             # "&&" shows a literal "&" (a single "&" marks a shortcut key)
             ("Data Merge && Pipeline", "assets/icons/pipeline.svg",      "Data Merge & Pipeline"),
         ]:
@@ -395,6 +397,12 @@ class DashboardWindow(AnimatedBackground):
         self.student_cohort_page     = StudentCohortPage()
         self.merge_pipeline_page     = DataMergePipelinePage()
         self.guidance_portal_page    = GuidancePortalPage()
+        from .pages.data_submissions_page import DataSubmissionsPage
+        self.data_submissions_page   = DataSubmissionsPage()
+        self.data_submissions_page._on_go_to_merge = (
+            lambda: self.on_nav_button_clicked(
+                "Data Merge & Pipeline", _PAGE_IDX["Data Merge & Pipeline"])
+        )
         self.prediction_page         = PredictionPage()
         self.prediction_history_page = PredictionHistoryPage()   # ← NEW
         self.settings_page           = SettingsPage()             # ← NEW
@@ -416,6 +424,7 @@ class DashboardWindow(AnimatedBackground):
             (self.student_cohort_page,     _PAGE_IDX["Student Cohort"]),
             (self.merge_pipeline_page,     _PAGE_IDX["Data Merge & Pipeline"]),
             (self.guidance_portal_page,    _PAGE_IDX["Guidance Upload"]),
+            (self.data_submissions_page,   _PAGE_IDX["Data Submissions"]),
             (self.prediction_page,         _PAGE_IDX["Prediction"]),
             (self.prediction_history_page, _PAGE_IDX["Prediction History"]),
             (self.settings_page,           _PAGE_IDX["Settings"]),

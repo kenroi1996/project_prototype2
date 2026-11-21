@@ -42,6 +42,8 @@ class _AuthWorker(QThread):
             from services.activity_logger import ActivityLogger
             AuthService.ensure_schema(conn)
             ActivityLogger.ensure_schema(conn)
+            from services.submission_service import SubmissionService
+            SubmissionService.ensure_schema(conn)
 
             ok, msg = AuthService.login(conn, self._username, self._password)
             self.finished.emit(ok, msg, conn if ok else None)
