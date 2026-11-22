@@ -70,26 +70,12 @@ class PredictionMixin:
     def _prediction_confirmed(self):
         """Runs the real prediction engine."""
         from services.data_store import DataStore
-        from services.model_registry import ModelRegistry
 
         store = DataStore.get()
 
-        # ── Load model from registry if not in memory ─────────────────
-        if not store.trained_model:
-            model_pkg = ModelRegistry.load_latest_model()
-            if model_pkg:
-                try:
-                    store.trained_model = {
-                        "model":         model_pkg["model"],
-                        "model_id":      model_pkg["model_id"],
-                        "feature_names": model_pkg["feature_names"],
-                        "metadata":      model_pkg["metadata"],
-                        "target_col":    "risk_label",
-                    }
-                    store.model_ready = True
-                    print(f"[PredictionMixin] Loaded model from registry")
-                except Exception as e:
-                    print(f"[PredictionMixin] Failed to load model: {e}")
+        # ── Always use the active bundle from Model Administration ─────
+        from services import bundle_predictor
+        bundle_predictor.refresh_store(store)
 
         # ── Build unified dataset if portals are loaded ────────────────
         if not store.unified_dataset and store.ready_count() > 0:
@@ -106,9 +92,10 @@ class PredictionMixin:
             from ui.dialogs.confirmation_dialog import show_warning
             show_warning(
                 self,
-                "No Model Loaded",
-                "No prediction model is loaded.",
-                "An administrator must load the model bundle before prediction can run.",
+                "No Active Model",
+                "No prediction model is active.",
+                "The Guidance admin must register and activate the model bundle "
+                "in Model Administration.",
             )
             return
 

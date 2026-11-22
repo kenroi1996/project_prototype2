@@ -121,19 +121,25 @@ class RiskPersistenceService:
             has_shap_col = RiskPersistenceService._column_exists(
                 conn, "fact_student_academic_risk", "shap_factors_json"
             )
+            has_version_col = RiskPersistenceService._ensure_version_column(conn)
 
             inserted = 0
             errors   = 0
 
             with conn.cursor() as cur:
                 for pred in predictions:
+                    # A savepoint per student: one bad row is skipped instead
+                    # of aborting the transaction for everyone after it.
+                    cur.execute("SAVEPOINT one_student")
                     try:
                         RiskPersistenceService._upsert_one(
                             cur, pred, term_key, model_id,
-                            has_factor_col, has_shap_col,
+                            has_factor_col, has_shap_col, has_version_col,
                         )
+                        cur.execute("RELEASE SAVEPOINT one_student")
                         inserted += 1
                     except Exception as e:
+                        cur.execute("ROLLBACK TO SAVEPOINT one_student")
                         errors += 1
                         if errors <= 3:
                             print(f"[RiskPersistence] Row error: {e}")
@@ -152,6 +158,24 @@ class RiskPersistenceService:
             return {"success": False, "inserted": 0, "errors": 0}
 
     # ── Internals ─────────────────────────────────────────────────────
+
+    @staticmethod
+    def _ensure_version_column(conn) -> bool:
+        """Add fact_student_academic_risk.model_version if it is missing, so
+        every saved score records which model produced it."""
+        try:
+            with conn.cursor() as cur:
+                cur.execute("ALTER TABLE public.fact_student_academic_risk "
+                            "ADD COLUMN IF NOT EXISTS model_version TEXT")
+            conn.commit()
+            return True
+        except Exception as e:
+            print(f"[RiskPersistence] model_version column unavailable: {e}")
+            try:
+                conn.rollback()
+            except Exception:
+                pass
+            return False
 
     @staticmethod
     def _column_exists(conn, table: str, column: str) -> bool:
@@ -401,7 +425,8 @@ class RiskPersistenceService:
     @staticmethod
     def _upsert_one(cur, pred: dict, term_key: int,
                     model_id: str, has_factor_col: bool,
-                    has_shap_col: bool = False) -> None:
+                    has_shap_col: bool = False,
+                    has_version_col: bool = False) -> None:
         from services.data_store import DataStore
         conn = DataStore.get().db_conn
 
@@ -459,6 +484,11 @@ class RiskPersistenceService:
             values.append(shap_json)
             update_clauses.append(
                 "shap_factors_json = EXCLUDED.shap_factors_json")
+
+        if has_version_col:
+            cols.append("model_version")
+            values.append(model_id)
+            update_clauses.append("model_version = EXCLUDED.model_version")
 
         cols.append("predicted_at")
         placeholders = ", ".join(["%s"] * (len(cols) - 1)) + ", NOW()"

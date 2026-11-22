@@ -85,6 +85,10 @@ class ModelStatusPanel(QFrame):
             "color: #34d399; font-size: 14px; font-weight: 700; background: transparent;"
         )
 
+        if model.get("kind") == "bundle":
+            self._show_bundle(model)
+            return
+
         meta      = model.get("metadata", {}) or {}
         model_id  = model.get("model_id", "rf")
         recall    = meta.get("recall")
@@ -125,6 +129,35 @@ class ModelStatusPanel(QFrame):
         if train_sz:
             chips.append(("Train Size", f"{int(train_sz):,}", "#8b949e"))
 
+        for label, value, color in chips:
+            self._chips_layout.addWidget(self._make_chip(label, value, color))
+        self._chips_layout.addStretch()
+
+    def _show_bundle(self, model: dict):
+        """Active model bundle from Model Administration."""
+        from services import bundle_predictor
+        from services.system_config import SystemConfig
+        meta = model.get("metadata", {}) or {}
+        trained = meta.get("training_cohorts") or meta.get("trained_on") or ""
+        self._sub.setText(
+            f"{model.get('model_name', 'Model bundle')}  ·  "
+            f"{bundle_predictor.model_tag(model)}"
+            + (f"  ·  Trained on {trained}" if trained else ""))
+        self._sub.setStyleSheet(
+            "color: rgba(255,255,255,0.45); font-size: 12px; background: transparent;")
+
+        def _f(v):
+            try:
+                return f"{float(v):.3f}"
+            except (TypeError, ValueError):
+                return "—"
+        chips = [
+            ("Validation AUC", _f(meta.get("val_auc")), "#4f8cff"),
+            ("Test AUC",       _f(meta.get("test_auc")), "#34d399"),
+            ("High ≥",         _f(SystemConfig.risk_high_cutoff()), "#ff5b5b"),
+            ("Moderate ≥",     _f(SystemConfig.risk_moderate_cutoff()), "#f5b335"),
+            ("Inputs",         str(len(model.get("feature_names") or [])), "#8b949e"),
+        ]
         for label, value, color in chips:
             self._chips_layout.addWidget(self._make_chip(label, value, color))
         self._chips_layout.addStretch()

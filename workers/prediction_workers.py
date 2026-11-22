@@ -68,16 +68,22 @@ class _FusedPredictionWorker(QThread):
             print(f"[FusedWorker] Meta snapshot: {len(meta_snapshot)} students, "
                   f"{len(next(iter(meta_snapshot.values()), {}))} fields each")
 
-            self.progress.emit("Engineering features…", 10)
-            engineered = run_prediction_pipeline(df)
-
-            headers, rows = dataframe_to_rows(engineered)
+            store = DataStore.get()
+            is_bundle = bool(store.trained_model
+                             and store.trained_model.get("kind") == "bundle")
+            if is_bundle:
+                # The bundle builds its own six inputs from the merged data.
+                self.progress.emit("Using the merged data as uploaded…", 10)
+                headers, rows = list(self._headers), [list(r) for r in self._rows]
+            else:
+                self.progress.emit("Engineering features…", 10)
+                engineered = run_prediction_pipeline(df)
+                headers, rows = dataframe_to_rows(engineered)
             if not headers or not rows:
                 self.error.emit("Feature pipeline produced an empty dataset.")
                 return
 
             self.progress.emit("Pipeline complete — committing to DataStore…", 45)
-            store = DataStore.get()
             store.set_prediction_dataset(
                 {"headers": headers, "rows": rows},
                 name=self._name,
@@ -113,9 +119,12 @@ class _FusedPredictionWorker(QThread):
 
                 try:
                     from services.risk_persistence_service import RiskPersistenceService
+                    from services import bundle_predictor
+                    model_id = (bundle_predictor.model_tag(store.trained_model)
+                                if is_bundle else "rf")
                     RiskPersistenceService.save_predictions(
                         predictions   = result.predictions,
-                        model_id      = "rf",
+                        model_id      = model_id,
                         academic_year = self._academic_year,
                         semester      = str(self._semester),
                     )

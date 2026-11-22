@@ -772,23 +772,14 @@ class PredictionPage(PredictionMixin, QWidget):
             return
 
         store = DataStore.get()
-        if not store.trained_model:
-            from services.model_registry import ModelRegistry
-            pkg = ModelRegistry.load_latest_model()
-            if pkg:
-                store.trained_model = {
-                    "model":         pkg["model"],
-                    "model_id":      pkg["model_id"],
-                    "feature_names": pkg["feature_names"],
-                    "metadata":      pkg["metadata"],
-                    "target_col":    "risk_label",
-                }
-                store.model_ready = True
-            else:
-                show_warning(self, "No Model Loaded",
-                             "No prediction model is loaded.",
-                             "An administrator must load the model bundle before prediction can run.")
-                return
+        # Always re-read the active bundle so a newly activated version is used.
+        from services import bundle_predictor
+        if not bundle_predictor.refresh_store(store):
+            show_warning(self, "No Active Model",
+                         "No prediction model is active.",
+                         "The Guidance admin must register and activate the model "
+                         "bundle in Model Administration.")
+            return
 
         # ── Duplicate term check ──────────────────────────────────────
         # Query the DB before showing the confirmation dialog.
@@ -879,10 +870,25 @@ class PredictionPage(PredictionMixin, QWidget):
         s    = result.summary
         name = self._name_input.text().strip()
         yr   = self._academic_year_combo.currentText()
-        self._fused_hint.setText(
-            f"✓  Scored {s.total:,} students  ·  {s.high_risk:,} high-risk  ·  "
-            f"\"{name}\" ({yr})  ·  Saved to database."
-        )
+        text = (f"✓  Scored {s.total:,} students  ·  {s.high_risk:,} high-risk  ·  "
+                f"\"{name}\" ({yr})  ·  Saved to database.")
+        incomplete = getattr(result, "incomplete", None) or []
+        self._incomplete = incomplete
+        if incomplete:
+            text += (f"  ·  <a href='incomplete' style='color:#f5b335;'>"
+                     f"{len(incomplete):,} incomplete — view list</a>")
+            if not getattr(self, "_incomplete_link_hooked", False):
+                self._fused_hint.setTextFormat(Qt.TextFormat.RichText)
+                self._fused_hint.linkActivated.connect(
+                    lambda _=None: self._show_incomplete())
+                self._incomplete_link_hooked = True
+        self._fused_hint.setText(text)
+        if incomplete:
+            self._show_incomplete()
+
+    def _show_incomplete(self):
+        from ui.dialogs.incomplete_students_dialog import IncompleteStudentsDialog
+        IncompleteStudentsDialog(getattr(self, "_incomplete", []), self).exec()
 
     # ------------------------------------------------------------------
     # Validation

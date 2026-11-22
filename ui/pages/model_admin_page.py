@@ -353,6 +353,8 @@ class ModelAdminPage(QWidget):
         except Exception as exc:
             QMessageBox.warning(self, "Not registered", str(exc))
             return
+        from services import bundle_predictor
+        bundle_predictor.refresh_store()
         self.refresh()
         self._status.setText(f"Registered as version {vid}.")
 
@@ -371,6 +373,8 @@ class ModelAdminPage(QWidget):
         except Exception as exc:
             QMessageBox.warning(self, "Not activated", str(exc))
             return
+        from services import bundle_predictor
+        bundle_predictor.refresh_store()
         self.refresh()
         self._status.setText(f"Version {vid} is now active.")
 

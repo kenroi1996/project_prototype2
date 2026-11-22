@@ -138,6 +138,7 @@ class DataStore:
         self.db_conn = conn
         print("[DataStore] DB connection registered.")
         self._load_activities_from_db()
+        self._load_persisted_model()
 
     def _load_activities_from_db(self) -> None:
         if not self.db_conn:
@@ -404,23 +405,14 @@ class DataStore:
         self._notify("trained_model")
 
     def _load_persisted_model(self) -> None:
-        from services.model_registry import ModelRegistry
-
-        model_pkg = ModelRegistry.load_latest_model()
-        if model_pkg:
-            try:
-                self.trained_model = {
-                    "model":         model_pkg["model"],
-                    "model_id":      model_pkg["model_id"],
-                    "feature_names": model_pkg["feature_names"],
-                    "metadata":      model_pkg["metadata"],
-                    "target_col":    "risk_label",
-                }
-                self.model_ready = True
-                timestamp = model_pkg["metadata"].get("timestamp", "unknown")
-                print(f"[DataStore] Auto-loaded model from {timestamp}")
-            except Exception as e:
-                print(f"[DataStore] Failed to load persisted model: {e}")
+        """Load the active model bundle registered in Model Administration.
+        Needs the database, so it does nothing until set_db_conn()."""
+        if self._db_conn is None:
+            return
+        from services import bundle_predictor
+        bundle = bundle_predictor.refresh_store(self)
+        if bundle:
+            print(f"[DataStore] Active model: {bundle_predictor.model_tag(bundle)}")
 
     def build_unified_dataset(self) -> pd.DataFrame | None:
         portal_data = {}

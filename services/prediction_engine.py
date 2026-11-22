@@ -141,6 +141,13 @@ class PredictionEngine:
 
         cb = progress_cb or (lambda s, p: None)
 
+        if model_data and model_data.get("kind") == "bundle":
+            from services import bundle_predictor
+            if not unified_dataset or not unified_dataset.get("rows"):
+                return PredictionResult(success=False, errors=[
+                    "No unified dataset found. Complete Stage 2 (Data Merge) first."])
+            return bundle_predictor.run(model_data, unified_dataset, cb)
+
         cb("Validating inputs…", 5)
         errors = cls._validate(model_data, unified_dataset)
         if errors:
