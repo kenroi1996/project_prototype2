@@ -102,14 +102,12 @@ class _UserManagementTab(QWidget):
         # ── User list card ─────────────────────────────────────────────
         list_card, list_lo = _card()
         list_header = QHBoxLayout()
-        list_lo.addWidget(_section_title("ALL USERS"))
         list_header.addWidget(_section_title("ALL USERS"))
         list_header.addStretch()
         refresh_btn = _ghost_btn("↻  Refresh")
         refresh_btn.clicked.connect(self.load_users)
         list_header.addWidget(refresh_btn)
 
-        list_lo.itemAt(0).widget().deleteLater()
         list_lo.insertLayout(0, list_header)
 
         self._table = QTableWidget()
@@ -129,6 +127,9 @@ class _UserManagementTab(QWidget):
             QHeaderView.ResizeMode.Stretch)
         self._table.horizontalHeader().setSectionResizeMode(
             6, QHeaderView.ResizeMode.ResizeToContents)
+        for col in (2, 4):   # role and status badges: never cut off
+            self._table.horizontalHeader().setSectionResizeMode(
+                col, QHeaderView.ResizeMode.ResizeToContents)
         self._table.setMinimumHeight(280)
         self._table.setStyleSheet("""
             QTableWidget#settingsTable {
@@ -223,7 +224,7 @@ class _UserManagementTab(QWidget):
             ll_item = QTableWidgetItem(ll_str)
             ll_item.setTextAlignment(
                 Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft)
-            ll_item.setForeground(QColor("rgba(255,255,255,0.40)"))
+            ll_item.setForeground(QColor(255, 255, 255, 150))
             self._table.setItem(row_i, 5, ll_item)
 
             # ── Actions cell ──────────────────────────────────────────

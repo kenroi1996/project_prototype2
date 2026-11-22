@@ -1146,3 +1146,24 @@
                 font-weight: bold;
                 color: #e8eaf0;
             }
+/* ── Table headers (app-wide) ─────────────────────────────────────
+   Pages style QHeaderView::section with a near-transparent colour.
+   Without a rule for the header widget itself, Qt paints it white
+   behind those sections, so the light header text vanished.
+   Page-level rules still win over these defaults. */
+QHeaderView {
+    background-color: #161b2e;
+    border: none;
+}
+QHeaderView::section {
+    background-color: #161b2e;
+    color: rgba(255,255,255,0.55);
+    font-weight: bold;
+    border: none;
+    border-bottom: 1px solid rgba(255,255,255,0.06);
+    padding: 8px 10px;
+}
+QTableCornerButton::section {
+    background-color: #161b2e;
+    border: none;
+}

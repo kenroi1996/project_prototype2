@@ -101,7 +101,7 @@ class DataStore:
         self._listeners: list = []
 
         # ── DB connection (set once after login) ──────────────────────────────
-        self.db_conn = None
+        self._db_conn = None
 
         self._load_persisted_model()
         self._remove_legacy_data_files()
@@ -109,6 +109,30 @@ class DataStore:
     # ------------------------------------------------------------------
     # DB connection management
     # ------------------------------------------------------------------
+
+    # ── Shared connection ────────────────────────────────────────────
+    # Every page uses this one connection. If any query on it fails,
+    # PostgreSQL marks the whole transaction "aborted" and refuses every
+    # later command until a rollback, so one failed query used to break
+    # unrelated pages ("current transaction is aborted…"). Handing the
+    # connection out through this property clears that state first.
+    # Safe: an aborted transaction can never commit anything anyway.
+    @property
+    def db_conn(self):
+        conn = self._db_conn
+        if conn is not None:
+            try:
+                from psycopg2.extensions import TRANSACTION_STATUS_INERROR
+                if (not conn.closed and conn.get_transaction_status()
+                        == TRANSACTION_STATUS_INERROR):
+                    conn.rollback()
+            except Exception:
+                pass
+        return conn
+
+    @db_conn.setter
+    def db_conn(self, conn) -> None:
+        self._db_conn = conn
 
     def set_db_conn(self, conn) -> None:
         self.db_conn = conn

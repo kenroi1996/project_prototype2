@@ -963,7 +963,7 @@ class PredictionHistoryPage(QWidget):
                         "high_risk":     QColor("#ff5b5b"),
                         "moderate_risk": QColor("#f5b335"),
                         "low_risk":      QColor("#34d399"),
-                    }.get(category, QColor("rgba(255,255,255,0.5)"))
+                    }.get(category, QColor(255, 255, 255, 128))
                     item.setForeground(color)
                     item.setFont(QFont("Segoe UI", 10, QFont.Weight.DemiBold))
                 if col_i == 4 and score_raw is not None:   # Score

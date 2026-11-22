@@ -28,7 +28,7 @@ _MOD     = QColor(RISK_MODERATE_HEX)
 _LOW     = QColor(RISK_LOW_HEX)
 _MUTED   = QColor("#a0aabe")
 _BG      = QColor("#13172a")
-_SURFACE = QColor("rgba(255,255,255,0.04)")
+_SURFACE = QColor(255, 255, 255, 10)
 
 _CATEGORY_KEYS = {
     RISK_HIGH_LABEL:     "high_risk",
