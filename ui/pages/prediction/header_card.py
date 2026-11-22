@@ -24,8 +24,8 @@ class HeaderCard(QFrame):
         title = QLabel("PREDICTION CENTER")
         title.setObjectName("header")
         sub = QLabel(
-            "Upload incoming student datasets, merge portals, "
-            "and score each student with the trained risk model"
+            "Merge the four offices' submissions and score each "
+            "student with the active risk model"
         )
         sub.setObjectName("subHeader")
         text_col.addWidget(title)

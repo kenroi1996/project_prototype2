@@ -1,6 +1,6 @@
 from PyQt6.QtWidgets import (
     QWidget, QLabel, QPushButton, QVBoxLayout, QHBoxLayout,
-    QFrame, QLineEdit, QFileDialog,
+    QFrame, QLineEdit,
     QProgressBar, QScrollArea, QGridLayout, QComboBox,
 )
 from PyQt6.QtCore import Qt
@@ -11,7 +11,6 @@ from ui.dialogs.portal_dataset_dialog import PortalDatasetDialog
 from ui.dialogs.clean_data_window import CleanDataWindow
 from ui.dialogs.confirmation_dialog import ConfirmationDialog, show_error, show_warning
 from services.data_store import DataStore
-from services.excel_service import read_excel_file, dataframe_to_rows
 from services.system_config import SystemConfig
 
 from workers.prediction_workers import _FusedPredictionWorker
@@ -30,8 +29,11 @@ from ui.helpers.prediction_render import step_label, input_label
 
 class PredictionPage(PredictionMixin, QWidget):
     """
-    Upload four portal datasets -> merge -> run feature engineering
-    and model scoring -> results saved to DB automatically.
+    Load the four offices' submitted datasets -> merge -> score with the
+    active model bundle -> results saved to DB automatically.
+
+    The datasets come only from the office portals (Guidance through
+    Guidance Upload); merging stays locked until all four have submitted.
     """
 
     _WIZARD_HEIGHT = 460   # fixed height for the slide area; tallest step
@@ -42,6 +44,9 @@ class PredictionPage(PredictionMixin, QWidget):
     def __init__(self):
         super().__init__()
         self._portal_data: dict = {k: None for k in PORTAL_CONFIG}
+        self._submissions: dict = {k: None for k in PORTAL_CONFIG}
+        self._office_loader = None
+        self._office_loaded_once = False
         self._merged_headers: list | None = None
         self._merged_rows:    list | None = None
         self._merged  = False
@@ -66,6 +71,9 @@ class PredictionPage(PredictionMixin, QWidget):
         super().showEvent(event)
         if hasattr(self, "_model_status_panel"):
             self._model_status_panel.refresh()
+        if not self._office_loaded_once:
+            self._office_loaded_once = True
+            self._load_office_submissions()
 
     # ------------------------------------------------------------------
     # UI BUILD
@@ -239,7 +247,7 @@ class PredictionPage(PredictionMixin, QWidget):
 
         hint = QLabel(
             "Name this cohort, select the academic term, then continue to "
-            "upload the portal files."
+            "the offices' submissions."
         )
         hint.setObjectName("predHint")
         hint.setWordWrap(True)
@@ -302,7 +310,7 @@ class PredictionPage(PredictionMixin, QWidget):
         return ay, int(sem)
 
     # ------------------------------------------------------------------
-    # Step 02 — Upload Portal Datasets
+    # Step 02 — Office Submissions
     # ------------------------------------------------------------------
 
     def _build_portals_card(self) -> QFrame:
@@ -312,15 +320,30 @@ class PredictionPage(PredictionMixin, QWidget):
         layout.setContentsMargins(24, 20, 24, 20)
         layout.setSpacing(16)
 
-        layout.addWidget(step_label("02", "Upload Portal Datasets"))
+        layout.addWidget(step_label("02", "Office Submissions"))
 
+        hint_row = QHBoxLayout()
         hint = QLabel(
-            "Upload the incoming student export from each office. "
-            "All four are required before merging."
+            "Each office submits its dataset through its own portal "
+            "(Guidance through Guidance Upload). All four must have "
+            "submitted before merging."
         )
         hint.setObjectName("predHint")
         hint.setWordWrap(True)
-        layout.addWidget(hint)
+        hint_row.addWidget(hint, 1)
+        self._load_subs_btn = QPushButton("⟳  Load Office Submissions")
+        self._load_subs_btn.setObjectName("predPortalBtn")
+        self._load_subs_btn.setCursor(Qt.CursorShape.PointingHandCursor)
+        self._load_subs_btn.setFixedHeight(30)
+        self._load_subs_btn.clicked.connect(self._load_office_submissions)
+        hint_row.addWidget(self._load_subs_btn)
+        layout.addLayout(hint_row)
+
+        self._subs_status_lbl = QLabel("")
+        self._subs_status_lbl.setWordWrap(True)
+        self._subs_status_lbl.setStyleSheet(
+            "color: rgba(255,255,255,0.45); font-size: 11px; background: transparent;")
+        layout.addWidget(self._subs_status_lbl)
 
         self._portal_cards: dict = {}
         grid = QGridLayout()
@@ -374,7 +397,7 @@ class PredictionPage(PredictionMixin, QWidget):
         top.addWidget(dot)
         layout.addLayout(top)
 
-        status_lbl = QLabel("No file uploaded")
+        status_lbl = QLabel("Not loaded yet")
         status_lbl.setObjectName(f"portalStatus_{key}")
         status_lbl.setWordWrap(True)
         status_lbl.setStyleSheet(
@@ -386,12 +409,15 @@ class PredictionPage(PredictionMixin, QWidget):
         btn_row.setContentsMargins(0, 0, 0, 0)
         btn_row.setSpacing(0)
 
-        btn = QPushButton("  Browse File")
+        btn = QPushButton("  Preview")
         btn.setObjectName("predPortalBtn")
+        btn.setProperty("portalKey", key)
         btn.setCursor(Qt.CursorShape.PointingHandCursor)
         btn.setFixedHeight(30)
         btn.setFixedWidth(120)
-        btn.clicked.connect(lambda _, k=key: self._browse_portal(k))
+        btn.setEnabled(False)
+        btn.clicked.connect(lambda _, k=key: self._preview_portal(k))
+        tile._preview_btn = btn
         btn_row.addWidget(btn)
         btn_row.addStretch()
         layout.addLayout(btn_row)
@@ -517,7 +543,8 @@ class PredictionPage(PredictionMixin, QWidget):
         if not all_up:
             missing = [PORTAL_CONFIG[k]["label"]
                        for k, v in self._portal_data.items() if v is None]
-            self._merge_hint.setText(f"Still needed: {', '.join(missing)}")
+            self._merge_hint.setText(
+                f"Waiting for submissions from: {', '.join(missing)}")
         elif not merged:
             self._merge_hint.setText(
                 "All portals ready — click Merge Portals to unify the datasets."
@@ -556,15 +583,24 @@ class PredictionPage(PredictionMixin, QWidget):
         dot = tile.findChild(QLabel, f"portalDot_{key}")
         lbl = tile.findChild(QLabel, f"portalStatus_{key}")
 
+        sub = self._submissions.get(key)
+        if hasattr(tile, "_preview_btn"):
+            tile._preview_btn.setEnabled(data is not None)
+
         if data is None:
             if dot:
                 dot.setStyleSheet(
                     "color: rgba(255,255,255,0.18); font-size: 9px; background: transparent;"
                 )
             if lbl:
-                lbl.setText("No file uploaded")
+                if sub:
+                    text = (f"Submitted {self._fmt_when(sub)} but no rows were "
+                            "found. Ask the office to submit again.")
+                else:
+                    text = "Waiting for this office to submit."
+                lbl.setText(text)
                 lbl.setStyleSheet(
-                    "color: rgba(255,255,255,0.3); font-size: 11px; background: transparent;"
+                    "color: rgba(255,255,255,0.4); font-size: 11px; background: transparent;"
                 )
         else:
             if dot:
@@ -572,7 +608,11 @@ class PredictionPage(PredictionMixin, QWidget):
                     f"color: {color}; font-size: 9px; background: transparent;"
                 )
             if lbl:
-                lbl.setText(f"✓  {data['row_count']:,} rows · {len(data['headers'])} columns")
+                who = (sub or {}).get("submitter_name") or (sub or {}).get("submitted_by")
+                text = f"✓  {data['row_count']:,} rows · {len(data['headers'])} columns"
+                if sub:
+                    text += f"\nSubmitted {self._fmt_when(sub)}" + (f" by {who}" if who else "")
+                lbl.setText(text)
                 lbl.setStyleSheet(
                     f"color: {color}; font-size: 11px; background: transparent;"
                 )
@@ -581,48 +621,86 @@ class PredictionPage(PredictionMixin, QWidget):
     # Portal file upload
     # ------------------------------------------------------------------
 
-    def _browse_portal(self, key: str):
-        cfg  = PORTAL_CONFIG[key]
-        path, _ = QFileDialog.getOpenFileName(
-            self, f"Select {cfg['full']} dataset", "",
-            "Data Files (*.xlsx *.xls *.csv);;All Files (*)",
-        )
-        if not path:
-            return
+    @staticmethod
+    def _fmt_when(sub: dict) -> str:
+        ts = sub.get("submitted_at")
         try:
-            df = read_excel_file(path)
-        except Exception as e:
-            show_error(self, "Upload Failed",
-                       f"Could not read the {cfg['label']} file.", str(e))
-            return
+            return ts.strftime("%b %d, %Y %H:%M")
+        except Exception:
+            return str(ts or "")[:16]
 
-        headers, rows = dataframe_to_rows(df)
-        if not headers or not rows:
-            show_warning(self, "Empty File",
-                         f"The {cfg['label']} file contains no usable rows.")
+    def _load_office_submissions(self):
+        """Read each office's latest submission and its saved data."""
+        if self._office_loader is not None:
             return
-
-        wrong = self._detect_engineered_columns(headers)
-        if wrong:
-            show_error(self, "Wrong File Type",
-                       f"The {cfg['label']} file contains processed feature columns.",
-                       f"Unexpected columns: {', '.join(wrong[:5])}"
-                       + (" and more…" if len(wrong) > 5 else ""))
+        from services.auth_service import AuthService
+        if not AuthService.is_admin():
+            self._subs_status_lbl.setText(
+                "Only the Guidance admin can load the offices' submissions.")
             return
+        from services.submission_service import SubmissionService
+        from workers.data_merge_workers import _OfficeDataLoader
+        try:
+            self._submissions = SubmissionService.latest_by_portal(
+                DataStore.get().db_conn)
+        except Exception as exc:
+            self._submissions = {k: None for k in PORTAL_CONFIG}
+            self._subs_status_lbl.setText(f"Could not read submissions: {exc}")
+        self._load_subs_btn.setEnabled(False)
+        self._subs_status_lbl.setText("Loading office submissions…")
+        self._office_loader = _OfficeDataLoader(keys=tuple(PORTAL_CONFIG.keys()))
+        self._office_loader.finished.connect(self._on_office_submissions_loaded)
+        self._office_loader.error.connect(self._on_office_submissions_error)
+        self._office_loader.start()
 
-        self._portal_data[key] = {"headers": headers, "rows": rows, "row_count": len(rows)}
-        self._merged  = False
-        self._cleaned = False
-        self._merged_headers = None
-        self._merged_rows    = None
-        self._merge_report_lbl.hide()
-        self._update_portal_card_ui(key)
+    def _on_office_submissions_error(self, msg: str):
+        self._office_loader = None
+        self._load_subs_btn.setEnabled(True)
+        self._subs_status_lbl.setText(f"⚠  {msg}")
+
+    def _on_office_submissions_loaded(self, data: dict):
+        self._office_loader = None
+        self._load_subs_btn.setEnabled(True)
+        changed = False
+        for key in PORTAL_CONFIG:
+            got = data.get(key)
+            # Only data an office actually submitted counts.
+            if got and self._submissions.get(key):
+                new = {"headers": got["headers"], "rows": got["rows"],
+                       "row_count": len(got["rows"])}
+            else:
+                new = None
+            old = self._portal_data.get(key)
+            if (old is None) != (new is None) or (
+                    old and new and (old["row_count"] != new["row_count"]
+                                     or old["headers"] != new["headers"])):
+                changed = True
+            self._portal_data[key] = new
+            self._update_portal_card_ui(key)
+        if changed:
+            # Different data than what was merged: merge again.
+            self._merged = False
+            self._cleaned = False
+            self._merged_headers = None
+            self._merged_rows = None
+            self._merge_report_lbl.hide()
+        ready = sum(1 for v in self._portal_data.values() if v is not None)
+        self._subs_status_lbl.setText(
+            f"{ready} of {len(PORTAL_CONFIG)} offices have submitted."
+            + ("" if ready == len(PORTAL_CONFIG) else
+               " Merging unlocks when all four have submitted."))
         self._refresh_button_states()
 
-        DataStore.get().add_activity(
-            f"{cfg['label']} dataset uploaded — {len(rows):,} rows",
-            icon=cfg["icon"], color=cfg["color"],
-        )
+    def _preview_portal(self, key: str):
+        data = self._portal_data.get(key)
+        if not data:
+            return
+        cfg = PORTAL_CONFIG[key]
+        PortalDatasetDialog(
+            portal_title=f"{cfg['full']} — submitted data",
+            headers=data["headers"], rows=data["rows"],
+            accent=cfg["color"], readonly=True, parent=self,
+        ).exec()
 
     # ------------------------------------------------------------------
     # Merge
@@ -889,22 +967,6 @@ class PredictionPage(PredictionMixin, QWidget):
     def _show_incomplete(self):
         from ui.dialogs.incomplete_students_dialog import IncompleteStudentsDialog
         IncompleteStudentsDialog(getattr(self, "_incomplete", []), self).exec()
-
-    # ------------------------------------------------------------------
-    # Validation
-    # ------------------------------------------------------------------
-
-    @staticmethod
-    def _detect_engineered_columns(headers: list) -> list[str]:
-        _MARKERS = {
-            "risk_label", "Entrance_Exam_Tier", "HS_Performance_Tier",
-            "Strand_Program_Match", "Financial_Stress", "First_Gen_Student",
-            "Has_Scholarship", "Gap_Years", "Private_HS", "Has_HS_Honors",
-            "Age_At_Enrollment", "Age_Group", "Distance_Bucket", "Distance_KM",
-            "Program_Risk_Index", "Municipality_Risk_Index",
-            "GPA_Tier", "Has_College_Grade", "Year_Level",
-        }
-        return sorted(_MARKERS & {h.strip() for h in headers})
 
     def _apply_styles(self):
         pass  # Styles defined in theme.qss

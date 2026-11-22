@@ -17,7 +17,7 @@ DATASET_CONFIG = {
 
 STEP_META = [
     ("01", "Dataset Details"),
-    ("02", "Upload Portals"),
+    ("02", "Office Submissions"),
     ("03", "Merge & Clean"),
     ("04", "Run & Predict"),
 ]

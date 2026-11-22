@@ -1167,3 +1167,10 @@ QTableCornerButton::section {
     background-color: #161b2e;
     border: none;
 }
+
+/* Prediction step 02: a Preview button with no submission behind it */
+#predPortalBtn:disabled {
+    color: rgba(255, 255, 255, 0.25);
+    border-color: rgba(255, 255, 255, 0.06);
+    background-color: transparent;
+}
