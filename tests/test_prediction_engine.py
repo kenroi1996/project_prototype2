@@ -4,11 +4,14 @@ from services.prediction_engine import classify_risk, risk_label
 from services.system_config import SystemConfig
 
 
-def test_default_thresholds_classify_as_before():
-    """With no admin override, behavior must match the old hardcoded 50/25."""
-    assert classify_risk(60, binary_pred=0) == "high_risk"
-    assert classify_risk(30, binary_pred=0) == "moderate_risk"
-    assert classify_risk(10, binary_pred=0) == "low_risk"
+def test_default_thresholds_are_the_six_feature_models():
+    """With no admin override: High at 0.590, Moderate at 0.503 (scores on 0-100)."""
+    assert SystemConfig.risk_high_cutoff() == 0.590
+    assert SystemConfig.risk_moderate_cutoff() == 0.503
+    assert classify_risk(59.0, binary_pred=0) == "high_risk"
+    assert classify_risk(58.9, binary_pred=0) == "moderate_risk"
+    assert classify_risk(50.3, binary_pred=0) == "moderate_risk"
+    assert classify_risk(50.2, binary_pred=0) == "low_risk"
 
 
 def test_positive_prediction_is_never_classified_as_low_risk():
@@ -26,12 +29,12 @@ def test_admin_threshold_change_takes_effect_without_restart():
     reflected immediately, since classify_risk() reads SystemConfig live
     rather than a value captured once at import time.
     """
-    # Before any change — default 50/25
+    # Before any change — default 0.590/0.503
     assert classify_risk(60, binary_pred=0) == "high_risk"
 
-    # Admin raises the high-risk bar to 70 via Settings
-    SystemConfig.set_cache("risk_high_threshold", "70")
-    SystemConfig.set_cache("risk_moderate_threshold", "40")
+    # Admin raises the high-risk bar to 0.70 via Settings
+    SystemConfig.set_cache("risk_high_threshold", "0.70")
+    SystemConfig.set_cache("risk_moderate_threshold", "0.40")
 
     assert classify_risk(60, binary_pred=0) == "moderate_risk"  # was high, now moderate
     assert classify_risk(75, binary_pred=0) == "high_risk"
@@ -47,11 +50,19 @@ def test_binary_pred_accepts_string_and_bool_forms():
     assert classify_risk(60, binary_pred="at_risk") == "high_risk"
     assert classify_risk(60, binary_pred="1") == "high_risk"
     assert classify_risk(60, binary_pred=True) == "high_risk"
-    # score=30 is below the high threshold (50) but above moderate (25),
+    # score=55 is below the high threshold (59.0) but above moderate (50.3),
     # so a negative prediction correctly falls through to the score-based
     # branch and lands on moderate_risk — distinct from the positive-path
     # assertions above, which return high_risk regardless of score>=high.
-    assert classify_risk(30, binary_pred="not_at_risk") == "moderate_risk"
+    assert classify_risk(55, binary_pred="not_at_risk") == "moderate_risk"
+
+
+def test_old_whole_percent_settings_fall_back_to_model_defaults():
+    """Values like "50"/"25" were saved for the random forest; they no longer apply."""
+    SystemConfig.set_cache("risk_high_threshold", "50")
+    SystemConfig.set_cache("risk_moderate_threshold", "25")
+    assert SystemConfig.risk_high_cutoff() == 0.590
+    assert SystemConfig.risk_moderate_cutoff() == 0.503
 
 
 def test_risk_label_maps_every_category_and_falls_back_on_unknown():

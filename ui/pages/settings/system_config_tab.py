@@ -1,8 +1,10 @@
 from __future__ import annotations
 
 from PyQt6.QtCore import Qt, QTimer
+from PyQt6.QtGui import QColor
 from PyQt6.QtWidgets import (
-    QWidget, QLabel, QVBoxLayout, QHBoxLayout, QGridLayout, QSlider,
+    QWidget, QLabel, QVBoxLayout, QHBoxLayout, QGridLayout, QDoubleSpinBox,
+    QTableWidget, QTableWidgetItem, QHeaderView, QAbstractItemView, QPushButton,
 )
 
 from services.data_store import DataStore
@@ -68,77 +70,7 @@ class _SystemConfigTab(QWidget):
         inst_lo.addLayout(btn_row)
         root.addWidget(inst_card)
 
-        risk_card, risk_lo = _card()
-        risk_lo.addWidget(_section_title("RISK THRESHOLDS"))
-        hint = QLabel(
-            "Adjust the probability cutoffs used to classify students into "
-            "High Risk and Moderate Risk. Students below the Moderate threshold "
-            "are classified as Low Risk."
-        )
-        hint.setWordWrap(True)
-        hint.setStyleSheet(
-            "color: rgba(255,255,255,0.40); font-size:11px; background:transparent;"
-        )
-        risk_lo.addWidget(hint)
-        risk_lo.addWidget(_divider())
-
-        self._high_thresh_lbl = QLabel("High Risk threshold:  50%")
-        self._high_thresh_lbl.setStyleSheet(
-            "color:#e8eaf0; font-size:12px; background:transparent;")
-        self._high_slider = QSlider(Qt.Orientation.Horizontal)
-        self._high_slider.setRange(30, 90)
-        self._high_slider.setValue(50)
-        self._high_slider.setStyleSheet("""
-            QSlider::groove:horizontal {
-                background:rgba(255,255,255,0.08); height:6px; border-radius:3px;
-            }
-            QSlider::handle:horizontal {
-                background:#ff5b5b; width:16px; height:16px;
-                margin:-5px 0; border-radius:8px;
-            }
-            QSlider::sub-page:horizontal { background:#ff5b5b; border-radius:3px; }
-        """)
-        self._high_slider.valueChanged.connect(
-            lambda v: self._high_thresh_lbl.setText(
-                f"High Risk threshold:  {v}%"))
-
-        self._mod_thresh_lbl = QLabel("Moderate Risk threshold:  25%")
-        self._mod_thresh_lbl.setStyleSheet(
-            "color:#e8eaf0; font-size:12px; background:transparent;")
-        self._mod_slider = QSlider(Qt.Orientation.Horizontal)
-        self._mod_slider.setRange(10, 60)
-        self._mod_slider.setValue(25)
-        self._mod_slider.setStyleSheet("""
-            QSlider::groove:horizontal {
-                background:rgba(255,255,255,0.08); height:6px; border-radius:3px;
-            }
-            QSlider::handle:horizontal {
-                background:#f5b335; width:16px; height:16px;
-                margin:-5px 0; border-radius:8px;
-            }
-            QSlider::sub-page:horizontal { background:#f5b335; border-radius:3px; }
-        """)
-        self._mod_slider.valueChanged.connect(
-            lambda v: self._mod_thresh_lbl.setText(
-                f"Moderate Risk threshold:  {v}%"))
-
-        for lbl, slider in [
-            (self._high_thresh_lbl, self._high_slider),
-            (self._mod_thresh_lbl,  self._mod_slider),
-        ]:
-            risk_lo.addWidget(lbl)
-            risk_lo.addWidget(slider)
-
-        self._thresh_feedback = _feedback()
-        risk_lo.addWidget(self._thresh_feedback)
-
-        btn_row2 = QHBoxLayout()
-        btn_row2.addStretch()
-        save_thresh_btn = _primary_btn("💾  Save Thresholds", color="#f5b335")
-        save_thresh_btn.clicked.connect(self._save_thresholds)
-        btn_row2.addWidget(save_thresh_btn)
-        risk_lo.addLayout(btn_row2)
-        root.addWidget(risk_card)
+        self._build_risk_card(root)
 
         ollama_card, ollama_lo = _card()
         ollama_lo.addWidget(_section_title("AI ADVISOR (OLLAMA)"))
@@ -206,14 +138,28 @@ class _SystemConfigTab(QWidget):
         if "default_academic_year"  in cfg: self._def_ay.setCurrentText(cfg["default_academic_year"])
         if "default_semester"       in cfg:
             self._def_sem.setCurrentIndex(0 if cfg["default_semester"] == "1" else 1)
-        if "risk_high_threshold"    in cfg: self._high_slider.setValue(int(cfg["risk_high_threshold"]))
-        if "risk_moderate_threshold" in cfg: self._mod_slider.setValue(int(cfg["risk_moderate_threshold"]))
+        # The loader also refreshes SystemConfig's cache; read the cutoffs
+        # through it so old whole-percent values fall back to the defaults.
+        for k in ("risk_high_threshold", "risk_moderate_threshold"):
+            if k in cfg:
+                SystemConfig.set_cache(k, cfg[k])
+        self._high_spin.setValue(SystemConfig.risk_high_cutoff())
+        self._mod_spin.setValue(SystemConfig.risk_moderate_cutoff())
+        self._load_operating_points()
         if "ollama_url"             in cfg: self._ollama_url.setText(cfg["ollama_url"])
         if "ollama_model"           in cfg: self._ollama_model.setText(cfg["ollama_model"])
 
     def _upsert_config(self, key: str, value: str):
         conn = DataStore.get().db_conn
         user = AuthService.current_username() or "system"
+        # Clear a failed transaction left on the shared connection by
+        # another page's query, or this save would be refused.
+        try:
+            import psycopg2.extensions as ext
+            if conn.get_transaction_status() == ext.TRANSACTION_STATUS_INERROR:
+                conn.rollback()
+        except Exception:
+            pass
         with conn.cursor() as cur:
             cur.execute("""
                 INSERT INTO public.system_config (key, value, updated_at, updated_by)
@@ -242,19 +188,226 @@ class _SystemConfigTab(QWidget):
             self._set_inst_feedback(str(e), error=True)
 
     def _save_thresholds(self):
-        high = self._high_slider.value()
-        mod  = self._mod_slider.value()
-        if mod >= high:
+        if not AuthService.is_admin():
+            self._set_thresh_feedback("Only the Guidance admin can change thresholds.", error=True)
+            return
+        high = round(self._high_spin.value(), 3)
+        mod  = round(self._mod_spin.value(), 3)
+        if not 0 < mod < high < 1:
             self._set_thresh_feedback(
                 "Moderate Risk threshold must be below High Risk threshold.",
                 error=True)
             return
         try:
-            self._upsert_config("risk_high_threshold",     str(high))
-            self._upsert_config("risk_moderate_threshold", str(mod))
-            self._set_thresh_feedback("✓  Thresholds saved.", error=False)
+            self._upsert_config("risk_high_threshold",     f"{high:.3f}")
+            self._upsert_config("risk_moderate_threshold", f"{mod:.3f}")
+            SystemConfig.set_cache("risk_high_threshold",     f"{high:.3f}")
+            SystemConfig.set_cache("risk_moderate_threshold", f"{mod:.3f}")
+            self._set_thresh_feedback(
+                "✓  Thresholds saved. New predictions use them; existing "
+                "results keep the levels they were given.", error=False)
+            self._mark_rows()
         except Exception as e:
+            try:
+                DataStore.get().db_conn.rollback()
+            except Exception:
+                pass
             self._set_thresh_feedback(str(e), error=True)
+
+    # ── Risk thresholds card ────────────────────────────────────────────
+
+    def _build_risk_card(self, root):
+        risk_card, risk_lo = _card()
+        risk_lo.addWidget(_section_title("RISK THRESHOLDS"))
+        hint = QLabel(
+            "Students are placed in a risk level by their risk score from the "
+            "active model (0 to 1). A score at or above the High threshold is "
+            "High Risk; at or above the Moderate threshold, Moderate Risk; "
+            "below it, Low Risk. Scores come from a class-weighted model, so "
+            "they rank students and are not probabilities."
+        )
+        hint.setWordWrap(True)
+        hint.setStyleSheet(
+            "color: rgba(255,255,255,0.40); font-size:11px; background:transparent;")
+        risk_lo.addWidget(hint)
+        risk_lo.addWidget(_divider())
+
+        grid = QGridLayout(); grid.setHorizontalSpacing(16); grid.setVerticalSpacing(4)
+        self._high_spin = self._cutoff_spin("#ff5b5b")
+        self._mod_spin = self._cutoff_spin("#f5b335")
+        self._high_spin.setValue(SystemConfig.risk_high_cutoff())
+        self._mod_spin.setValue(SystemConfig.risk_moderate_cutoff())
+        self._high_spin.valueChanged.connect(self._mark_rows)
+        self._mod_spin.valueChanged.connect(self._mark_rows)
+        grid.addWidget(_field_label("High Risk at or above"), 0, 0)
+        grid.addWidget(_field_label("Moderate Risk at or above"), 0, 1)
+        grid.addWidget(self._high_spin, 1, 0)
+        grid.addWidget(self._mod_spin, 1, 1)
+        self._defaults_btn = _primary_btn("↺  Use model defaults", color="#4f8cff")
+        self._defaults_btn.clicked.connect(self._use_model_defaults)
+        grid.addWidget(self._defaults_btn, 1, 2)
+        grid.setColumnStretch(3, 1)
+        risk_lo.addLayout(grid)
+
+        risk_lo.addSpacing(6)
+        risk_lo.addWidget(_section_title("OPERATING POINTS OF THE ACTIVE MODEL"))
+        self._op_note = QLabel("")
+        self._op_note.setWordWrap(True)
+        self._op_note.setStyleSheet(
+            "color: rgba(255,255,255,0.40); font-size:11px; background:transparent;")
+        risk_lo.addWidget(self._op_note)
+
+        self._op_table = QTableWidget(0, 8)
+        self._op_table.setHorizontalHeaderLabels([
+            "Flags", "Threshold", "Recall", "Precision",
+            "Test recall", "Test precision", "", ""])
+        self._op_table.verticalHeader().setVisible(False)
+        self._op_table.verticalHeader().setDefaultSectionSize(38)
+        self._op_table.setShowGrid(False)
+        self._op_table.setAlternatingRowColors(True)
+        self._op_table.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
+        self._op_table.setSelectionMode(QAbstractItemView.SelectionMode.NoSelection)
+        hh = self._op_table.horizontalHeader()
+        hh.setSectionResizeMode(QHeaderView.ResizeMode.Stretch)
+        hh.setStyleSheet("""
+            QHeaderView { background-color: #1a1f35; border: none; }
+            QHeaderView::section {
+                background-color: #1a1f35; color: rgba(255,255,255,0.55);
+                font-size: 11px; font-weight: bold; border: none;
+                border-bottom: 1px solid rgba(255,255,255,0.08); padding: 8px 10px;
+            }""")
+        self._op_table.setStyleSheet("""
+            QTableWidget {
+                background: transparent; border: 1px solid rgba(255,255,255,0.08);
+                border-radius: 10px; color: rgba(255,255,255,0.85); font-size: 12px;
+                alternate-background-color: rgba(255,255,255,0.025);
+            }""")
+        risk_lo.addWidget(self._op_table)
+        self._op_rows: list[dict] = []
+        self._model_defaults: tuple[float, float] | None = None
+
+        self._thresh_feedback = _feedback()
+        risk_lo.addWidget(self._thresh_feedback)
+        btn_row2 = QHBoxLayout()
+        btn_row2.addStretch()
+        save_thresh_btn = _primary_btn("💾  Save Thresholds", color="#f5b335")
+        save_thresh_btn.clicked.connect(self._save_thresholds)
+        btn_row2.addWidget(save_thresh_btn)
+        risk_lo.addLayout(btn_row2)
+        root.addWidget(risk_card)
+        self._load_operating_points()
+
+    @staticmethod
+    def _cutoff_spin(color: str) -> QDoubleSpinBox:
+        sp = QDoubleSpinBox()
+        sp.setRange(0.001, 0.999)
+        sp.setDecimals(3)
+        sp.setSingleStep(0.001)
+        sp.setFixedHeight(36)
+        sp.setMinimumWidth(160)
+        sp.setStyleSheet(f"""
+            QDoubleSpinBox {{
+                background: rgba(255,255,255,0.05); color: #e8eaf0;
+                border: 1px solid {color}; border-radius: 8px;
+                padding: 4px 10px; font-size: 14px; font-weight: bold;
+            }}""")
+        return sp
+
+    def _load_operating_points(self):
+        """Fill the table from the active model's threshold table, if any."""
+        self._op_rows = []
+        self._model_defaults = None
+        conn = DataStore.get().db_conn
+        act = None
+        if conn is not None and AuthService.is_admin():
+            try:
+                from services import model_bundle
+                act = model_bundle.active_version(conn)
+            except Exception:
+                try:
+                    conn.rollback()
+                except Exception:
+                    pass
+        if act:
+            m = act["meta"]
+            self._op_rows = [r for r in (m.get("threshold_table") or [])
+                             if isinstance(r, dict) and "threshold" in r]
+            thr = m.get("thresholds") or {}
+            if "high" in thr and "moderate" in thr:
+                self._model_defaults = (float(thr["high"]), float(thr["moderate"]))
+            self._op_note.setText(
+                f"From {m.get('model_name', 'the active model')}. Recall is the share of "
+                "non-completers a threshold catches; precision is the share of flagged "
+                "students who did not complete. Columns without “Test” come from "
+                "validation on 2019–2022; “Test” is the 2023 cohort. Use a row's "
+                "buttons to set that cutoff.")
+        else:
+            self._op_note.setText(
+                "No model is active. Register one in Model Administration to see how "
+                "many students each threshold flags.")
+        self._defaults_btn.setEnabled(self._model_defaults is not None)
+        self._fill_op_table()
+
+    def _fill_op_table(self):
+        t = self._op_table
+        for r in range(t.rowCount()):
+            for c in (6, 7):
+                w = t.cellWidget(r, c)
+                if w is not None:
+                    w.hide(); t.removeCellWidget(r, c)
+        t.setRowCount(len(self._op_rows))
+        t.setFixedHeight(40 + 38 * max(len(self._op_rows), 1))
+        pct = lambda v: f"{float(v) * 100:.1f}%" if v is not None else "—"
+        for i, row in enumerate(self._op_rows):
+            flags = row.get("flag_%")
+            cells = [
+                f"Top {float(flags):.0f}%" if flags is not None else "—",
+                f"{float(row['threshold']):.3f}",
+                pct(row.get("recall")), pct(row.get("precision")),
+                pct(row.get("test_recall")), pct(row.get("test_precision")),
+            ]
+            for c, text in enumerate(cells):
+                it = QTableWidgetItem(text)
+                it.setTextAlignment(Qt.AlignmentFlag.AlignCenter)
+                t.setItem(i, c, it)
+            for c, (label, color, target) in enumerate(
+                    (("High", "#ff5b5b", "high"), ("Moderate", "#f5b335", "mod")), start=6):
+                b = QPushButton(label)
+                b.setCursor(Qt.CursorShape.PointingHandCursor)
+                b.setStyleSheet(
+                    f"QPushButton {{ background: transparent; color: {color};"
+                    f" border: 1px solid {color}; border-radius: 6px; font-size: 11px;"
+                    f" padding: 3px 8px; }}"
+                    f"QPushButton:hover {{ background: rgba(255,255,255,0.06); }}")
+                b.clicked.connect(lambda _, v=float(row["threshold"]), tg=target: self._set_from_row(tg, v))
+                holder = QWidget(); hl = QHBoxLayout(holder)
+                hl.setContentsMargins(6, 3, 6, 3); hl.addWidget(b)
+                t.setCellWidget(i, c, holder)
+        self._mark_rows()
+
+    def _set_from_row(self, target: str, value: float):
+        (self._high_spin if target == "high" else self._mod_spin).setValue(value)
+
+    def _use_model_defaults(self):
+        if self._model_defaults:
+            self._high_spin.setValue(self._model_defaults[0])
+            self._mod_spin.setValue(self._model_defaults[1])
+
+    def _mark_rows(self, *_):
+        """Colour the rows that match the current High and Moderate cutoffs."""
+        t = getattr(self, "_op_table", None)
+        if t is None:
+            return
+        hi, mod = round(self._high_spin.value(), 3), round(self._mod_spin.value(), 3)
+        for i, row in enumerate(self._op_rows):
+            v = round(float(row["threshold"]), 3)
+            color = "#ff5b5b" if v == hi else "#f5b335" if v == mod else None
+            for c in range(6):
+                it = t.item(i, c)
+                if it is None:
+                    continue
+                it.setForeground(QColor(color) if color else QColor(255, 255, 255, 215))
+                f = it.font(); f.setBold(color is not None); it.setFont(f)
 
     def _save_ollama(self):
         url   = self._ollama_url.text().strip()

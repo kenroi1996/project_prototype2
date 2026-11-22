@@ -4,8 +4,10 @@ _DEFAULTS = {
     "institution_name":       "CTU-Daanbantayan",
     "default_academic_year":  "2024-2025",
     "default_semester":       "1",
-    "risk_high_threshold":    "50",
-    "risk_moderate_threshold":"25",
+    # Risk-score cutoffs on the model's 0-1 scale (six-feature model:
+    # High = top 20% of validation scores, Moderate = next 20%).
+    "risk_high_threshold":    "0.590",
+    "risk_moderate_threshold":"0.503",
     "ollama_url":             "http://localhost:11434",
     "ollama_model":           "qwen3:4b",
 }
@@ -73,20 +75,39 @@ class SystemConfig:
         return _cache.get("ollama_model", _DEFAULTS["ollama_model"])
 
     @staticmethod
-    def risk_high_threshold() -> int:
+    def _cutoff(key: str) -> float:
+        """
+        A threshold on the 0-1 score scale. Values above 1 are the old
+        whole-percent settings made for the random forest; they no longer
+        apply, so the six-feature model's default is used instead.
+        """
         try:
-            return int(_cache.get("risk_high_threshold",
-                                  _DEFAULTS["risk_high_threshold"]))
-        except ValueError:
-            return 50
+            v = float(_cache.get(key, _DEFAULTS[key]))
+        except (TypeError, ValueError):
+            v = float(_DEFAULTS[key])
+        if not 0.0 < v < 1.0:
+            v = float(_DEFAULTS[key])
+        return v
 
     @staticmethod
-    def risk_moderate_threshold() -> int:
-        try:
-            return int(_cache.get("risk_moderate_threshold",
-                                  _DEFAULTS["risk_moderate_threshold"]))
-        except ValueError:
-            return 25
+    def risk_high_cutoff() -> float:
+        """High Risk cutoff on the 0-1 score scale, e.g. 0.590."""
+        return SystemConfig._cutoff("risk_high_threshold")
+
+    @staticmethod
+    def risk_moderate_cutoff() -> float:
+        """Moderate Risk cutoff on the 0-1 score scale, e.g. 0.503."""
+        return SystemConfig._cutoff("risk_moderate_threshold")
+
+    @staticmethod
+    def risk_high_threshold() -> float:
+        """High Risk cutoff on the 0-100 scale the stored scores use, e.g. 59.0."""
+        return round(SystemConfig.risk_high_cutoff() * 100, 1)
+
+    @staticmethod
+    def risk_moderate_threshold() -> float:
+        """Moderate Risk cutoff on the 0-100 scale the stored scores use, e.g. 50.3."""
+        return round(SystemConfig.risk_moderate_cutoff() * 100, 1)
 
     # ── Load / Reload ─────────────────────────────────────────────────
 
