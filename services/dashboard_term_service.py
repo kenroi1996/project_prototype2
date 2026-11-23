@@ -23,9 +23,8 @@ per-student breakdown as saved by RiskPersistenceService (a JSON-encoded
 list of [feature_name, human_label, formatted_value, pct] tuples). When
 present, it's used verbatim so every student shows their own real
 breakdown after a reload. Rows saved before this column existed will have
-NULL here — for those we fall back to the model's global feature
-importances (same as before this fix), which is an approximation, not a
-per-student value.
+NULL here; those students show no factor bars rather than an
+approximation that is not their own.
 """
 
 import json
@@ -183,7 +182,7 @@ class _TermDataWorker(QThread):
         [feature_name, human_label, formatted_value, pct] tuples.
 
         Returns None if the column is NULL/empty/unparseable, so the
-        caller can fall back to global importances for pre-migration rows.
+        caller shows no factors for that row.
         """
         if not raw:
             return None
@@ -198,44 +197,13 @@ class _TermDataWorker(QThread):
         except (TypeError, ValueError, json.JSONDecodeError):
             return None
 
-    @staticmethod
-    def _get_model_importances() -> dict:
-        """Load saved model feature_importances_ as {feat: pct}."""
-        try:
-            from services.model_registry import ModelRegistry
-            pkg = ModelRegistry.load_latest_model()
-            if not pkg:
-                return {}
-            model    = pkg.get("model")
-            features = pkg.get("feature_names", [])
-            if model is None or not hasattr(model, "feature_importances_"):
-                return {}
-            total = sum(model.feature_importances_) or 1.0
-            return {
-                feat: round(float(imp / total) * 100, 1)
-                for feat, imp in zip(features, model.feature_importances_)
-            }
-        except Exception as exc:
-            print(f"[DashboardTermService] importances unavailable: {exc}")
-            return {}
-
-    def _build_shap_factors(self, importances: dict) -> list:
-        """Return top-8 factors as (feat, human_label, value_str, pct)."""
-        if not importances:
-            return []
-        out = []
-        for feat, pct in sorted(importances.items(),
-                                 key=lambda x: x[1], reverse=True)[:8]:
-            human = self._FEATURE_HUMAN_LABELS.get(
-                feat, feat.replace("_", " ").title())
-            out.append((feat, human, f"{pct:.1f}%", pct))
-        return out
-
     def _build_result(self, rows: list):
         # Global-importance fallback — only used for rows saved before the
         # shap_factors_json migration (where the per-row value is NULL).
-        fallback_importances  = self._get_model_importances()
-        fallback_shap_factors = self._build_shap_factors(fallback_importances)
+        # No stored factors -> show none. (The old fallback showed the
+        # random forest's overall importances as if they were each
+        # student's own reasons.)
+        fallback_shap_factors = []
         fallback_top_factor   = (
             fallback_shap_factors[0][1] if fallback_shap_factors else "—"
         )

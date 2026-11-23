@@ -1,6 +1,6 @@
 from PyQt6.QtCore import QThread, pyqtSignal
 
-from services.excel_service import dataframe_to_rows, rows_to_dataframe
+from services.excel_service import rows_to_dataframe
 
 
 class _FusedPredictionWorker(QThread):
@@ -20,14 +20,13 @@ class _FusedPredictionWorker(QThread):
 
     def run(self):
         try:
-            from services.feature_engineering import run_prediction_pipeline
             from services.prediction_engine import PredictionEngine
             from services.data_store import DataStore
 
             self.progress.emit("Snapshotting student demographics…", 5)
             df = rows_to_dataframe(self._headers, self._rows)
 
-            from services.feature_engineering import normalize_columns
+            from services.column_names import normalize_columns
             df_norm = normalize_columns(df.copy())
 
             _SNAPSHOT_COLS = [
@@ -69,18 +68,11 @@ class _FusedPredictionWorker(QThread):
                   f"{len(next(iter(meta_snapshot.values()), {}))} fields each")
 
             store = DataStore.get()
-            is_bundle = bool(store.trained_model
-                             and store.trained_model.get("kind") == "bundle")
-            if is_bundle:
-                # The bundle builds its own six inputs from the merged data.
-                self.progress.emit("Using the merged data as uploaded…", 10)
-                headers, rows = list(self._headers), [list(r) for r in self._rows]
-            else:
-                self.progress.emit("Engineering features…", 10)
-                engineered = run_prediction_pipeline(df)
-                headers, rows = dataframe_to_rows(engineered)
+            # The active bundle builds its own six inputs from the merged data.
+            self.progress.emit("Using the merged data as submitted…", 10)
+            headers, rows = list(self._headers), [list(r) for r in self._rows]
             if not headers or not rows:
-                self.error.emit("Feature pipeline produced an empty dataset.")
+                self.error.emit("The merged dataset is empty.")
                 return
 
             self.progress.emit("Pipeline complete — committing to DataStore…", 45)
@@ -120,8 +112,7 @@ class _FusedPredictionWorker(QThread):
                 try:
                     from services.risk_persistence_service import RiskPersistenceService
                     from services import bundle_predictor
-                    model_id = (bundle_predictor.model_tag(store.trained_model)
-                                if is_bundle else "rf")
+                    model_id = bundle_predictor.model_tag(store.trained_model)
                     RiskPersistenceService.save_predictions(
                         predictions   = result.predictions,
                         model_id      = model_id,

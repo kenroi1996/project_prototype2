@@ -17,3 +17,19 @@ venv/
 # OS
 .DS_Store
 Thumbs.db
+
+# Student data — never commit (privacy). Offices upload through the app.
+*.xlsx
+*.xls
+*.csv
+outputs/
+
+# Old in-app model files (models are now registered in the database)
+ml/saved_models/
+*.pkl
+
+# Patch files delivered for git am
+*.patch
+
+# Test / tool caches
+.pytest_cache/

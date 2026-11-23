@@ -38,9 +38,9 @@ DATABASE_URL: str = _optional(
     f"postgresql+psycopg2://{DB_USER}:{DB_PASSWORD}@{DB_HOST}:{DB_PORT}/{DB_NAME}",
 )
 
-# ── ML ────────────────────────────────────────────────────────────────────────
-AT_RISK_THRESHOLD: float = float(_optional("AT_RISK_THRESHOLD", "3.0"))
-MODEL_PATH: Path = Path(_optional("MODEL_PATH", "ml/saved_models/xgb_model.json"))
+# ── Model ─────────────────────────────────────────────────────────────────────
+# Models are registered in Model Administration (stored in the database);
+# the risk cutoffs live in Settings → System Configuration.
 
 # ── Map ───────────────────────────────────────────────────────────────────────
 CAMPUS_LAT: float = float(_optional("CAMPUS_LAT", "10.3157"))
