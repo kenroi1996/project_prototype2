@@ -44,6 +44,9 @@ UNIFIED_FEATURE_MAP: dict[str, list[str]] = {
     "Birthdate":                 ["BIRTHDATE", "birthdate"],
     "Final_Avg_GRD":             ["FINAL_AVG_GRD", "final_avg_grd", "FINAL_GRADE"],
     "Religion":                  ["RELIGION", "religion"],
+    # Guidance: model inputs (Yes/No)
+    "Internet_Access":           ["internet_access", "INTERNET_ACCESS"],
+    "Dedicated_Device":          ["dedicated_device", "DEDICATED_DEVICE", "device_dedicated"],
 }
 
 UNIFIED_COLUMNS = list(UNIFIED_FEATURE_MAP.keys())

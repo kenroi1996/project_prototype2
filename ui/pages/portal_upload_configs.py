@@ -38,7 +38,8 @@ PORTAL_CONFIGS = {
         "subtitle": "Psychological screening & referral records",
         "description": (
             "Upload psychometric scores, counseling referrals, "
-            "and socio-economic background from the Guidance office."
+            "socio-economic background, and each student's internet "
+            "access and dedicated device (Yes/No) from the Guidance office."
         ),
         "accent": "#f59e0b",
         "file_hint": "guidance_psych_records_2024.csv",
@@ -46,7 +47,8 @@ PORTAL_CONFIGS = {
             "Date", "student_id", "systemcode", "last_name", "first_name",
             "entrance_exam_score", "family_income_bracket",
             "parent_highest_education", "applicant_age",
-            "home_municipality", "program_code"
+            "home_municipality", "program_code",
+            "internet_access", "dedicated_device"
         ],
     },
     "registrar": {

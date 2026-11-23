@@ -36,6 +36,8 @@ def normalize_columns(df: pd.DataFrame) -> pd.DataFrame:
         "final_avg_grd":            "Final_Avg_GRD",
         "religion":                 "Religion",
         "municipality":             "Municipality",
+        "internet_access":          "Internet_Access",
+        "dedicated_device":         "Dedicated_Device",
     }
     # Case-insensitive match so HOME_ADDRESS, home_address, Home_Address
     # all map to the canonical "Home_Address" form.

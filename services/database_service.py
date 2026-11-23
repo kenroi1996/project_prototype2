@@ -82,8 +82,13 @@ PORTAL_SOURCE_CONFIGS = {
             "applicant_age": "applicant_age",
             "home_municipality": "home_municipality",
             "program_code": "program_code",
+            "internet_access": "internet_access",
+            "dedicated_device": "dedicated_device",
         },
         "numeric_fields": {"entrance_exam_score": float, "applicant_age": int},
+        # Columns added after the table was first created; the app adds them
+        # to an existing table (see DatabaseService._ensure_columns).
+        "added_columns": {"internet_access": "TEXT", "dedicated_device": "TEXT"},
     },
 }
 
@@ -134,11 +139,32 @@ class DatabaseService:
             return 2
         return 1
 
+    def _ensure_columns(self, portal_key: str) -> None:
+        """Add any columns introduced after the office's table was created
+        (e.g. Guidance's internet_access and dedicated_device)."""
+        config = PORTAL_SOURCE_CONFIGS.get(portal_key) or {}
+        added = config.get("added_columns") or {}
+        if not added:
+            return
+        try:
+            with self._conn.cursor() as cur:
+                for col, sqltype in added.items():
+                    cur.execute(f"ALTER TABLE {config['table']} "
+                                f"ADD COLUMN IF NOT EXISTS {col} {sqltype}")
+            self._conn.commit()
+        except Exception as exc:
+            print(f"[DB] Could not add columns to {config.get('table')}: {exc}")
+            try:
+                self._conn.rollback()
+            except Exception:
+                pass
+
     def pull_data(self, portal_key: str, limit: Optional[int] = None,
                   where_clause: Optional[str] = None) -> Dict[str, Any]:
         """Pull data from source table into headers/rows format."""
         if not self._conn:
             raise RuntimeError("Not connected to database")
+        self._ensure_columns(portal_key)
 
         config = PORTAL_SOURCE_CONFIGS.get(portal_key)
         if not config:
@@ -202,6 +228,7 @@ class DatabaseService:
         """
         if not self._conn:
             raise RuntimeError("Not connected to database")
+        self._ensure_columns(portal_key)
 
         config = PORTAL_SOURCE_CONFIGS.get(portal_key)
         if not config:
