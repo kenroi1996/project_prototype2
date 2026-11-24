@@ -44,6 +44,8 @@ UNIFIED_FEATURE_MAP: dict[str, list[str]] = {
     "Birthdate":                 ["BIRTHDATE", "birthdate"],
     "Final_Avg_GRD":             ["FINAL_AVG_GRD", "final_avg_grd", "FINAL_GRADE"],
     "Religion":                  ["RELIGION", "religion"],
+    # Registrar: model input (first-year, first-semester average)
+    "First_Yr_1st_Sem":          ["first_yr_1st_sem", "FIRST_YR_1ST_SEM"],
     # Guidance: model inputs (Yes/No)
     "Internet_Access":           ["internet_access", "INTERNET_ACCESS"],
     "Dedicated_Device":          ["dedicated_device", "DEDICATED_DEVICE", "device_dedicated"],

@@ -36,6 +36,7 @@ def normalize_columns(df: pd.DataFrame) -> pd.DataFrame:
         "final_avg_grd":            "Final_Avg_GRD",
         "religion":                 "Religion",
         "municipality":             "Municipality",
+        "first_yr_1st_sem":         "First_Yr_1st_Sem",
         "internet_access":          "Internet_Access",
         "dedicated_device":         "Dedicated_Device",
     }

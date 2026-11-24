@@ -64,8 +64,13 @@ PORTAL_SOURCE_CONFIGS = {
             "municipality": "municipality",
             "home_address": "home_address",
             "year_enrolled": "year_enrolled",
+            "first_yr_1st_sem": "first_yr_1st_sem",
         },
-        "numeric_fields": {"hs_gpa": float, "year_graduated": int, "year_enrolled": int},
+        "numeric_fields": {"hs_gpa": float, "year_graduated": int, "year_enrolled": int,
+                           "first_yr_1st_sem": float},
+        # Model input: first-year, first-semester average (MIS cannot
+        # provide it per semester). Added to an existing table automatically.
+        "added_columns": {"first_yr_1st_sem": "DOUBLE PRECISION"},
     },
     "guidance": {
         "table": "guidance_student_profile",

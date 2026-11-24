@@ -54,10 +54,11 @@ PORTAL_CONFIGS = {
     "registrar": {
         "title": "Registrar PORTAL",
         "office": "Office of the Registrar",
-        "subtitle": "Student biographical & high school background data",
+        "subtitle": "Student biographical, high school & first-semester grade data",
         "description": (
             "Upload student identity, demographic, and high school "
-            "background records for cohort mapping and risk modeling."
+            "background records, and each student's first-year, "
+            "first-semester average (first_yr_1st_sem) for risk modeling."
         ),
         "accent": "#a78bfa",
         "file_hint": "registrar_student_records_2024.csv",
@@ -65,6 +66,7 @@ PORTAL_CONFIGS = {
             "student_id", "lastname", "firstname", "gender", "hs_gpa",
             "year_graduated", "shs_strand", "hs_type", "graduation_honors",
             "hs_school", "municipality", "home_address", "year_enrolled",
+            "first_yr_1st_sem",
         ],
     },
 }
