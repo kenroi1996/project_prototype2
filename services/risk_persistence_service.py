@@ -418,7 +418,24 @@ class RiskPersistenceService:
                     WHERE  program_name = %s LIMIT 1
                 """, (program_name,))
                 row = cur.fetchone()
-                return row[0] if row else None
+                if row:
+                    return row[0]
+                # Not seen before (e.g. after a clean start): add it, the
+                # same way terms are added. A savepoint keeps a failed
+                # insert from losing this student's whole row.
+                cur.execute("SAVEPOINT add_program")
+                try:
+                    cur.execute("""
+                        INSERT INTO public.dim_program (program_name, college)
+                        VALUES (%s, %s) RETURNING program_key
+                    """, (program_name, college if college not in ("", "—") else None))
+                    key = cur.fetchone()[0]
+                    cur.execute("RELEASE SAVEPOINT add_program")
+                    return key
+                except Exception as exc:
+                    cur.execute("ROLLBACK TO SAVEPOINT add_program")
+                    print(f"[RiskPersistence] Could not add program {program_name!r}: {exc}")
+                    return None
         except Exception:
             return None
 
