@@ -70,7 +70,8 @@ _PAGE_IDX = {
     "Model Administration": 7,
     "Prediction":           8,
     "Prediction History":   9,
-    "Settings":             10  # admin only
+    "Interventions":        10,  # the Guidance admin is also the counselor
+    "Settings":             11  # admin only
 }
 
 
@@ -322,6 +323,20 @@ class DashboardWindow(AnimatedBackground):
             )
             sidebar_layout.addWidget(btn)
 
+        sidebar_layout.addSpacing(10)
+
+        # ── STUDENT SUPPORT ───────────────────────────────────────────
+        # The Guidance admin also acts as the counselor (no separate
+        # counselor account is needed), so interventions live here too.
+        sidebar_layout.addWidget(self._section_label("STUDENT SUPPORT"))
+        btn = self.create_nav_button("Interventions", "assets/icons/interventions.svg")
+        self.nav_buttons["Interventions"] = btn
+        btn.clicked.connect(
+            lambda _: self.on_nav_button_clicked(
+                "Interventions", _PAGE_IDX["Interventions"])
+        )
+        sidebar_layout.addWidget(btn)
+
         # ── ADMINISTRATION (admin-only) ──────────────────────────────
         from services.auth_service import AuthService as _AS
         if _AS.current_role() == "admin":
@@ -410,6 +425,8 @@ class DashboardWindow(AnimatedBackground):
         self.prediction_page         = PredictionPage()
         self.prediction_history_page = PredictionHistoryPage()   # ← NEW
         self.settings_page           = SettingsPage()             # ← NEW
+        from ui.pages.interventions_page import InterventionsPage
+        self.interventions_page      = InterventionsPage()
 
         # Wire proceed button on merge page → Prediction
         self.merge_pipeline_page._on_proceed = (
@@ -432,6 +449,7 @@ class DashboardWindow(AnimatedBackground):
             (self.model_admin_page,        _PAGE_IDX["Model Administration"]),
             (self.prediction_page,         _PAGE_IDX["Prediction"]),
             (self.prediction_history_page, _PAGE_IDX["Prediction History"]),
+            (self.interventions_page,      _PAGE_IDX["Interventions"]),
             (self.settings_page,           _PAGE_IDX["Settings"]),
         ]
 
