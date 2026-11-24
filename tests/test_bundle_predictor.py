@@ -19,6 +19,7 @@ FEATS = ["first_yr_1st_sem", "household_income_level", "entrance_exam_score",
 def bundle():
     rng = np.random.default_rng(0)
     X = pd.DataFrame(rng.random((300, 6)), columns=FEATS)
+    X["household_income_level"] = rng.integers(1, 8, 300).astype(float)
     for c in ("internet_access", "device_dedicated", "tes_scholar"):
         X[c] = (X[c] > 0.5).astype(float)
     y = (X["first_yr_1st_sem"] + rng.normal(0, .2, 300) > .5).astype(int)
@@ -29,11 +30,12 @@ def bundle():
         ("clf", LogisticRegression())]).fit(X, y)
     return {"kind": "bundle", "model": pipe, "feature_names": FEATS,
             "canonical": [model_inputs.resolve(f) for f in FEATS],
-            "input_ranges": {f: [0, 1] for f in FEATS}}
+            "input_ranges": {**{f: [0, 1] for f in FEATS},
+                             "household_income_level": [1, 7]}}
 
 
 def _df(**over):
-    row = {"first_yr_1st_sem": "0.4", "Household_Income_Level": "0.3",
+    row = {"first_yr_1st_sem": "0.4", "Household_Income_Level": "Between ₱19,040.00 and ₱38,080.00 per month",
            "Entrance_Exam_Score": "0.6", "internet_access": "Yes",
            "device_dedicated": "no", "TES_Scholar": "1"}
     row.update(over)
@@ -82,3 +84,27 @@ def test_levels_follow_cutoffs():
     assert bp.classify(0.590, 0.590, 0.503) == "high_risk"
     assert bp.classify(0.55, 0.590, 0.503) == "moderate_risk"
     assert bp.classify(0.50, 0.590, 0.503) == "low_risk"
+
+
+@pytest.mark.parametrize("raw, rank", [
+    ("Below ₱9,520.00 per month", 1),
+    ("Between ₱19,040.00 and ₱38,080.00 per month", 3),
+    ("between php 19,040 and php 38,080 per month", 3),   # spacing/₱/.00 ignored
+    ("Above ₱190,400.00 per month", 7),
+    ("5", 5),
+])
+def test_income_bands_rank_like_the_notebook(raw, rank):
+    assert bp._income(pd.Series([raw])).iloc[0] == rank
+
+
+@pytest.mark.parametrize("raw", ["Below 10k", "8", "", "high"])
+def test_unknown_income_is_missing(raw):
+    assert np.isnan(bp._income(pd.Series([raw])).iloc[0])
+
+
+def test_income_order_matches_notebook_rule():
+    import re
+    def income_key(v):   # copied from the study notebook
+        return 0.0 if v.startswith("Below") else float(
+            re.search(r"[\d,]+\.\d+", v).group().replace(",", ""))
+    assert list(bp.INCOME_BANDS) == sorted(bp.INCOME_BANDS, key=income_key)

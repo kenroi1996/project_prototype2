@@ -510,14 +510,17 @@ class PortalUploadPage(QWidget):
                 "required_cols": ["STUDENT_ID", "idno"],
             },
             "guidance": {
+                # Model inputs (family_income_bracket, entrance_exam_score,
+                # internet_access, dedicated_device) are never filled in: a
+                # missing answer must stay missing so the student is listed
+                # as incomplete instead of being scored on a guess.
                 "mode_cols": [
                     "systemcode",
-                    "family_income_bracket",
                     "parent_highest_education",
                     "home_municipality",
                     "program_code",
                 ],
-                "mean_cols": ["entrance_exam_score", "applicant_age"],
+                "mean_cols": ["applicant_age"],
                 "required_cols": ["student_id"],
             },
             "registrar": {

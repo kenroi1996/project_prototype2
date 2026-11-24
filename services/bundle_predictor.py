@@ -50,7 +50,49 @@ _FALSE = {"0", "no", "n", "false", "f", "none", "without", "not available"}
 # ── Encoders ──────────────────────────────────────────────────────────
 # How each input becomes a number. These must match the study notebook
 # exactly; anything a rule cannot read becomes "missing", never a guess.
-# TODO(notebook): confirm each rule against the notebook's encoding cells.
+# Confirmed against the notebook's cleaning log: grades and exam scores as
+# numbers; internet/device "coded 1/0"; income "bands ranked 1-7 (lowest to
+# highest)"; tes_scholar from the TES award number (see MergeEngine).
+
+# The seven monthly household income bands used in training, ranked as the
+# notebook did (sorted by lower bound, "Below" first).
+INCOME_BANDS = (
+    "Below ₱9,520.00 per month",
+    "Between ₱9,520.00 and ₱19,040.00 per month",
+    "Between ₱19,040.00 and ₱38,080.00 per month",
+    "Between ₱38,080.00 and ₱66,640.00 per month",
+    "Between ₱66,640.00 and ₱114,240.00 per month",
+    "Between ₱114,240.00 and ₱190,400.00 per month",
+    "Above ₱190,400.00 per month",
+)
+
+
+def _band_key(text: str) -> str:
+    """Compare labels ignoring case, spaces, commas, ₱/PHP and '.00'."""
+    t = str(text).lower().replace("php", "").replace("₱", "")
+    t = t.replace(",", "").replace(".00", "")
+    return "".join(t.split())
+
+
+_INCOME_RANK = {_band_key(b): float(i + 1) for i, b in enumerate(INCOME_BANDS)}
+
+
+def _income(s: pd.Series) -> pd.Series:
+    """Band label -> 1..7. A bare number 1-7 is taken as the rank already.
+    Any other text is unreadable (the student is listed as incomplete)."""
+    def one(v):
+        t = str(v).strip()
+        if t in ("", "nan", "None"):
+            return np.nan
+        rank = _INCOME_RANK.get(_band_key(t))
+        if rank is not None:
+            return rank
+        try:
+            f = float(t)
+            return f if f in (1, 2, 3, 4, 5, 6, 7) else np.nan
+        except ValueError:
+            return np.nan
+    return s.map(one).astype(float)
 
 def _numeric(s: pd.Series) -> pd.Series:
     return pd.to_numeric(s.astype(str).str.strip().replace({"": None}),
@@ -74,7 +116,7 @@ def _yes_no(s: pd.Series) -> pd.Series:
 
 ENCODERS: dict[str, Callable[[pd.Series], pd.Series]] = {
     "first_sem_grade":     _numeric,
-    "household_income":    _numeric,
+    "household_income":    _income,
     "entrance_exam_score": _numeric,
     "internet_access":     _yes_no,
     "dedicated_device":    _yes_no,
