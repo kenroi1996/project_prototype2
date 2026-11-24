@@ -44,6 +44,9 @@ UNIFIED_FEATURE_MAP: dict[str, list[str]] = {
     "Birthdate":                 ["BIRTHDATE", "birthdate"],
     "Final_Avg_GRD":             ["FINAL_AVG_GRD", "final_avg_grd", "FINAL_GRADE"],
     "Religion":                  ["RELIGION", "religion"],
+    # SAO: TES award number and the model's TES input derived from it
+    "TES_Award_No":              ["TES_AWARD_NO", "tes_award_no"],
+    "TES_Grantee":               ["TES_Grantee"],
     # Registrar: model input (first-year, first-semester average)
     "First_Yr_1st_Sem":          ["first_yr_1st_sem", "FIRST_YR_1ST_SEM"],
     # Guidance: model inputs (Yes/No)
@@ -147,6 +150,17 @@ class MergeEngine:
                     matched_count += 1
                 else:
                     unmatched[key] += 1
+
+            # TES grantee: Yes when SAO lists an award number, No when SAO
+            # has the student without one, blank (unknown -> the student is
+            # listed as incomplete) when SAO has no record of the student.
+            sao = lookups["sao"].get(sid)
+            if sao:
+                award = next((v for c, v in sao.items()
+                              if c.lower() == "tes_award_no"), "")
+                merged["TES_Grantee"] = "Yes" if str(award).strip() else "No"
+            else:
+                merged["TES_Grantee"] = ""
 
             # Build unified row in UNIFIED_COLUMNS order
             row = cls._map_to_unified(merged)

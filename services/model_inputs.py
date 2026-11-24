@@ -36,7 +36,7 @@ MODEL_INPUTS: dict[str, tuple[str, tuple[str, ...]]] = {
         "device_access", "has_gadget", "device_dedicated")),
     "tes_grant": ("TES grant", (
         "tes_grant", "tes", "has_tes", "tes_awarded", "tes_recipient",
-        "has_tes_grant", "tes_scholar", "tes_scholarship")),
+        "has_tes_grant", "tes_scholar", "tes_scholarship", "tes_grantee")),
 }
 
 

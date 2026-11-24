@@ -506,7 +506,8 @@ class PortalUploadPage(QWidget):
                     "MUNICIPALITY",
                     "PROGRAM",
                 ],
-                "required_cols": ["STUDENT_ID"],
+                # tes_award_no is never filled in: blank means no TES award.
+                "required_cols": ["STUDENT_ID", "idno"],
             },
             "guidance": {
                 "mode_cols": [

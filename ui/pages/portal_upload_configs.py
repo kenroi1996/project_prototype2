@@ -28,8 +28,8 @@ PORTAL_CONFIGS = {
         "accent": "#34d399",
         "file_hint": "sao_student_affairs_2024.csv",
         "fields": [
-            "STUDENT_ID", "SCHOLARSHIP_APPLICANT", "SCHOLARSHIP_TYPE",
-            "GENDER", "BIRTHDATE", "MUNICIPALITY", "PROGRAM",
+            "idno", "tes_award_no", "gender", "program",
+            "scholarship_program",
         ],
     },
     "guidance": {

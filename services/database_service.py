@@ -43,7 +43,13 @@ PORTAL_SOURCE_CONFIGS = {
             "BIRTHDATE": "birthdate",
             "MUNICIPALITY": "municipality",
             "PROGRAM": "program",
+            "TES_AWARD_NO": "tes_award_no",
         },
+        # Other names SAO's own export uses for the same columns.
+        "aliases": {"student_id": ["IDNO", "ID_NO"],
+                    "scholarship_type": ["SCHOLARSHIP_PROGRAM"]},
+        # Model input source (TES grant): added to an existing table.
+        "added_columns": {"tes_award_no": "TEXT"},
         "numeric_fields": {},
         "boolean_fields": {"scholarship_applicant": lambda v: str(v).strip().lower() in ("true", "1", "yes", "t", "y", "with", "approved", "scholar")},
     },
@@ -257,6 +263,13 @@ class DatabaseService:
                 col_indices[db_col] = headers.index(header_lookup[csv_col.upper()])
             elif csv_col.lower() in header_lower_lookup:
                 col_indices[db_col] = headers.index(header_lower_lookup[csv_col.lower()])
+        for db_col, names in (config.get("aliases") or {}).items():
+            if db_col in col_indices:
+                continue
+            for name in names:
+                if name.upper() in header_lookup:
+                    col_indices[db_col] = headers.index(header_lookup[name.upper()])
+                    break
 
         print(f"[DB] portal={portal_key}, table={table}, matched_cols={list(col_indices.keys())}, rows={len(rows)}")
 
