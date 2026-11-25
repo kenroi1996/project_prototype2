@@ -3,7 +3,8 @@ Data Submissions Page (Guidance admin only)
 ===========================================
 Shows what each office has submitted: the latest file, row count, who
 submitted it and when, plus a log of every submission. The admin can
-preview any office's saved data and go straight to the merge.
+preview any office's saved data and go straight to Prediction, where the
+merge happens.
 
 Only the Guidance admin's window contains this page, and the services it
 calls refuse every other account.
@@ -73,7 +74,7 @@ class DataSubmissionsPage(QWidget):
         self._refresh_btn = QPushButton("⟳  Refresh")
         self._refresh_btn.setObjectName("subGhostBtn")
         self._refresh_btn.clicked.connect(self.refresh)
-        self._merge_btn = QPushButton("Go to Data Merge  →")
+        self._merge_btn = QPushButton("Go to Prediction  →")
         self._merge_btn.setObjectName("subPrimaryBtn")
         self._merge_btn.clicked.connect(self._go_to_merge)
         for b in (self._refresh_btn, self._merge_btn):

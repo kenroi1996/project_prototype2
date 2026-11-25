@@ -47,7 +47,6 @@ from .pages.student_cohort_page import StudentCohortPage
 from .pages.portal_upload_page import (
     GuidancePortalPage,
 )
-from .pages.data_merge_pipeline import DataMergePipelinePage
 from .pages.prediction_page import PredictionPage
 from .pages.prediction_history_page import PredictionHistoryPage   # ← NEW
 from .pages.settings_page import SettingsPage                      # ← NEW
@@ -64,14 +63,13 @@ _PAGE_IDX = {
     "Data Analytics":       1,
     "Risk Alerts":          2,
     "Student Cohort":       3,
-    "Data Merge & Pipeline":4,
-    "Guidance Upload":      5,
-    "Data Submissions":     6,
-    "Model Administration": 7,
-    "Prediction":           8,
-    "Prediction History":   9,
-    "Interventions":        10,  # the Guidance admin is also the counselor
-    "Settings":             11  # admin only
+    "Guidance Upload":      4,
+    "Data Submissions":     5,
+    "Model Administration": 6,
+    "Prediction":           7,   # merging happens here (Office Submissions)
+    "Prediction History":   8,
+    "Interventions":        9,   # the Guidance admin is also the counselor
+    "Settings":             10  # admin only
 }
 
 
@@ -294,8 +292,6 @@ class DashboardWindow(AnimatedBackground):
         for text, icon, key in [
             ("Guidance Upload",       "assets/icons/guidance-portal.svg", "Guidance Upload"),
             ("Data Submissions",      "assets/icons/activity-logs.svg",   "Data Submissions"),
-            # "&&" shows a literal "&" (a single "&" marks a shortcut key)
-            ("Data Merge && Pipeline", "assets/icons/pipeline.svg",      "Data Merge & Pipeline"),
         ]:
             idx = _PAGE_IDX[key]
             btn = self.create_nav_button(text, icon)
@@ -412,28 +408,21 @@ class DashboardWindow(AnimatedBackground):
         self._analytics_page         = AnalyticsPage()
         self.risk_alerts_page        = RiskAlertsPage()
         self.student_cohort_page     = StudentCohortPage()
-        self.merge_pipeline_page     = DataMergePipelinePage()
         self.guidance_portal_page    = GuidancePortalPage()
         from .pages.data_submissions_page import DataSubmissionsPage
         self.data_submissions_page   = DataSubmissionsPage()
         from .pages.model_admin_page import ModelAdminPage
         self.model_admin_page        = ModelAdminPage()
+        # Merging is done in the Prediction wizard (step 02 onwards).
         self.data_submissions_page._on_go_to_merge = (
             lambda: self.on_nav_button_clicked(
-                "Data Merge & Pipeline", _PAGE_IDX["Data Merge & Pipeline"])
+                "Prediction", _PAGE_IDX["Prediction"])
         )
         self.prediction_page         = PredictionPage()
         self.prediction_history_page = PredictionHistoryPage()   # ← NEW
         self.settings_page           = SettingsPage()             # ← NEW
         from ui.pages.interventions_page import InterventionsPage
         self.interventions_page      = InterventionsPage()
-
-        # Wire proceed button on merge page → Prediction
-        self.merge_pipeline_page._on_proceed = (
-            lambda: self.on_nav_button_clicked(
-                "Prediction", _PAGE_IDX["Prediction"]
-            )
-        )
 
         # ── Wrap pages that have a fixed header ───────────────────────
         # PredictionHistoryPage has no fixed_header_container so it goes
@@ -443,7 +432,6 @@ class DashboardWindow(AnimatedBackground):
             (self._analytics_page,         _PAGE_IDX["Data Analytics"]),
             (self.risk_alerts_page,        _PAGE_IDX["Risk Alerts"]),
             (self.student_cohort_page,     _PAGE_IDX["Student Cohort"]),
-            (self.merge_pipeline_page,     _PAGE_IDX["Data Merge & Pipeline"]),
             (self.guidance_portal_page,    _PAGE_IDX["Guidance Upload"]),
             (self.data_submissions_page,   _PAGE_IDX["Data Submissions"]),
             (self.model_admin_page,        _PAGE_IDX["Model Administration"]),
