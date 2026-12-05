@@ -290,7 +290,7 @@ class _SystemConfigTab(QWidget):
         risk_lo.addWidget(self._thresh_feedback)
         btn_row2 = QHBoxLayout()
         btn_row2.addStretch()
-        save_thresh_btn = _primary_btn("💾  Save Thresholds", color="#D97706")
+        save_thresh_btn = _primary_btn("💾  Save Thresholds", color="#4F46E5")
         save_thresh_btn.clicked.connect(self._save_thresholds)
         btn_row2.addWidget(save_thresh_btn)
         risk_lo.addLayout(btn_row2)

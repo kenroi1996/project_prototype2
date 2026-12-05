@@ -56,6 +56,7 @@ def _toggle_row(label: str, sublabel: str = "", checked: bool = True) -> tuple[Q
             background:#FFFFFF;
         }
         QCheckBox::indicator:checked {
+            image: url(assets/icons/check-white.svg);
             background:#4F46E5;
             border-color:#4F46E5;
         }

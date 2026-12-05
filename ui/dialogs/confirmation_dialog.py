@@ -34,19 +34,19 @@ _ACTION_PRESETS = {
 _TIER_COLORS = {
     "danger":  {
         "accent":       "#DC2626",
-        "accent_hover": "#DC2626",
+        "accent_hover": "#B91C1C",
         "icon_bg":      "rgba(220, 38, 38, 0.15)",
         "icon_char":    "✕",
     },
     "warning": {
         "accent":       "#D97706",
-        "accent_hover": "#D97706",
+        "accent_hover": "#B45309",
         "icon_bg":      "rgba(217, 119, 6, 0.15)",
         "icon_char":    "!",
     },
     "info": {
         "accent":       "#4F46E5",
-        "accent_hover": "#4F46E5",
+        "accent_hover": "#4338CA",
         "icon_bg":      "rgba(79, 70, 229, 0.15)",
         "icon_char":    "?",
     },
@@ -199,7 +199,7 @@ class ConfirmationDialog(QDialog):
         confirm_btn.setStyleSheet(f"""
             QPushButton {{
                 background-color: {accent};
-                color: #111827;
+                color: #FFFFFF;
                 border: none;
                 border-radius: 8px;
                 font-size: 13px;
@@ -344,7 +344,7 @@ class AlertDialog(QDialog):
         ok_btn.setStyleSheet(f"""
             QPushButton {{
                 background-color: {accent};
-                color: #111827;
+                color: #FFFFFF;
                 border: none;
                 border-radius: 8px;
                 font-size: 13px;

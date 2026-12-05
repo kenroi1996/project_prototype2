@@ -38,7 +38,8 @@ class IncompleteStudentsDialog(QDialog):
         lo.setContentsMargins(22, 20, 22, 18)
         lo.setSpacing(10)
 
-        title = QLabel(f"{len(students):,} students were not scored")
+        n = len(students)
+        title = QLabel(f"{n:,} student{'' if n == 1 else 's'} {'was' if n == 1 else 'were'} not scored")
         title.setStyleSheet("font-size: 16px; font-weight: 700;")
         lo.addWidget(title)
         note = QLabel(

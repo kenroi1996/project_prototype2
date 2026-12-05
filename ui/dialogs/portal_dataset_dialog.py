@@ -48,7 +48,7 @@ class PortalDatasetDialog(QDialog):
         root.setSpacing(14)
 
         header_row = QHBoxLayout()
-        title = QLabel(title_suffix.upper())
+        title = QLabel(title_suffix)
         title.setObjectName("portalDatasetTitle")
         self._meta_lbl = QLabel(
             f"{len(self._orig_rows):,} rows · {len(self._orig_headers)} columns"
