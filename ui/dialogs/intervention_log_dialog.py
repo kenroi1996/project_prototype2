@@ -74,9 +74,9 @@ class InterventionLogDialog(QDialog):
         hdr = QHBoxLayout(); tc = QVBoxLayout(); tc.setSpacing(2)
         for text, style in [
             ("Intervention Logs",
-             "color:#e8eaf0; font-size:16px; font-weight:bold; background:transparent;"),
+             "color:#374151; font-size:16px; font-weight:bold; background:transparent;"),
             ("All AI-generated intervention records",
-             "color:rgba(255,255,255,0.35); font-size:11px; background:transparent;"),
+             "color:#6B7280; font-size:11px; background:transparent;"),
         ]:
             lbl = QLabel(text); lbl.setStyleSheet(style); tc.addWidget(lbl)
         hdr.addLayout(tc); hdr.addStretch()
@@ -116,7 +116,7 @@ class InterventionLogDialog(QDialog):
 
         self._sel_lbl = QLabel("0 selected")
         self._sel_lbl.setStyleSheet(
-            "color:rgba(255,255,255,0.55); font-size:12px; background:transparent;")
+            "color:#4B5563; font-size:12px; background:transparent;")
 
         self._del_selected_btn = QPushButton("🗑  Delete Selected")
         self._del_selected_btn.setObjectName("logBatchDelBtn")
@@ -371,9 +371,9 @@ class InterventionLogDialog(QDialog):
                        if hasattr(logged, "strftime")
                        else str(logged or "—")[:16])
             rc = QColor(
-                "#ff5b5b" if "high" in risk_l.lower() else
-                "#f5b335" if "medium" in risk_l.lower() or "mod" in risk_l.lower()
-                else "#34d399")
+                "#DC2626" if "high" in risk_l.lower() else
+                "#D97706" if "medium" in risk_l.lower() or "mod" in risk_l.lower()
+                else "#16A34A")
             ml = "Per Student" if mode == "per_student" else "Cohort"
 
             cb = QPushButton()
@@ -510,120 +510,120 @@ class InterventionLogDialog(QDialog):
         msg.setDefaultButton(QMessageBox.StandardButton.Cancel)
         msg.button(QMessageBox.StandardButton.Yes).setText("Delete")
         msg.setStyleSheet("""
-            QMessageBox { background:#13172a; }
-            QMessageBox QLabel { color:#e8eaf0; font-size:13px; background:transparent; }
+            QMessageBox { background:#FFFFFF; }
+            QMessageBox QLabel { color:#374151; font-size:13px; background:transparent; }
             QMessageBox QPushButton {
-                background:rgba(255,255,255,0.06);
-                border:1px solid rgba(255,255,255,0.14); border-radius:8px;
-                color:rgba(255,255,255,0.80); font-size:12px; font-weight:600;
+                background:#FFFFFF;
+                border:1px solid #E5E7EF; border-radius:8px;
+                color:#374151; font-size:12px; font-weight:600;
                 padding:8px 24px; min-width:80px; }
-            QMessageBox QPushButton:hover { background:rgba(255,255,255,0.12); }
+            QMessageBox QPushButton:hover { background:#F3F4F8; }
             QMessageBox QPushButton[text="Delete"] {
-                background:rgba(255,91,91,0.15);
-                border-color:rgba(255,91,91,0.40); color:#ff5b5b; }
+                background:rgba(220, 38, 38, 0.15);
+                border-color:rgba(220, 38, 38, 0.4); color:#DC2626; }
             QMessageBox QPushButton[text="Delete"]:hover {
-                background:rgba(255,91,91,0.28); }
+                background:rgba(220, 38, 38, 0.28); }
         """)
         return msg.exec() == QMessageBox.StandardButton.Yes
 
     def _apply_styles(self):
         self.setStyleSheet("""
-            #logCard { background:#13172a;
-                border:1px solid rgba(255,255,255,0.10); border-radius:16px; }
-            #logCloseBtn { background:rgba(255,255,255,0.05);
-                border:1px solid rgba(255,255,255,0.10); border-radius:7px;
-                color:rgba(255,255,255,0.35); font-size:13px; font-weight:bold; }
-            #logCloseBtn:hover { background:rgba(255,91,91,0.15);
-                border-color:rgba(255,91,91,0.35); color:#ff5b5b; }
-            #logBatchBar { background:rgba(255,91,91,0.06);
-                border:1px solid rgba(255,91,91,0.18); border-radius:8px; }
+            #logCard { background:#FFFFFF;
+                border:1px solid #E5E7EF; border-radius:16px; }
+            #logCloseBtn { background:#FFFFFF;
+                border:1px solid #E5E7EF; border-radius:7px;
+                color:#6B7280; font-size:13px; font-weight:bold; }
+            #logCloseBtn:hover { background:rgba(220, 38, 38, 0.15);
+                border-color:rgba(220, 38, 38, 0.35); color:#DC2626; }
+            #logBatchBar { background:rgba(220, 38, 38, 0.06);
+                border:1px solid rgba(220, 38, 38, 0.18); border-radius:8px; }
             QPushButton#logBatchDelBtn {
-                background:rgba(255,91,91,0.14);
-                border:1px solid rgba(255,91,91,0.35);
-                border-radius:7px; color:#ff5b5b;
+                background:rgba(220, 38, 38, 0.14);
+                border:1px solid rgba(220, 38, 38, 0.35);
+                border-radius:7px; color:#DC2626;
                 font-size:12px; font-weight:600; padding:0 14px; }
-            QPushButton#logBatchDelBtn:hover { background:rgba(255,91,91,0.26); }
+            QPushButton#logBatchDelBtn:hover { background:rgba(220, 38, 38, 0.26); }
             QPushButton#logBatchDelBtn:disabled {
-                background:rgba(255,255,255,0.04);
-                border-color:rgba(255,255,255,0.08);
-                color:rgba(255,255,255,0.20); }
+                background:#FFFFFF;
+                border-color:#E5E7EF;
+                color:#9CA3AF; }
             QPushButton#logBatchDelAllBtn {
-                background:rgba(255,91,91,0.08);
-                border:1px solid rgba(255,91,91,0.25);
-                border-radius:7px; color:rgba(255,91,91,0.75);
+                background:rgba(220, 38, 38, 0.08);
+                border:1px solid rgba(220, 38, 38, 0.25);
+                border-radius:7px; color:rgba(220, 38, 38, 0.75);
                 font-size:12px; font-weight:600; padding:0 14px; }
-            QPushButton#logBatchDelAllBtn:hover { background:rgba(255,91,91,0.20); }
+            QPushButton#logBatchDelAllBtn:hover { background:rgba(220, 38, 38, 0.2); }
             QPushButton#logCheckBtn {
-                background:rgba(255,255,255,0.06);
-                border:1px solid rgba(255,255,255,0.18);
+                background:#FFFFFF;
+                border:1px solid #E5E7EF;
                 border-radius:4px; color:transparent; }
             QPushButton#logCheckBtn:hover {
-                background:rgba(255,255,255,0.12);
-                border-color:rgba(255,91,91,0.40); }
+                background:#F3F4F8;
+                border-color:rgba(220, 38, 38, 0.4); }
             QPushButton#logCheckBtn:checked {
-                background:#ff5b5b; border-color:#ff5b5b; color:white; }
-            QLineEdit#logSearch { background:rgba(255,255,255,0.05);
-                border:1px solid rgba(255,255,255,0.10); border-radius:8px;
-                color:#e8eaf0; font-size:12px; padding:6px 10px; }
-            QLineEdit#logSearch:focus { border-color:rgba(52,211,153,0.40); }
-            QDateEdit#logSearch { background:rgba(255,255,255,0.05);
-                border:1px solid rgba(255,255,255,0.10); border-radius:8px;
-                color:#e8eaf0; font-size:12px; padding:6px 8px; }
-            QDateEdit#logSearch:focus { border-color:rgba(52,211,153,0.40); }
+                background:#DC2626; border-color:#DC2626; color:white; }
+            QLineEdit#logSearch { background:#FFFFFF;
+                border:1px solid #E5E7EF; border-radius:8px;
+                color:#374151; font-size:12px; padding:6px 10px; }
+            QLineEdit#logSearch:focus { border-color:rgba(22, 163, 74, 0.4); }
+            QDateEdit#logSearch { background:#FFFFFF;
+                border:1px solid #E5E7EF; border-radius:8px;
+                color:#374151; font-size:12px; padding:6px 8px; }
+            QDateEdit#logSearch:focus { border-color:rgba(22, 163, 74, 0.4); }
             QDateEdit#logSearch::drop-down {
                 subcontrol-origin:padding; subcontrol-position:right center;
-                width:22px; border-left:1px solid rgba(255,255,255,0.10); }
+                width:22px; border-left:1px solid #E5E7EF; }
             QDateEdit#logSearch::down-arrow { width:10px; height:10px; }
-            QCalendarWidget { background:#1a1f35; }
-            QCalendarWidget QToolButton { color:#e8eaf0; background:transparent;
+            QCalendarWidget { background:#FFFFFF; }
+            QCalendarWidget QToolButton { color:#374151; background:transparent;
                 font-size:12px; icon-size:14px,14px; }
-            QCalendarWidget QMenu { background:#1a1f35; color:#e8eaf0; }
-            QCalendarWidget QSpinBox { background:#13172a; color:#e8eaf0; }
+            QCalendarWidget QMenu { background:#FFFFFF; color:#374151; }
+            QCalendarWidget QSpinBox { background:#FFFFFF; color:#374151; }
             QCalendarWidget QAbstractItemView:enabled {
-                background:#13172a; color:#e8eaf0;
-                selection-background-color:rgba(52,211,153,0.30);
-                selection-color:#e8eaf0; }
-            QCalendarWidget QAbstractItemView:disabled { color:rgba(255,255,255,0.25); }
-            QComboBox#logCombo { background:rgba(255,255,255,0.06);
-                border:1px solid rgba(255,255,255,0.12); border-radius:8px;
-                color:#e8eaf0; font-size:12px; padding:5px 10px; min-height:30px; }
-            QComboBox#logCombo:hover { border-color:rgba(52,211,153,0.35); }
+                background:#FFFFFF; color:#374151;
+                selection-background-color:rgba(22, 163, 74, 0.3);
+                selection-color:#374151; }
+            QCalendarWidget QAbstractItemView:disabled { color:#9CA3AF; }
+            QComboBox#logCombo { background:#FFFFFF;
+                border:1px solid #E5E7EF; border-radius:8px;
+                color:#374151; font-size:12px; padding:5px 10px; min-height:30px; }
+            QComboBox#logCombo:hover { border-color:rgba(22, 163, 74, 0.35); }
             QComboBox#logCombo::drop-down { border:none; width:16px; }
-            QComboBox#logCombo QAbstractItemView { background:#1a1f35; color:#e8eaf0;
-                selection-background-color:rgba(52,211,153,0.18); }
-            QPushButton#logClearBtn { background:rgba(255,255,255,0.05);
-                border:1px solid rgba(255,255,255,0.10); border-radius:8px;
-                color:rgba(255,255,255,0.50); font-size:11px; padding:0 12px; }
-            QPushButton#logClearBtn:hover { background:rgba(255,255,255,0.10);
-                color:rgba(255,255,255,0.80); }
+            QComboBox#logCombo QAbstractItemView { background:#FFFFFF; color:#374151;
+                selection-background-color:rgba(22, 163, 74, 0.18); }
+            QPushButton#logClearBtn { background:#FFFFFF;
+                border:1px solid #E5E7EF; border-radius:8px;
+                color:#4B5563; font-size:11px; padding:0 12px; }
+            QPushButton#logClearBtn:hover { background:#F3F4F8;
+                color:#374151; }
             QTableWidget#logTable { background:transparent; border:none;
-                color:rgba(255,255,255,0.85); font-size:12px;
-                alternate-background-color:rgba(255,255,255,0.025);
+                color:#111827; font-size:12px;
+                alternate-background-color:#FFFFFF;
                 selection-background-color:transparent;
                 gridline-color:transparent; }
             QTableWidget#logTable QHeaderView::section {
-                background:rgba(255,255,255,0.05); color:rgba(255,255,255,0.45);
+                background:#FFFFFF; color:#6B7280;
                 font-size:11px; font-weight:bold; border:none;
-                border-right:1px solid rgba(255,255,255,0.06); padding:8px 6px; }
+                border-right:1px solid #E5E7EF; padding:8px 6px; }
             QTableWidget#logTable QHeaderView::section:first {
-                color:rgba(255,255,255,0.30); font-size:13px; }
-            QPushButton#logViewBtn { background:rgba(79,140,255,0.08);
-                border:1px solid rgba(79,140,255,0.25);
-                border-radius:6px; color:#4f8cff; font-size:13px; }
-            QPushButton#logViewBtn:hover { background:rgba(79,140,255,0.20);
-                border-color:rgba(79,140,255,0.50); }
-            QPushButton#logDelBtn { background:rgba(255,91,91,0.08);
-                border:1px solid rgba(255,91,91,0.25);
-                border-radius:6px; color:#ff5b5b; font-size:13px; }
-            QPushButton#logDelBtn:hover { background:rgba(255,91,91,0.20);
-                border-color:rgba(255,91,91,0.50); }
-            QPushButton#logPagBtn { background:rgba(255,255,255,0.05);
-                border:1px solid rgba(255,255,255,0.10); border-radius:7px;
-                color:rgba(255,255,255,0.60); font-size:11px; padding:0 14px; }
-            QPushButton#logPagBtn:hover { background:rgba(255,255,255,0.10);
-                color:rgba(255,255,255,0.90); }
-            QPushButton#logPagBtn:disabled { color:rgba(255,255,255,0.20);
-                border-color:rgba(255,255,255,0.06); }
-            #logCount { color:rgba(255,255,255,0.35); font-size:11px;
+                color:#9CA3AF; font-size:13px; }
+            QPushButton#logViewBtn { background:rgba(79, 70, 229, 0.08);
+                border:1px solid rgba(79, 70, 229, 0.25);
+                border-radius:6px; color:#4F46E5; font-size:13px; }
+            QPushButton#logViewBtn:hover { background:rgba(79, 70, 229, 0.2);
+                border-color:rgba(79, 70, 229, 0.5); }
+            QPushButton#logDelBtn { background:rgba(220, 38, 38, 0.08);
+                border:1px solid rgba(220, 38, 38, 0.25);
+                border-radius:6px; color:#DC2626; font-size:13px; }
+            QPushButton#logDelBtn:hover { background:rgba(220, 38, 38, 0.2);
+                border-color:rgba(220, 38, 38, 0.5); }
+            QPushButton#logPagBtn { background:#FFFFFF;
+                border:1px solid #E5E7EF; border-radius:7px;
+                color:#4B5563; font-size:11px; padding:0 14px; }
+            QPushButton#logPagBtn:hover { background:#F3F4F8;
+                color:#111827; }
+            QPushButton#logPagBtn:disabled { color:#9CA3AF;
+                border-color:#E5E7EF; }
+            #logCount { color:#6B7280; font-size:11px;
                 background:transparent; }
         """)

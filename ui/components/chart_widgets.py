@@ -26,9 +26,9 @@ from services.prediction_engine import RISK_HIGH_LABEL, RISK_MODERATE_LABEL, RIS
 _HIGH    = QColor(RISK_HIGH_HEX)
 _MOD     = QColor(RISK_MODERATE_HEX)
 _LOW     = QColor(RISK_LOW_HEX)
-_MUTED   = QColor("#a0aabe")
-_BG      = QColor("#13172a")
-_SURFACE = QColor(255, 255, 255, 10)
+_MUTED   = QColor("#6B7280")
+_BG      = QColor("#FFFFFF")
+_SURFACE = QColor(17, 24, 39, 11)
 
 _CATEGORY_KEYS = {
     RISK_HIGH_LABEL:     "high_risk",
@@ -93,13 +93,13 @@ class RiskDistributionChart(QChartView):
         self._centre_lbl = QLabel("—", self)
         self._centre_lbl.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self._centre_lbl.setStyleSheet(
-            "color: #e8eaf0; font-size: 22px; font-weight: bold; "
+            "color: #374151; font-size: 22px; font-weight: bold; "
             "background: transparent; border: none;"
         )
         self._centre_sub = QLabel("students", self)
         self._centre_sub.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self._centre_sub.setStyleSheet(
-            "color: rgba(255,255,255,0.40); font-size: 11px; "
+            "color: #6B7280; font-size: 11px; "
             "background: transparent; border: none;"
         )
 
@@ -108,7 +108,7 @@ class RiskDistributionChart(QChartView):
         chart.setPlotAreaBackgroundVisible(False)
         chart.legend().setVisible(True)
         chart.legend().setAlignment(Qt.AlignmentFlag.AlignBottom)
-        chart.legend().setLabelColor(QColor("#000000"))
+        chart.legend().setLabelColor(QColor("#FFFFFF"))
         chart.legend().setFont(QFont("Segoe UI", 9))
         chart.layout().setContentsMargins(0, 0, 0, 0)
         chart.setMargins(QMargins(0, 0, 0, 0))
@@ -139,7 +139,7 @@ class RiskDistributionChart(QChartView):
         self.chart().removeAllSeries()
         series = QPieSeries()
         ph = series.append("No data yet", 1)
-        ph.setColor(QColor("#1e2540"))
+        ph.setColor(QColor("#4F46E5"))
         ph.setBorderColor(QColor("transparent"))
         ph.setLabelVisible(False)
         series.setHoleSize(0.52)
@@ -184,7 +184,7 @@ class RiskDistributionChart(QChartView):
         self.chart().addSeries(series)
         self.chart().legend().setVisible(True)
         self.chart().legend().setAlignment(Qt.AlignmentFlag.AlignBottom)
-        self.chart().legend().setLabelColor(QColor("#c9d0e0"))
+        self.chart().legend().setLabelColor(QColor("#374151"))
 
         self._centre_lbl.setText(f"{total:,}")
         self._centre_sub.setText("students")
@@ -234,7 +234,7 @@ class RiskDistributionChart(QChartView):
             if sl.property("category") == active_cat:
                 sl.setExploded(True)
                 sl.setExplodeDistanceFactor(0.08)
-                sl.setBorderColor(QColor("white"))
+                sl.setBorderColor(QColor("#111827"))
                 sl.setBorderWidth(1)
             else:
                 sl.setExploded(False)
@@ -294,12 +294,12 @@ class RiskAnalyticsChart(QChartView):
         chart = QChart()
         chart.setTitle("RISK BY COLLEGE")
         chart.setTitleFont(QFont("Segoe UI", 10, QFont.Weight.Bold))
-        chart.setTitleBrush(QColor("#8899bb"))
+        chart.setTitleBrush(QColor("#6B7280"))
         chart.setBackgroundVisible(False)
         chart.setMargins(QMargins(0, 0, 0, 0))
         chart.legend().setVisible(True)
         chart.legend().setAlignment(Qt.AlignmentFlag.AlignTop)
-        chart.legend().setLabelColor(QColor("#c9d0e0"))
+        chart.legend().setLabelColor(QColor("#374151"))
         chart.legend().setFont(QFont("Segoe UI", 9))
         chart.setAnimationOptions(QChart.AnimationOption.SeriesAnimations)
         chart.setAnimationDuration(650)
@@ -318,7 +318,7 @@ class RiskAnalyticsChart(QChartView):
         ay = QValueAxis()
         ay.setRange(0, 10)
         ay.setLabelsColor(_MUTED)
-        ay.setGridLineColor(QColor(255,255,255,10))
+        ay.setGridLineColor(QColor(17, 24, 39, 11))
         self.chart().addAxis(ax, Qt.AlignmentFlag.AlignBottom)
         self.chart().addAxis(ay, Qt.AlignmentFlag.AlignLeft)
         self._axis_x, self._axis_y = ax, ay
@@ -393,14 +393,14 @@ class RiskAnalyticsChart(QChartView):
         ax.append(colleges)
         ax.setLabelsColor(_MUTED)
         ax.setLabelsFont(QFont("Segoe UI", 9))
-        ax.setGridLineColor(QColor(255,255,255,8))
+        ax.setGridLineColor(QColor(17, 24, 39, 9))
 
         ay = QValueAxis()
         ay.setRange(0, max(max_val * 1.15, 1))
         ay.setTickCount(5)
         ay.setLabelsColor(_MUTED)
         ay.setLabelsFont(QFont("Segoe UI", 9))
-        ay.setGridLineColor(QColor(255,255,255,8))
+        ay.setGridLineColor(QColor(17, 24, 39, 9))
         ay.setLabelFormat("%d")
 
         self.chart().addSeries(series)
@@ -460,7 +460,7 @@ class ShapFactor(QWidget):
         self._label.setObjectName("shapLabel")
         self._label.setFixedWidth(200)
         self._label.setStyleSheet(
-            "color: rgba(255,255,255,0.75); font-size:12px; background:transparent;"
+            "color: #374151; font-size:12px; background:transparent;"
         )
 
         # Bar
@@ -470,7 +470,7 @@ class ShapFactor(QWidget):
         self._bar.setFixedHeight(8)
         self._bar.setStyleSheet(f"""
             QProgressBar {{
-                background-color: rgba(255,255,255,0.07);
+                background-color: #FFFFFF;
                 border-radius: 4px; border: none;
             }}
             QProgressBar::chunk {{
@@ -485,7 +485,7 @@ class ShapFactor(QWidget):
         self._pct.setFixedWidth(38)
         self._pct.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
         self._pct.setStyleSheet(
-            "color: rgba(255,255,255,0.45); font-size:11px; background:transparent;"
+            "color: #6B7280; font-size:11px; background:transparent;"
         )
 
         layout.addWidget(self._label)
@@ -507,7 +507,7 @@ class ShapFactor(QWidget):
     def enterEvent(self, event):
         if not self._selected:
             self.setStyleSheet(
-                "border-radius:6px; background:rgba(255,255,255,0.04);"
+                "border-radius:6px; background:#FFFFFF;"
             )
         super().enterEvent(event)
 
@@ -520,17 +520,17 @@ class ShapFactor(QWidget):
         if self._selected:
             self.setStyleSheet(
                 "border-radius:6px; "
-                "background:rgba(79,140,255,0.12); "
-                "border: 1px solid rgba(79,140,255,0.30);"
+                "background:rgba(79, 70, 229, 0.12); "
+                "border: 1px solid rgba(79, 70, 229, 0.3);"
             )
             self._label.setStyleSheet(
-                "color: #4f8cff; font-size:12px; "
+                "color: #4F46E5; font-size:12px; "
                 "font-weight:bold; background:transparent;"
             )
         else:
             self.setStyleSheet(self._base_style)
             self._label.setStyleSheet(
-                "color: rgba(255,255,255,0.75); font-size:12px; background:transparent;"
+                "color: #374151; font-size:12px; background:transparent;"
             )
 
     def deselect(self):

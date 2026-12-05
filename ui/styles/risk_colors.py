@@ -2,9 +2,9 @@ from __future__ import annotations
 
 from PyQt6.QtGui import QColor
 
-RISK_HIGH_HEX     = "#ff5b5b"
-RISK_MODERATE_HEX = "#f5b335"
-RISK_LOW_HEX      = "#34d399"
+RISK_HIGH_HEX     = "#DC2626"
+RISK_MODERATE_HEX = "#D97706"
+RISK_LOW_HEX      = "#16A34A"
 
 _HEX_BY_LEVEL = {
     "high":     RISK_HIGH_HEX,

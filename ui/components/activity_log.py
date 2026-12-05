@@ -30,7 +30,7 @@ class _ActivityRow(QFrame):
         # Colored status dot
         dot = QLabel("●")
         dot.setObjectName("activityDot")
-        dot.setStyleSheet(f"#activityDot {{ color: {entry.get('color', '#4f8cff')}; font-size: 12px; }}")
+        dot.setStyleSheet(f"#activityDot {{ color: {entry.get('color', '#4F46E5')}; font-size: 12px; }}")
         dot.setFixedWidth(14)
 
         # Icon glyph

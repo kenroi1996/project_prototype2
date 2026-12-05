@@ -151,12 +151,12 @@ class StudentCohortPage(PredictionMixin, QWidget):
         bar.setFixedHeight(8)
         bar.setMaximumWidth(80)
 
-        color = ("#ff5b5b" if score >= 50
-                 else "#f5b335" if score >= 25
-                 else "#3fb950")
+        color = ("#DC2626" if score >= 50
+                 else "#D97706" if score >= 25
+                 else "#16A34A")
         bar.setStyleSheet(f"""
             QProgressBar {{
-                background-color: rgba(255,255,255,0.08);
+                background-color: #F3F4F8;
                 border-radius: 4px; border: none;
             }}
             QProgressBar::chunk {{
@@ -172,7 +172,7 @@ class StudentCohortPage(PredictionMixin, QWidget):
             label_text = f"{score:.1f}%" if score % 1 else f"{int(score)}%"
 
         pct = QLabel(label_text)
-        pct.setStyleSheet("color: rgba(255,255,255,0.55); font-size: 12px;")
+        pct.setStyleSheet("color: #4B5563; font-size: 12px;")
         pct.setFixedWidth(42)
 
         layout.addWidget(bar, 1)
@@ -284,7 +284,7 @@ class StudentCohortPage(PredictionMixin, QWidget):
         title = QLabel("No prediction results yet")
         title.setAlignment(Qt.AlignmentFlag.AlignCenter)
         title.setStyleSheet(
-            "color: rgba(255,255,255,0.6); font-size: 15px; "
+            "color: #4B5563; font-size: 15px; "
             "font-weight: 600; background: transparent;"
         )
 
@@ -295,7 +295,7 @@ class StudentCohortPage(PredictionMixin, QWidget):
         sub.setAlignment(Qt.AlignmentFlag.AlignCenter)
         sub.setWordWrap(True)
         sub.setStyleSheet(
-            "color: rgba(255,255,255,0.35); font-size: 12px; background: transparent;"
+            "color: #6B7280; font-size: 12px; background: transparent;"
         )
 
         go_btn = QPushButton("⚡  Go to Prediction")
@@ -555,7 +555,7 @@ class StudentCohortPage(PredictionMixin, QWidget):
 
         search_icon = QLabel("🔍")
         search_icon.setStyleSheet(
-            "color: rgba(255,255,255,0.35); font-size: 12px;"
+            "color: #6B7280; font-size: 12px;"
         )
 
         self.search_input = QLineEdit()

@@ -72,38 +72,38 @@ class StepIndicatorBar(QFrame):
             if i == current:
                 badge.setText(num)
                 badge.setStyleSheet(
-                    f"background:{ACCENT}; color:white; border-radius:13px; "
+                    f"background:{ACCENT}; color:#111827; border-radius:13px; "
                     "font-size:11px; font-weight:800;"
                 )
                 title_lbl.setStyleSheet(
-                    "color:#e8eaf0; font-size:12px; font-weight:700; background:transparent;"
+                    "color:#374151; font-size:12px; font-weight:700; background:transparent;"
                 )
             elif i < furthest or (i <= furthest and completed[i]):
                 badge.setText("✓")
                 badge.setStyleSheet(
-                    "background:rgba(52,211,153,0.18); color:#34d399; "
-                    "border:1px solid rgba(52,211,153,0.4); border-radius:13px; "
+                    "background:rgba(22, 163, 74, 0.18); color:#16A34A; "
+                    "border:1px solid rgba(22, 163, 74, 0.4); border-radius:13px; "
                     "font-size:12px; font-weight:800;"
                 )
                 title_lbl.setStyleSheet(
-                    "color:rgba(255,255,255,0.55); font-size:12px; "
+                    "color:#4B5563; font-size:12px; "
                     "font-weight:600; background:transparent;"
                 )
             else:
                 badge.setText(num)
                 badge.setStyleSheet(
-                    "background:rgba(255,255,255,0.06); color:rgba(255,255,255,0.35); "
-                    "border:1px solid rgba(255,255,255,0.12); border-radius:13px; "
+                    "background:#FFFFFF; color:#6B7280; "
+                    "border:1px solid #E5E7EF; border-radius:13px; "
                     "font-size:11px; font-weight:700;"
                 )
                 title_lbl.setStyleSheet(
-                    "color:rgba(255,255,255,0.30); font-size:12px; "
+                    "color:#9CA3AF; font-size:12px; "
                     "font-weight:600; background:transparent;"
                 )
 
         for i, connector in enumerate(self._connectors):
             passed = i < furthest or i < current
             connector.setStyleSheet(
-                f"background:{'#34d399' if passed else 'rgba(255,255,255,0.10)'}; "
+                f"background:{'#16A34A' if passed else 'rgba(17, 24, 39, 0.115)'}; "
                 "border-radius:1px;"
             )

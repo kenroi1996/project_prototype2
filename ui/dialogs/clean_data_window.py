@@ -38,7 +38,7 @@ from services.preprocessing_service import (
 def _divider() -> QFrame:
     line = QFrame()
     line.setFrameShape(QFrame.Shape.HLine)
-    line.setStyleSheet("color: rgba(255,255,255,0.07);")
+    line.setStyleSheet("color: #9CA3AF;")
     return line
 
 
@@ -94,7 +94,7 @@ class CleanDataWindow(QDialog):
         self._headers = list(headers)
         self._rows = [list(r) for r in rows]
         self._config = config
-        self._accent = config.get("accent", "#4f8cff")
+        self._accent = config.get("accent", "#4F46E5")
         self._steps: list = []
         self._drag_pos = None
         self._filtered_rows: list = []
@@ -557,11 +557,11 @@ class CleanDataWindow(QDialog):
 
         rows_data = [
             ("Missing Values", issues["missing"], issues.get("missing_rows", []),
-             "#ff5b5b" if issues["missing"] else "#34d399"),
+             "#DC2626" if issues["missing"] else "#16A34A"),
             ("Duplicate Rows", issues["duplicates"], issues.get("dupes_rows", []),
-             "#f5b335" if issues["duplicates"] else "#34d399"),
+             "#D97706" if issues["duplicates"] else "#16A34A"),
             ("Empty Rows", issues["empty_rows"], issues.get("empty_rows_indices", []),
-             "#f5b335" if issues["empty_rows"] else "#34d399"),
+             "#D97706" if issues["empty_rows"] else "#16A34A"),
         ]
 
         for i, (label, count, row_indices, color) in enumerate(rows_data):
@@ -715,10 +715,10 @@ class CleanDataWindow(QDialog):
         self._quality_bar.setValue(score)
         self._quality_pct.setText(f"{score}%")
 
-        color = "#34d399" if score >= 85 else "#f5b335" if score >= 60 else "#ff5b5b"
+        color = "#16A34A" if score >= 85 else "#D97706" if score >= 60 else "#DC2626"
         self._quality_bar.setStyleSheet(f"""
             QProgressBar {{
-                background-color: rgba(255,255,255,0.08);
+                background-color: #F3F4F8;
                 border-radius: 4px;
                 border: none;
             }}
@@ -744,11 +744,11 @@ class CleanDataWindow(QDialog):
             (f"{len(self._rows):,}", "Rows", self._accent),
             (str(len(self._headers)), "Columns", self._accent),
             (str(issues["missing"]), "Missing Values",
-             "#ff5b5b" if issues["missing"] else "#34d399"),
+             "#DC2626" if issues["missing"] else "#16A34A"),
             (str(issues["duplicates"]), "Duplicates",
-             "#f5b335" if issues["duplicates"] else "#34d399"),
+             "#D97706" if issues["duplicates"] else "#16A34A"),
             (f"-{removed}", "Rows Removed",
-             "#f5b335" if removed else "#34d399"),
+             "#D97706" if removed else "#16A34A"),
         ]:
             self._qcard_layout.addWidget(self._quality_card(value, label, color))
 
@@ -801,7 +801,7 @@ class CleanDataWindow(QDialog):
                 item = QTableWidgetItem("—" if is_empty else value)
                 item.setTextAlignment(Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft)
                 if is_empty:
-                    item.setForeground(QColor("#ff5b5b"))
+                    item.setForeground(QColor("#DC2626"))
 
                 if self._filter_active:
                     item.setToolTip(f"Original row: {orig_i + 1}")
@@ -814,21 +814,21 @@ class CleanDataWindow(QDialog):
         self._row_count_lbl.setText(count_text)
 
     def _refresh_log(self, message: str, level: str = "info"):
-        colors = {"info": "#b8bcc8", "success": "#34d399", "warning": "#f5b335", "error": "#ff5b5b"}
-        color = colors.get(level, "#b8bcc8")
+        colors = {"info": "#374151", "success": "#16A34A", "warning": "#D97706", "error": "#DC2626"}
+        color = colors.get(level, "#374151")
         step_n = len(self._steps)
         self._log.append(
-            f'<span style="color:rgba(255,255,255,0.3); font-size:11px;">'
+            f'<span style="color:#9CA3AF; font-size:11px;">'
             f'[{step_n:02d}]</span> '
             f'<span style="color:{color};">{message}</span>'
         )
 
     def _refresh_status(self, text: str, level: str = "ready"):
         styles = {
-            "ready": ("● Ready", "#34d399"),
-            "working": ("● Working", "#f5b335"),
-            "done": ("● Done", "#4f8cff"),
-            "error": ("● Error", "#ff5b5b"),
+            "ready": ("● Ready", "#16A34A"),
+            "working": ("● Working", "#D97706"),
+            "done": ("● Done", "#4F46E5"),
+            "error": ("● Error", "#DC2626"),
         }
         label, color = styles.get(level, styles["ready"])
         self._status_indicator.setText(f"{label}  {text}" if text else label)
@@ -880,7 +880,7 @@ class CleanDataWindow(QDialog):
         )
         lbl = QLabel(label)
         lbl.setStyleSheet(
-            "color: rgba(255,255,255,0.38); font-size: 10px; background: transparent;"
+            "color: #6B7280; font-size: 10px; background: transparent;"
         )
         layout.addWidget(val)
         layout.addWidget(lbl)

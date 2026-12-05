@@ -13,76 +13,76 @@ from PyQt6.QtGui import QFont
 _DIALOG_STYLE = """
     QDialog, QWidget { background: transparent; }
     #pwCard {
-        background: #13172a;
-        border: 1px solid rgba(255,255,255,0.10);
+        background: #FFFFFF;
+        border: 1px solid #E5E7EF;
         border-radius: 16px;
     }
     #pwTitle {
-        color: #e8eaf0; font-size:16px; font-weight:bold;
+        color: #374151; font-size:16px; font-weight:bold;
         background:transparent;
     }
     #pwSub {
-        color:rgba(255,255,255,0.38); font-size:11px;
+        color:#6B7280; font-size:11px;
         background:transparent;
     }
     #pwFieldLabel {
-        color:rgba(255,255,255,0.60); font-size:11px;
+        color:#4B5563; font-size:11px;
         font-weight:600; background:transparent;
     }
     #pwInput {
-        background:rgba(255,255,255,0.06);
-        border:1px solid rgba(255,255,255,0.16);
-        border-radius:8px; color:white;
+        background:#FFFFFF;
+        border:1px solid #E5E7EF;
+        border-radius:8px; color:#111827;
         font-size:13px; padding:10px 14px;
     }
     #pwInput:focus {
-        border-color:#4f8cff;
-        background:rgba(79,140,255,0.07);
+        border-color:#4F46E5;
+        background:rgba(79, 70, 229, 0.07);
     }
     #pwError {
-        color:#ff5b5b; font-size:11px; background:transparent;
+        color:#DC2626; font-size:11px; background:transparent;
     }
     #pwSuccess {
-        color:#34d399; font-size:11px; background:transparent;
+        color:#16A34A; font-size:11px; background:transparent;
     }
     QPushButton#pwPrimary {
-        background:#4f8cff; border:none; border-radius:9px;
+        background:#4F46E5; border:none; border-radius:9px;
         color:white; font-size:13px; font-weight:700;
         min-height:40px;
     }
-    QPushButton#pwPrimary:hover { background:rgba(79,140,255,0.85); }
+    QPushButton#pwPrimary:hover { background:rgba(79, 70, 229, 0.85); }
     QPushButton#pwPrimary:disabled {
-        background:rgba(255,255,255,0.08); color:rgba(255,255,255,0.30);
+        background:#F3F4F8; color:#9CA3AF;
     }
     QPushButton#pwSecondary {
-        background:rgba(255,255,255,0.05);
-        border:1px solid rgba(255,255,255,0.12);
-        border-radius:9px; color:rgba(255,255,255,0.65);
+        background:#FFFFFF;
+        border:1px solid #E5E7EF;
+        border-radius:9px; color:#374151;
         font-size:12px; font-weight:600; min-height:38px;
     }
     QPushButton#pwSecondary:hover {
-        background:rgba(255,255,255,0.10);
-        color:#e8eaf0;
+        background:#F3F4F8;
+        color:#374151;
     }
     QComboBox#pwCombo {
-        background:rgba(255,255,255,0.06);
-        border:1px solid rgba(255,255,255,0.16);
-        border-radius:8px; color:#e8eaf0;
+        background:#FFFFFF;
+        border:1px solid #E5E7EF;
+        border-radius:8px; color:#374151;
         font-size:12px; padding:8px 12px; min-height:38px;
     }
-    QComboBox#pwCombo:focus { border-color:#4f8cff; }
+    QComboBox#pwCombo:focus { border-color:#4F46E5; }
     QComboBox#pwCombo::drop-down { border:none; width:18px; }
     QComboBox#pwCombo QAbstractItemView {
-        background:#1a1f35; color:#e8eaf0;
-        selection-background-color:rgba(79,140,255,0.20);
+        background:#FFFFFF; color:#374151;
+        selection-background-color:rgba(79, 70, 229, 0.2);
     }
     QPushButton#pwLink {
         background:transparent; border:none;
-        color:#4f8cff; font-size:11px; text-decoration:underline;
+        color:#4F46E5; font-size:11px; text-decoration:underline;
     }
-    QPushButton#pwLink:hover { color:rgba(79,140,255,0.75); }
+    QPushButton#pwLink:hover { color:rgba(79, 70, 229, 0.75); }
     #pwStep {
-        color:rgba(255,255,255,0.25); font-size:10px; background:transparent;
+        color:#9CA3AF; font-size:10px; background:transparent;
     }
 """
 
@@ -102,7 +102,7 @@ def _field(label: str, placeholder: str = "",
 def _divider():
     d = QFrame()
     d.setFrameShape(QFrame.Shape.HLine)
-    d.setStyleSheet("color:rgba(255,255,255,0.07);")
+    d.setStyleSheet("color:#9CA3AF;")
     return d
 
 
@@ -490,8 +490,8 @@ class ForcePasswordChangeDialog(QDialog):
         banner = QFrame()
         banner.setStyleSheet("""
             QFrame {
-                background: rgba(245,179,53,0.10);
-                border: 1px solid rgba(245,179,53,0.30);
+                background: rgba(217, 119, 6, 0.1);
+                border: 1px solid rgba(217, 119, 6, 0.3);
                 border-radius: 8px;
             }
         """)
@@ -505,7 +505,7 @@ class ForcePasswordChangeDialog(QDialog):
         )
         msg.setWordWrap(True)
         msg.setStyleSheet(
-            "color:#f5b335; font-size:11px; background:transparent;")
+            "color:#D97706; font-size:11px; background:transparent;")
         bl.addWidget(icon)
         bl.addWidget(msg, 1)
         lo.addWidget(banner)

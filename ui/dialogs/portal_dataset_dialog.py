@@ -28,7 +28,7 @@ class PortalDatasetDialog(QDialog):
         portal_title: str,
         headers: list,
         rows: list,
-        accent: str = "#4f8cff",
+        accent: str = "#4F46E5",
         readonly: bool = True,
         parent=None,
     ):
@@ -127,34 +127,34 @@ class PortalDatasetDialog(QDialog):
         a = self._accent
         self.setStyleSheet(f"""
             QDialog {{
-                background-color: #13172a;
+                background-color: #FFFFFF;
             }}
             #portalDatasetTitle {{
-                color: #e8eaf0;
+                color: #374151;
                 font-size: 16px;
                 font-weight: bold;
             }}
             #portalDatasetMeta, #portalDatasetHint {{
-                color: rgba(255, 255, 255, 0.45);
+                color: #6B7280;
                 font-size: 12px;
             }}
             #portalDatasetTable {{
-                background-color: rgba(0, 0, 0, 0.2);
-                border: 1px solid rgba(255, 255, 255, 0.08);
+                background-color: #FFFFFF;
+                border: 1px solid #E5E7EF;
                 border-radius: 10px;
-                color: #e8eaf0;
-                gridline-color: rgba(255, 255, 255, 0.06);
+                color: #374151;
+                gridline-color: #9CA3AF;
                 font-size: 12px;
             }}
             QHeaderView::section {{
-                background-color: rgba(255, 255, 255, 0.06);
-                color: rgba(255, 255, 255, 0.65);
+                background-color: #FFFFFF;
+                color: #374151;
                 padding: 8px;
                 border: none;
                 font-weight: 600;
             }}
             QTableWidget::item:selected {{
-                background-color: rgba(79, 140, 255, 0.25);
+                background-color: rgba(79, 70, 229, 0.25);
             }}
             #portalDatasetPrimaryBtn {{
                 background-color: {a};
@@ -166,29 +166,29 @@ class PortalDatasetDialog(QDialog):
                 padding: 10px 22px;
             }}
             #portalDatasetPrimaryBtn:hover {{
-                background-color: rgba(79, 140, 255, 0.85);
+                background-color: rgba(79, 70, 229, 0.85);
             }}
             #portalDatasetSecondaryBtn {{
-                background-color: rgba(255, 255, 255, 0.05);
-                border: 1px solid rgba(255, 255, 255, 0.12);
+                background-color: #FFFFFF;
+                border: 1px solid #E5E7EF;
                 border-radius: 8px;
-                color: rgba(255, 255, 255, 0.8);
+                color: #374151;
                 font-size: 12px;
                 padding: 10px 18px;
             }}
             #portalDatasetSecondaryBtn:hover {{
-                background-color: rgba(255, 255, 255, 0.1);
+                background-color: #F3F4F8;
             }}
             #portalDatasetDangerBtn {{
-                background-color: rgba(255, 91, 91, 0.08);
-                border: 1px solid rgba(255, 91, 91, 0.25);
+                background-color: rgba(220, 38, 38, 0.08);
+                border: 1px solid rgba(220, 38, 38, 0.25);
                 border-radius: 8px;
-                color: #ff7b7b;
+                color: #DC2626;
                 font-size: 12px;
                 padding: 10px 18px;
             }}
             #portalDatasetDangerBtn:hover {{
-                background-color: rgba(255, 91, 91, 0.18);
+                background-color: rgba(220, 38, 38, 0.18);
             }}
         """)
 

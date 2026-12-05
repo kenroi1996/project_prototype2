@@ -275,60 +275,25 @@ class _Bg(QWidget):
     dashboard_window_new.py for the full rationale/comment.
     """
 
-    _COLORS = ["#4f8cff", "#a78bfa", "#34d399"]
+    _COLORS = ["#4F46E5", "#4F46E5", "#16A34A"]
 
     def __init__(self):
         super().__init__()
         self._t = 0.0
         self._bg_timer = QTimer(self)
         self._bg_timer.timeout.connect(self._tick)
-        self._bg_timer.start(60)
+        pass  # flat background: no animation timer
 
     def _tick(self) -> None:
         self._t += 0.010
         self.update()
 
     def paintEvent(self, e):
-        w, h = self.width(), self.height()
-        if w <= 0 or h <= 0:
-            return
-
+        # Light theme: a flat, calm page background (no animated glow).
         painter = QPainter(self)
-        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
-
-        base = QLinearGradient(0, 0, w, h)
-        base.setColorAt(0.0, QColor("#0d1020"))
-        base.setColorAt(1.0, QColor("#161b32"))
-        painter.fillRect(self.rect(), base)
-
-        painter.setCompositionMode(QPainter.CompositionMode.CompositionMode_Plus)
-        specs = [
-            (0.20, 0.30, 1.00, 0.7, 0.0),
-            (0.75, 0.65, 0.80, 1.0, 2.1),
-            (0.45, 0.80, 1.30, 0.6, 4.2),
-        ]
-        for i, (cx, cy, fx, fy, phase) in enumerate(specs):
-            dx = math.sin(self._t * fx + phase) * 0.10
-            dy = math.cos(self._t * fy + phase) * 0.10
-            x  = (cx + dx) * w
-            y  = (cy + dy) * h
-            r  = min(w, h) * 0.35
-
-            color = QColor(self._COLORS[i % len(self._COLORS)])
-            glow  = QColor(color); glow.setAlpha(50)
-            edge  = QColor(color); edge.setAlpha(0)
-
-            grad = QRadialGradient(x, y, r)
-            grad.setColorAt(0.0, glow)
-            grad.setColorAt(1.0, edge)
-
-            painter.setPen(Qt.PenStyle.NoPen)
-            painter.setBrush(grad)
-            painter.drawEllipse(QRectF(x - r, y - r, r * 2, r * 2))
-
+        painter.fillRect(self.rect(), QColor("#F5F6FA"))
         painter.end()
 
-# ── Counselor Window ──────────────────────────────────────────────────────────
 
 class CounselorWindow(_Bg):
 
@@ -508,14 +473,14 @@ class CounselorWindow(_Bg):
         # Separator
         sep = QFrame()
         sep.setFrameShape(QFrame.Shape.VLine)
-        sep.setStyleSheet("color: rgba(255,255,255,0.12);")
+        sep.setStyleSheet("color: #9CA3AF;")
         sep.setFixedHeight(24)
         lo.addWidget(sep)
 
         # Term label
         term_lbl = QLabel("Academic Term:")
         term_lbl.setStyleSheet(
-            "color:rgba(255,255,255,0.40); font-size:12px; background:transparent;")
+            "color:#6B7280; font-size:12px; background:transparent;")
 
         # AY combo
         self._ay_combo = QComboBox()
@@ -580,7 +545,7 @@ class CounselorWindow(_Bg):
         shadow.setBlurRadius(40)
         shadow.setXOffset(0)
         shadow.setYOffset(10)
-        shadow.setColor(QColor(0, 0, 0, 120))
+        shadow.setColor(QColor(17, 24, 39, 42))
         sidebar.setGraphicsEffect(shadow)
 
         outer = QVBoxLayout(sidebar)
@@ -691,7 +656,7 @@ class CounselorWindow(_Bg):
         lbl = QLabel(f"{label} — coming next")
         lbl.setAlignment(Qt.AlignmentFlag.AlignCenter)
         lbl.setStyleSheet(
-            "color:rgba(255,255,255,0.35); font-size:14px; background:transparent;")
+            "color:#6B7280; font-size:14px; background:transparent;")
         lo.addWidget(icon)
         lo.addSpacing(12)
         lo.addWidget(lbl)

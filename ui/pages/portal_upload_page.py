@@ -118,11 +118,11 @@ class PortalUploadPage(QWidget):
         """Get progress bar color based on completeness."""
         comp = self._get_completeness()
         if comp >= 95:
-            return "#34d399"
+            return "#16A34A"
         elif comp >= 80:
-            return "#4f8cff"
+            return "#4F46E5"
         else:
-            return "#f59e0b"
+            return "#D97706"
 
     def _add_history_entry(self, filename, row_count, level="success", action="Uploaded"):
         """
@@ -204,7 +204,7 @@ class PortalUploadPage(QWidget):
                 name = self._selected_file.replace("\\", "/").split("/")[-1]
                 row_count = len(self._cleaned_rows) if self._cleaned_rows else 0
                 self.file_label.setText(f"✓  {name}  ·  {row_count:,} rows cleaned & saved")
-                self.file_label.setStyleSheet("color: #34d399; font-size: 12px;")
+                self.file_label.setStyleSheet("color: #16A34A; font-size: 12px;")
                 self._save_db_btn.setEnabled(True)
 
         self._load_persisted_history()
@@ -229,7 +229,7 @@ class PortalUploadPage(QWidget):
         bar_color = self._get_bar_color()
         self._completeness_bar.setStyleSheet(f"""
             QProgressBar {{
-                background-color: rgba(255, 255, 255, 0.08);
+                background-color: #F3F4F8;
                 border-radius: 5px;
                 border: none;
             }}
@@ -246,11 +246,11 @@ class PortalUploadPage(QWidget):
         self._status_badge.setText(status)
         accent = self.config["accent"]
         if status == "Complete":
-            badge_color = "#34d399"
+            badge_color = "#16A34A"
         elif status == "Partial":
             badge_color = accent
         else:
-            badge_color = "#f59e0b"
+            badge_color = "#D97706"
         self._status_badge.setStyleSheet(f"""
             #portalStatusBadge {{
                 background-color: rgba(255, 255, 255, 0.06);
@@ -273,7 +273,7 @@ class PortalUploadPage(QWidget):
         
         if not self._upload_history:
             empty = QLabel("No uploads yet")
-            empty.setStyleSheet("color: rgba(255,255,255,0.35); font-size: 12px; padding: 20px;")
+            empty.setStyleSheet("color: #6B7280; font-size: 12px; padding: 20px;")
             self._history_layout.addWidget(empty)
             return
         
@@ -344,7 +344,7 @@ class PortalUploadPage(QWidget):
                 )
         else:
             self.file_label.setText(f"✓  {row_count:,} rows loaded")
-        self.file_label.setStyleSheet("color: #34d399; font-size: 12px;")
+        self.file_label.setStyleSheet("color: #16A34A; font-size: 12px;")
         self._save_db_btn.setEnabled(True)
         self._refresh_stats_ui()
         self._update_dataset_action_buttons()
@@ -352,7 +352,7 @@ class PortalUploadPage(QWidget):
         DataStore.get().add_activity(
             f"{self._portal_key.upper()} dataset loaded — {row_count:,} records",
             icon="📤",
-            color="#4f8cff",
+            color="#4F46E5",
         )
 
     def _push_dataset_to_database(self, headers: list, rows: list) -> bool:
@@ -647,7 +647,7 @@ class PortalUploadPage(QWidget):
 
                     row_count = len(self._cleaned_rows)
                     self.file_label.setText(f"✓  DB  ·  {row_count:,} rows")
-                    self.file_label.setStyleSheet("color: #34d399; font-size: 12px;")
+                    self.file_label.setStyleSheet("color: #16A34A; font-size: 12px;")
                     self._save_db_btn.setEnabled(True)
                     self._refresh_stats_ui()
                     self._update_dataset_action_buttons()
@@ -727,7 +727,7 @@ class PortalUploadPage(QWidget):
         self._upload_lbl.setText("Drag & drop CSV file here")
         self._hint_lbl.setText(f"or browse for {self.config['file_hint']}")
         self.file_label.setText("No file selected")
-        self.file_label.setStyleSheet("color: rgba(255,255,255,0.35); font-size: 12px;")
+        self.file_label.setStyleSheet("color: #6B7280; font-size: 12px;")
 
         self._refresh_stats_ui()
         self._save_db_btn.setEnabled(False)
@@ -792,7 +792,7 @@ class PortalUploadPage(QWidget):
         name = file_path.replace("\\", "/").split("/")[-1]
         row_count = len(self._cleaned_rows)
         self.file_label.setText(f"✓  {name}  ·  {row_count:,} rows cleaned & saved")
-        self.file_label.setStyleSheet("color: #34d399; font-size: 12px;")
+        self.file_label.setStyleSheet("color: #16A34A; font-size: 12px;")
     
         self._add_history_entry(name, row_count, level="success", action="Uploaded")
 
@@ -1002,7 +1002,7 @@ class PortalUploadPage(QWidget):
         """)
 
         self._status_note = QLabel("Upload pending")
-        self._status_note.setStyleSheet("color: rgba(255,255,255,0.45); font-size: 12px;")
+        self._status_note.setStyleSheet("color: #6B7280; font-size: 12px;")
 
         self.main_layout.addWidget(self._completeness_bar)
         self.main_layout.addWidget(self._status_note)
@@ -1046,7 +1046,7 @@ class PortalUploadPage(QWidget):
 
         self.file_label = QLabel("No file selected")
         self.file_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        self.file_label.setStyleSheet("color: rgba(255,255,255,0.35); font-size: 12px;")
+        self.file_label.setStyleSheet("color: #6B7280; font-size: 12px;")
 
         zone_layout.addWidget(icon)
         zone_layout.addWidget(self._upload_lbl)
@@ -1140,7 +1140,7 @@ class PortalUploadPage(QWidget):
 
         # Empty state initially
         empty_history = QLabel("No uploads yet")
-        empty_history.setStyleSheet("color: rgba(255,255,255,0.35); font-size: 12px; padding: 20px;")
+        empty_history.setStyleSheet("color: #6B7280; font-size: 12px; padding: 20px;")
         self._history_layout.addWidget(empty_history)
 
         self.main_layout.addWidget(history_card)

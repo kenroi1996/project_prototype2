@@ -1,12 +1,12 @@
 
            * {
                 font-family: 'Segoe UI';
-                color: white;
+                color: #111827;
             }
             #sidebar, #contentArea {
-                background-color: rgba(255, 255, 255, 0.08);
+                background-color: #F3F4F8;
                 border-radius: 25px;
-                border: 1px solid rgba(255, 255, 255, 0.12);
+                border: 1px solid #E5E7EF;
             }
             #pageShell {
                 background: transparent;
@@ -23,11 +23,11 @@
             #adminName {
                 font-size: 13px;
                 font-weight: 600;
-                color: white;
+                color: #111827;
             }
             #adminRole {
                 font-size: 11px;
-                color: rgba(255, 255, 255, 0.55);
+                color: #4B5563;
             }
             #sidebarScroll {
                 background: transparent;
@@ -42,44 +42,44 @@
             #systemTitle {
                 font-size: 24px;
                 font-weight: bold;
-                color: white;
+                color: #111827;
             }
             #subtitle {
                 font-size: 13px;
-                color: rgba(255,255,255,0.7);
+                color: #374151;
             }
             #sectionLabel {
                 font-size: 11px;
-                color: rgba(255,255,255,0.5);
+                color: #4B5563;
                 font-weight: bold;
                 margin-top: 10px;
             }
             QPushButton {
-                background-color: rgba(255, 255, 255, 0.05);
-                border: 1px solid rgba(255, 255, 255, 0.1);
+                background-color: #FFFFFF;
+                border: 1px solid #E5E7EF;
                 border-radius: 8px;
                 padding: 5px 10px;
                 text-align: left;
             }
             #runButton {
-                background-color: #1A73E8; 
+                background-color: #4F46E5; 
                 color: #FFFFFF;
                 font-family: 'Segoe UI';
                 font-size: 11px;
                 font-weight: 500;
-                border: 1px solid rgba(255, 255, 255, 0.1);
+                border: 1px solid #E5E7EF;
                 border-radius: 8px;
                 padding: 8px 15px;
                 text-align: left;
             }
             #runButton:hover {
-                background-color: #2980B9;
+                background-color: #4F46E5;
             }
             #runButton:checked {
-                background-color: #0E2F1A;
-                color: #2ECC71;
+                background-color: #FFFFFF;
+                color: #16A34A;
                 font-weight: bold;
-                border: 1px solid #2ECC71;
+                border: 1px solid #16A34A;
             }               
             #header {
                 font-size: 24px;
@@ -87,45 +87,45 @@
             }
             #subHeader {
                 font-size: 14px;
-                color: rgba(255, 255, 255, 0.7);
+                color: #374151;
             }
             QPushButton:hover {
-                background-color: rgba(255, 255, 255, 0.15);
+                background-color: #E8EAF4;
             }
             QPushButton:checked {
-                background-color: rgba(255, 255, 255, 0.25);
+                background-color: #E8EAF4;
                 font-weight: bold;
             }
             #metricCard, #loadingCard {
-                background-color: rgba(0, 0, 0, 0.2);
+                background-color: #FFFFFF;
                 border-radius: 15px;
                 padding: 15px;
-                border-top: 4px solid #2ecc71;
+                border-top: 4px solid #16A34A;
             }
             #metricTitle {
                     font-size: 12px;
                     font-weight: 700;
                     letter-spacing: 0.5px;
-                    color: rgba(255, 255, 255, 0.55);
+                    color: #4B5563;
                 }
             #analyticsPanel {
-                background-color: rgba(0, 0, 0, 0.2);
+                background-color: #FFFFFF;
                 border-radius: 15px;
                 padding: 15px;
-                border-top: 4px solid rgba(255,255,255,0.15);
+                border-top: 4px solid #E5E7EF;
             }
             #metricStatus {
                 font-size: 12px;
                 font-weight: 600;
-                color: rgba(255, 255, 255, 0.40);
+                color: #6B7280;
             }
             #metricRemarks {
                 font-size: 11px;
-                color: rgba(255, 255, 255, 0.30);
+                color: #9CA3AF;
             }
             #analyticsText {
                 font-size: 12px;
-                color: rgba(255, 255, 255, 0.35);
+                color: #6B7280;
             }
             #metricValue {
                 font-size: 20px;
@@ -139,14 +139,14 @@
                 font-size: 13px;
                 padding: 10px;
                 border-radius: 10px;
-                background-color: rgba(255,255,255,0.06);
+                background-color: #FFFFFF;
                 margin-top: 4px;
             }
             #alertItem {
                 font-size: 13px;
                 padding: 10px;
                 border-radius: 10px;
-                background-color: rgba(255, 99, 71, 0.15);
+                background-color: rgba(220, 38, 38, 0.15);
                 margin-top: 4px;
             }
             #stackedWidget {
@@ -170,13 +170,13 @@
             }
 
             QScrollBar::handle:vertical {
-                background: rgba(255,255,255,0.18);
+                background: #E8EAF4;
                 border-radius: 6px;
                 min-height: 40px;
             }
 
             QScrollBar::handle:vertical:hover {
-                background: rgba(255,255,255,0.32);
+                background: #E8EAF4;
             }
 
             QScrollBar::add-line:vertical,
@@ -189,12 +189,12 @@
                 background: transparent;
             }
             #coverageCard {
-                background-color: rgba(255,255,255,0.06);
+                background-color: #FFFFFF;
                 border-radius: 24px;
-                border: 1px solid rgba(255,255,255,0.08);
+                border: 1px solid #E5E7EF;
             }
             #portalCardTitle {
-                color: rgba(255, 255, 255, 0.4);
+                color: #6B7280;
                 font-size: 11px;
                 font-weight: bold;
                 letter-spacing: 1px;
@@ -202,16 +202,16 @@
             #sourceHeader {
                 font-size: 14px;
                 font-weight: bold;
-                color: white;
+                color: #111827;
             }
 
             #sourceStatus {
                 font-size: 13px;
-                color: rgba(255,255,255,0.55);
+                color: #4B5563;
             }
 
             QProgressBar {
-                background-color: rgba(255,255,255,0.08);
+                background-color: #F3F4F8;
                 border-radius: 6px;
                 height: 10px;
                 text-align: center;
@@ -223,21 +223,21 @@
             }
 
             #greenProgress::chunk {
-                background-color: #34d399;
+                background-color: #16A34A;
             }
 
             #orangeProgress::chunk {
-                background-color: #f59e0b;
+                background-color: #D97706;
             }
             #shapLabel {
                 font-size: 14px;
-                color: #d6deff;
+                color: #4F46E5;
             }
 
             #shapPercent {
                 font-size: 13px;
                 font-weight: bold;
-                color: #9fb3ff;
+                color: #4F46E5;
             }
 
 /* ======================================================
@@ -245,16 +245,16 @@
 ====================================================== */
 
             #activityCard {
-                background-color: rgba(0, 0, 0, 0.2);
+                background-color: #FFFFFF;
                 border-radius: 15px;
-                border-top: 4px solid #4f8cff;
+                border-top: 4px solid #4F46E5;
             }
             #activityLiveDot {
-                color: #34d399;
+                color: #16A34A;
                 font-size: 11px;
             }
             #activityLiveText {
-                color: rgba(255,255,255,0.45);
+                color: #6B7280;
                 font-size: 12px;
             }
             #activityScroll, #activityListHost {
@@ -262,26 +262,26 @@
                 border: none;
             }
             #activityRow {
-                background-color: rgba(255,255,255,0.04);
+                background-color: #FFFFFF;
                 border-radius: 10px;
             }
             #activityRow:hover {
-                background-color: rgba(255,255,255,0.08);
+                background-color: #F3F4F8;
             }
             #activityIcon {
                 font-size: 13px;
             }
             #activityMessage {
                 font-size: 13px;
-                color: #d6deff;
+                color: #4F46E5;
             }
             #activityTime {
                 font-size: 12px;
-                color: rgba(255,255,255,0.4);
+                color: #6B7280;
             }
             #activityEmpty {
                 font-size: 13px;
-                color: rgba(255,255,255,0.4);
+                color: #6B7280;
                 padding: 12px;
             }
 
@@ -291,34 +291,34 @@
 ====================================================== */
 
             #pipelineModelCard {
-                background-color: rgba(0, 0, 0, 0.2);
-                border: 1px solid rgba(255, 255, 255, 0.08);
+                background-color: #FFFFFF;
+                border: 1px solid #E5E7EF;
                 border-radius: 12px;
             }
             #pipelineModelStatus {
-                color: #2ecc71;
+                color: #16A34A;
                 font-weight: bold;
                 font-size: 12px;
             }
             #pipelineSemesterPill {
-                background-color: rgba(255, 255, 255, 0.06);
-                border: 1px solid rgba(255, 255, 255, 0.12);
+                background-color: #FFFFFF;
+                border: 1px solid #E5E7EF;
                 border-radius: 8px;
-                color: rgba(255, 255, 255, 0.85);
+                color: #111827;
                 font-size: 12px;
                 padding: 8px 14px;
             }
             #pipelineSectionTitle {
                 font-size: 18px;
                 font-weight: bold;
-                color: white;
+                color: #111827;
             }
             #pipelineSectionDesc {
-                color: rgba(255, 255, 255, 0.45);
+                color: #6B7280;
                 font-size: 12px;
             }
             #pipelineRunBtn {
-                background-color: #1a73e8;
+                background-color: #4F46E5;
                 border: none;
                 border-radius: 8px;
                 color: white;
@@ -327,113 +327,113 @@
                 padding: 10px 18px;
             }
             #pipelineRunBtn:hover {
-                background-color: #2980d9;
+                background-color: #4F46E5;
             }
             #pipelineCard {
-                background-color: rgba(0, 0, 0, 0.22);
-                border: 1px solid rgba(255, 255, 255, 0.08);
+                background-color: #FFFFFF;
+                border: 1px solid #E5E7EF;
                 border-radius: 14px;
             }
             #pipelineCardTitle {
-                color: rgba(255, 255, 255, 0.4);
+                color: #6B7280;
                 font-size: 11px;
                 font-weight: bold;
                 letter-spacing: 1px;
             }
             #pipelineStage {
-                background-color: rgba(46, 204, 113, 0.12);
-                border: 1px solid rgba(46, 204, 113, 0.35);
+                background-color: rgba(22, 163, 74, 0.12);
+                border: 1px solid rgba(22, 163, 74, 0.35);
                 border-radius: 8px;
             }
             #pipelineStageIcon {
                 font-size: 22px;
             }
             #pipelineStageLabel {
-                color: rgba(255, 255, 255, 0.75);
+                color: #374151;
                 font-size: 11px;
                 font-weight: 600;
             }
             #pipelineStageArrow {
-                color: rgba(46, 204, 113, 0.6);
+                color: rgba(22, 163, 74, 0.6);
                 font-size: 18px;
             }
             #pipelineMetricLabel {
-                color: rgba(255, 255, 255, 0.65);
+                color: #374151;
                 font-size: 12px;
             }
             #pipelineMetricValue {
-                color: rgba(255, 255, 255, 0.45);
+                color: #6B7280;
                 font-size: 12px;
             }
             #pipelineQualityFooter {
-                color: rgba(255, 255, 255, 0.55);
+                color: #4B5563;
                 font-size: 12px;
             }
             #pipelineQualityScore {
-                color: #34d399;
+                color: #16A34A;
                 font-weight: bold;
             }
             #pipelinePreviewMeta {
-                color: rgba(255, 255, 255, 0.45);
+                color: #6B7280;
                 font-size: 12px;
             }
             #pipelineFeatureBlue {
-                background-color: rgba(79, 140, 255, 0.08);
-                border: 1px solid rgba(79, 140, 255, 0.35);
+                background-color: rgba(79, 70, 229, 0.08);
+                border: 1px solid rgba(79, 70, 229, 0.35);
                 border-radius: 14px;
-                color: #6eb5ff;
+                color: #4F46E5;
                 font-size: 11px;
                 padding: 6px 12px;
             }
             #pipelineFeatureGreen {
-                background-color: rgba(52, 211, 153, 0.08);
-                border: 1px solid rgba(52, 211, 153, 0.35);
+                background-color: rgba(22, 163, 74, 0.08);
+                border: 1px solid rgba(22, 163, 74, 0.35);
                 border-radius: 14px;
-                color: #34d399;
+                color: #16A34A;
                 font-size: 11px;
                 padding: 6px 12px;
             }
             #pipelineFeatureOrange {
-                background-color: rgba(245, 158, 11, 0.08);
-                border: 1px solid rgba(245, 158, 11, 0.35);
+                background-color: rgba(217, 119, 6, 0.08);
+                border: 1px solid rgba(217, 119, 6, 0.35);
                 border-radius: 14px;
-                color: #f5b335;
+                color: #D97706;
                 font-size: 11px;
                 padding: 6px 12px;
             }
             #pipelineDownloadBtn {
-                background-color: rgba(255, 255, 255, 0.05);
-                border: 1px solid rgba(255, 255, 255, 0.15);
+                background-color: #FFFFFF;
+                border: 1px solid #E5E7EF;
                 border-radius: 8px;
-                color: rgba(255, 255, 255, 0.8);
+                color: #374151;
                 font-size: 12px;
                 padding: 10px 16px;
             }
             #pipelineDownloadBtn:hover {
-                background-color: rgba(255, 255, 255, 0.1);
+                background-color: #F3F4F8;
             }
             #pipelineLogTime {
-                color: rgba(255, 255, 255, 0.35);
+                color: #6B7280;
                 font-size: 12px;
                 font-family: Consolas, 'Courier New', monospace;
             }
             #pipelineLogInfo {
-                color: rgba(255, 255, 255, 0.75);
+                color: #374151;
                 font-size: 12px;
                 font-family: Consolas, 'Courier New', monospace;
             }
             #pipelineLogSuccess {
-                color: #34d399;
+                color: #16A34A;
                 font-size: 12px;
                 font-family: Consolas, 'Courier New', monospace;
             }
             #pipelineLogWarning {
-                color: #f5b335;
+                color: #D97706;
                 font-size: 12px;
                 font-family: Consolas, 'Courier New', monospace;
             }
             #pipelineLogRow {
-                border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+                border-bottom: 1px solid #E5E7EF;
             }
 
 /*====================================================            
@@ -441,34 +441,34 @@
 ======================================================*/
 
 #trainModelCard {
-                background-color: rgba(0, 0, 0, 0.2);
-                border: 1px solid rgba(255, 255, 255, 0.08);
+                background-color: #FFFFFF;
+                border: 1px solid #E5E7EF;
                 border-radius: 12px;
             }
             #trainModelStatus {
-                color: #2ecc71;
+                color: #16A34A;
                 font-weight: bold;
                 font-size: 12px;
             }
             #trainSemesterPill {
-                background-color: rgba(255, 255, 255, 0.06);
-                border: 1px solid rgba(255, 255, 255, 0.12);
+                background-color: #FFFFFF;
+                border: 1px solid #E5E7EF;
                 border-radius: 8px;
-                color: rgba(255, 255, 255, 0.85);
+                color: #111827;
                 font-size: 12px;
                 padding: 8px 14px;
             }
             #trainSectionTitle {
                 font-size: 18px;
                 font-weight: bold;
-                color: white;
+                color: #111827;
             }
             #trainSectionDesc {
-                color: rgba(255, 255, 255, 0.45);
+                color: #6B7280;
                 font-size: 12px;
             }
             #trainModelBtn {
-                background-color: #1a73e8;
+                background-color: #4F46E5;
                 border: none;
                 border-radius: 8px;
                 color: white;
@@ -477,10 +477,10 @@
                 padding: 10px 18px;
             }
             #trainModelBtn:hover {
-                background-color: #2980d9;
+                background-color: #4F46E5;
             }
             #trainStartBtn {
-                background-color: #1a73e8;
+                background-color: #4F46E5;
                 border: none;
                 border-radius: 8px;
                 color: white;
@@ -489,20 +489,20 @@
                 padding: 12px;
             }
             #trainStartBtn:hover {
-                background-color: #2980d9;
+                background-color: #4F46E5;
             }
             #trainPanelCard {
-                background-color: rgba(0, 0, 0, 0.22);
-                border: 1px solid rgba(255, 255, 255, 0.08);
+                background-color: #FFFFFF;
+                border: 1px solid #E5E7EF;
                 border-radius: 14px;
             }
             #trainPanelCardSelected {
-                background-color: rgba(0, 0, 0, 0.22);
-                border: 2px solid #4f8cff;
+                background-color: #FFFFFF;
+                border: 2px solid #4F46E5;
                 border-radius: 14px;
             }
             #trainPanelTitle {
-                color: rgba(255, 255, 255, 0.4);
+                color: #6B7280;
                 font-size: 11px;
                 font-weight: bold;
                 letter-spacing: 1px;
@@ -510,40 +510,40 @@
             #mlModelName {
                 font-size: 15px;
                 font-weight: bold;
-                color: white;
+                color: #111827;
             }
             #mlModelTags {
-                color: rgba(255, 255, 255, 0.4);
+                color: #6B7280;
                 font-size: 11px;
             }
             #mlModelCheck {
-                color: #4f8cff;
+                color: #4F46E5;
                 font-size: 16px;
                 font-weight: bold;
             }
             #mlMetricCard {
-                background-color: rgba(255, 255, 255, 0.04);
-                border: 1px solid rgba(255, 255, 255, 0.06);
+                background-color: #FFFFFF;
+                border: 1px solid #E5E7EF;
                 border-radius: 10px;
             }
             #mlMetricValue {
                 font-size: 18px;
                 font-weight: bold;
-                color: white;
+                color: #111827;
             }
             #mlMetricLabel {
-                color: rgba(255, 255, 255, 0.4);
+                color: #6B7280;
                 font-size: 11px;
             }
             #trainConfigLabel {
-                color: rgba(255, 255, 255, 0.45);
+                color: #6B7280;
                 font-size: 11px;
             }
             #trainConfigCombo {
-                background-color: rgba(255, 255, 255, 0.05);
-                border: 1px solid rgba(255, 255, 255, 0.12);
+                background-color: #FFFFFF;
+                border: 1px solid #E5E7EF;
                 border-radius: 8px;
-                color: rgba(255, 255, 255, 0.85);
+                color: #111827;
                 font-size: 12px;
                 padding: 10px 12px;
             }
@@ -552,31 +552,31 @@
                 width: 24px;
             }
             #trainConfigCombo QAbstractItemView {
-                background-color: #1a1d24;
+                background-color: #FFFFFF;
                 color: white;
-                selection-background-color: #2a3f6e;
+                selection-background-color: #4F46E5;
             }
             #trainProgressTitle {
-                color: white;
+                color: #111827;
                 font-size: 13px;
             }
             #trainLogMuted {
-                color: rgba(255, 255, 255, 0.45);
+                color: #6B7280;
                 font-size: 12px;
                 font-family: Consolas, 'Courier New', monospace;
             }
             #trainLogSuccess {
-                color: #34d399;
+                color: #16A34A;
                 font-size: 12px;
                 font-weight: bold;
                 font-family: Consolas, 'Courier New', monospace;
             }
             #trainShapLabel {
-                color: rgba(255, 255, 255, 0.65);
+                color: #374151;
                 font-size: 12px;
             }
             #trainShapPercent {
-                color: rgba(255, 255, 255, 0.45);
+                color: #6B7280;
                 font-size: 12px;
             }
 
@@ -585,12 +585,12 @@
 ======================================================*/
 
 #riskAlertBanner {
-                background-color: rgba(245, 158, 11, 0.08);
-                border: 1px solid rgba(245, 158, 11, 0.35);
+                background-color: rgba(217, 119, 6, 0.08);
+                border: 1px solid rgba(217, 119, 6, 0.35);
                 border-radius: 10px;
             }
             #riskAlertBannerText {
-                color: #e8c97a;
+                color: #D97706;
                 font-size: 13px;
             }
             #riskAlertTab {
@@ -598,7 +598,7 @@
                 border: none;
                 border-bottom: 2px solid transparent;
                 border-radius: 0;
-                color: rgba(255, 255, 255, 0.45);
+                color: #6B7280;
                 font-size: 13px;
                 padding: 10px 0px;
                 margin: 0px;
@@ -607,82 +607,82 @@
                 text-align: center;
             }
             #riskAlertTab:hover {
-                color: rgba(255, 255, 255, 0.75);
+                color: #374151;
                 background: transparent;
             }
             #riskAlertTab:checked {
-                color: #4f8cff;
+                color: #4F46E5;
                 font-weight: 600;
-                border-bottom: 2px solid #4f8cff;
+                border-bottom: 2px solid #4F46E5;
                 background: transparent;
             }
             #studentAlertCard {
-                background-color: rgba(0, 0, 0, 0.22);
-                border: 1px solid rgba(255, 255, 255, 0.08);
+                background-color: #FFFFFF;
+                border: 1px solid #E5E7EF;
                 border-radius: 12px;
             }
             #riskStatusDot {
-                color: #ff5b5b;
+                color: #DC2626;
                 font-size: 10px;
             }
             #studentAlertName {
                 font-size: 15px;
                 font-weight: bold;
-                color: white;
+                color: #111827;
             }
             #highRiskBadge {
-                background-color: rgba(255, 91, 91, 0.18);
-                color: #ff7b7b;
+                background-color: rgba(220, 38, 38, 0.18);
+                color: #DC2626;
                 font-size: 11px;
                 font-weight: 600;
                 padding: 3px 10px;
                 border-radius: 10px;
             }
             #studentAlertMeta {
-                color: rgba(255, 255, 255, 0.45);
+                color: #6B7280;
                 font-size: 12px;
             }
             #studentAlertFactor {
-                color: rgba(255, 255, 255, 0.55);
+                color: #4B5563;
                 font-size: 12px;
             }
             #factorHighlight {
-                color: #6eb5ff;
+                color: #4F46E5;
             }
             #alertActionButton {
                 background-color: transparent;
-                border: 1px solid rgba(255, 255, 255, 0.18);
+                border: 1px solid #E5E7EF;
                 border-radius: 8px;
-                color: rgba(255, 255, 255, 0.75);
+                color: #374151;
                 font-size: 12px;
                 padding: 8px 16px;
                 min-width: 130px;
                 text-align: center;
             }
             #alertActionButton:hover {
-                background-color: rgba(255, 255, 255, 0.08);
-                border-color: rgba(255, 255, 255, 0.28);
+                background-color: #F3F4F8;
+                border-color: #CBD0DC;
             }
             #semesterPill {
-                background-color: rgba(255, 255, 255, 0.06);
-                border: 1px solid rgba(255, 255, 255, 0.12);
+                background-color: #FFFFFF;
+                border: 1px solid #E5E7EF;
                 border-radius: 8px;
-                color: rgba(255, 255, 255, 0.85);
+                color: #111827;
                 font-size: 12px;
                 padding: 8px 14px;
             }
             #modelCard {
-                background-color: rgba(0, 0, 0, 0.2);
-                border: 1px solid rgba(255, 255, 255, 0.08);
+                background-color: #FFFFFF;
+                border: 1px solid #E5E7EF;
                 border-radius: 12px;
             }
             #modelStatus {
-                color: #2ecc71;
+                color: #16A34A;
                 font-weight: bold;
                 font-size: 12px;
             }
             #modelSemester {
-                color: rgba(255, 255, 255, 0.7);
+                color: #374151;
                 font-size: 12px;
             }
 
@@ -691,48 +691,48 @@
 ======================================================*/
 
           #cohortModelCard {
-                background-color: rgba(0, 0, 0, 0.2);
-                border: 1px solid rgba(255, 255, 255, 0.08);
+                background-color: #FFFFFF;
+                border: 1px solid #E5E7EF;
                 border-radius: 12px;
             }
             #cohortModelStatus {
-                color: #2ecc71;
+                color: #16A34A;
                 font-weight: bold;
                 font-size: 12px;
             }
             #cohortSemesterPill {
-                background-color: rgba(255, 255, 255, 0.06);
-                border: 1px solid rgba(255, 255, 255, 0.12);
+                background-color: #FFFFFF;
+                border: 1px solid #E5E7EF;
                 border-radius: 8px;
-                color: rgba(255, 255, 255, 0.85);
+                color: #111827;
                 font-size: 12px;
                 padding: 8px 14px;
             }
             #cohortExplorerTitle {
                 font-size: 18px;
                 font-weight: bold;
-                color: white;
+                color: #111827;
             }
             #cohortExplorerMeta {
-                color: rgba(255, 255, 255, 0.45);
+                color: #6B7280;
                 font-size: 12px;
             }
             #cohortSearchInput {
-                background-color: rgba(255, 255, 255, 0.06);
-                border: 1px solid rgba(255, 255, 255, 0.12);
+                background-color: #FFFFFF;
+                border: 1px solid #E5E7EF;
                 border-radius: 20px;
-                color: white;
+                color: #111827;
                 font-size: 12px;
                 padding: 10px 16px 10px 36px;
             }
             #cohortSearchInput:focus {
-                border-color: rgba(79, 140, 255, 0.5);
+                border-color: rgba(79, 70, 229, 0.5);
             }
             #cohortFilterCombo {
-                background-color: rgba(255, 255, 255, 0.06);
-                border: 1px solid rgba(255, 255, 255, 0.12);
+                background-color: #FFFFFF;
+                border: 1px solid #E5E7EF;
                 border-radius: 20px;
-                color: rgba(255, 255, 255, 0.85);
+                color: #111827;
                 font-size: 12px;
                 padding: 8px 14px;
                 min-width: 120px;
@@ -742,136 +742,136 @@
                 width: 24px;
             }
             #cohortFilterCombo QAbstractItemView {
-                background-color: #1a1d24;
+                background-color: #FFFFFF;
                 color: white;
-                selection-background-color: #2a3f6e;
-                border: 1px solid rgba(255, 255, 255, 0.12);
+                selection-background-color: #4F46E5;
+                border: 1px solid #E5E7EF;
             }
             #cohortTableContainer {
-                background-color: rgba(0, 0, 0, 0.22);
-                border: 1px solid rgba(255, 255, 255, 0.08);
+                background-color: #FFFFFF;
+                border: 1px solid #E5E7EF;
                 border-radius: 14px;
             }
             #cohortTableHeader {
-                color: rgba(255, 255, 255, 0.4);
+                color: #6B7280;
                 font-size: 10px;
                 font-weight: bold;
                 letter-spacing: 0.5px;
             }
             #cohortTableRow {
-                border-top: 1px solid rgba(255, 255, 255, 0.06);
+                border-top: 1px solid #E5E7EF;
             }
             #cohortTableRow:hover {
-                background-color: rgba(255, 255, 255, 0.03);
+                background-color: #FFFFFF;
             }
             #cohortCellId {
-                color: rgba(255, 255, 255, 0.45);
+                color: #6B7280;
                 font-size: 12px;
             }
             #cohortCellName {
-                color: white;
+                color: #111827;
                 font-size: 13px;
                 font-weight: bold;
             }
             #cohortCellMuted {
-                color: rgba(255, 255, 255, 0.45);
+                color: #6B7280;
                 font-size: 12px;
             }
             #cohortGwaRisk {
-                color: #ff6b6b;
+                color: #DC2626;
                 font-size: 13px;
                 font-weight: 600;
             }
             #cohortGwaGood {
-                color: #3fb950;
+                color: #16A34A;
                 font-size: 13px;
                 font-weight: 600;
             }
             #cohortAbsencesRisk {
-                color: #ff6b6b;
+                color: #DC2626;
                 font-size: 13px;
             }
             #cohortRiskBadge {
-                background-color: rgba(255, 91, 91, 0.12);
-                border: 1px solid rgba(255, 91, 91, 0.2);
+                background-color: rgba(220, 38, 38, 0.12);
+                border: 1px solid rgba(220, 38, 38, 0.2);
                 border-radius: 12px;
-                color: #ff7b7b;
+                color: #DC2626;
                 font-size: 11px;
                 font-weight: 600;
                 padding: 4px 10px;
             }
             #cohortRiskBadgeModerate {
-                background-color: rgba(245, 179, 53, 0.12);
-                border: 1px solid rgba(245, 179, 53, 0.2);
+                background-color: rgba(217, 119, 6, 0.12);
+                border: 1px solid rgba(217, 119, 6, 0.2);
                 border-radius: 12px;
-                color: #f5b335;
+                color: #D97706;
                 font-size: 11px;
                 font-weight: 600;
                 padding: 4px 10px;
             }
             #cohortRiskBadgeLow {
-                background-color: rgba(63, 185, 80, 0.12);
-                border: 1px solid rgba(63, 185, 80, 0.2);
+                background-color: rgba(22, 163, 74, 0.12);
+                border: 1px solid rgba(22, 163, 74, 0.2);
                 border-radius: 12px;
-                color: #3fb950;
+                color: #16A34A;
                 font-size: 11px;
                 font-weight: 600;
                 padding: 4px 10px;
             }
             #cohortViewButton {
-                background-color: rgba(255, 255, 255, 0.05);
-                border: 1px solid rgba(255, 255, 255, 0.15);
+                background-color: #FFFFFF;
+                border: 1px solid #E5E7EF;
                 border-radius: 14px;
-                color: rgba(255, 255, 255, 0.8);
+                color: #374151;
                 font-size: 11px;
                 padding: 6px 16px;
             }
             #cohortViewButton:hover {
-                background-color: rgba(255, 255, 255, 0.1);
+                background-color: #F3F4F8;
             }
             #readinessCard {
-                background-color: rgba(0, 0, 0, 0.22);
-                border: 1px solid rgba(255, 255, 255, 0.08);
+                background-color: #FFFFFF;
+                border: 1px solid #E5E7EF;
                 border-radius: 14px;
             }
             #readinessSectionTitle {
-                color: rgba(255, 255, 255, 0.4);
+                color: #6B7280;
                 font-size: 11px;
                 font-weight: bold;
                 letter-spacing: 1px;
             }
             #readinessSummaryLabel {
-                color: rgba(255, 255, 255, 0.4);
+                color: #6B7280;
                 font-size: 12px;
             }
             #readinessPctLabel {
-                color: #4f8cff;
+                color: #4F46E5;
                 font-size: 12px;
                 font-weight: bold;
             }
             #readinessPortalName {
-                color: rgba(255, 255, 255, 0.75);
+                color: #374151;
                 font-size: 13px;
                 font-weight: 600;
             }
             #readinessPortalDetail {
-                color: rgba(255, 255, 255, 0.3);
+                color: #9CA3AF;
                 font-size: 11px;
             }
             #readinessHintLabel {
-                color: rgba(255, 255, 255, 0.35);
+                color: #6B7280;
                 font-size: 12px;
             }
             #logoutBtn {
-                background-color: rgba(255, 91, 91, 0.08);
-                border: 1px solid rgba(255, 91, 91, 0.25);
+                background-color: rgba(220, 38, 38, 0.08);
+                border: 1px solid rgba(220, 38, 38, 0.25);
                 border-radius: 6px;
-                color: #ff5b5b;
+                color: #DC2626;
                 font-size: 11px;
                 font-weight: 600;
             }
             #logoutBtn:hover {
-                background-color: rgba(255, 91, 91, 0.18);
+                background-color: rgba(220, 38, 38, 0.18);
             }
             /* ======================================================
             PREDICTION PAGE STYLING
@@ -887,66 +887,66 @@
             #predHeaderCard { background: transparent; border: none; }
 
             #predModelPill {
-                background-color: rgba(0, 0, 0, 0.2);
-                border: 1px solid rgba(255, 255, 255, 0.08);
+                background-color: #FFFFFF;
+                border: 1px solid #E5E7EF;
                 border-radius: 12px;
             }
-            #predModelDot { color: #2ecc71; font-size: 10px; background: transparent; }
-            #predModelStatus { color: #2ecc71; font-size: 12px; font-weight: bold; background: transparent; }
+            #predModelDot { color: #16A34A; font-size: 10px; background: transparent; }
+            #predModelStatus { color: #16A34A; font-size: 12px; font-weight: bold; background: transparent; }
 
             #predSemesterPill {
-                background-color: rgba(255, 255, 255, 0.06);
-                border: 1px solid rgba(255, 255, 255, 0.12);
+                background-color: #FFFFFF;
+                border: 1px solid #E5E7EF;
                 border-radius: 8px;
-                color: rgba(255, 255, 255, 0.85);
+                color: #111827;
                 font-size: 12px;
                 padding: 8px 14px;
             }
 
             #predCard {
-                background-color: rgba(0, 0, 0, 0.2);
+                background-color: #FFFFFF;
                 border-radius: 15px;
-                border: 1px solid rgba(255, 255, 255, 0.08);
+                border: 1px solid #E5E7EF;
             }
             #predCardDetails {
-                background-color: rgba(0, 0, 0, 0.2);
+                background-color: #FFFFFF;
                 border-radius: 15px;
-                border: 1px solid rgba(255, 255, 255, 0.08);
-                border-top: 4px solid #4f8cff;
+                border: 1px solid #E5E7EF;
+                border-top: 4px solid #4F46E5;
             }
             #predCardPortals {
-                background-color: rgba(0, 0, 0, 0.2);
+                background-color: #FFFFFF;
                 border-radius: 15px;
-                border: 1px solid rgba(255, 255, 255, 0.08);
-                border-top: 4px solid #a78bfa;
+                border: 1px solid #E5E7EF;
+                border-top: 4px solid #4F46E5;
             }
             #predCardMerge {
-                background-color: rgba(0, 0, 0, 0.2);
+                background-color: #FFFFFF;
                 border-radius: 15px;
-                border: 1px solid rgba(255, 255, 255, 0.08);
-                border-top: 4px solid #34d399;
+                border: 1px solid #E5E7EF;
+                border-top: 4px solid #16A34A;
             }
             #predCardPredict {
-                background-color: rgba(0, 0, 0, 0.2);
+                background-color: #FFFFFF;
                 border-radius: 15px;
-                border: 1px solid rgba(255, 255, 255, 0.08);
-                border-top: 4px solid #f5b335;
+                border: 1px solid #E5E7EF;
+                border-top: 4px solid #D97706;
             }
 
             #predStepNumber {
-                color: #4f8cff;
+                color: #4F46E5;
                 font-size: 11px;
                 font-weight: bold;
                 letter-spacing: 1px;
                 background: transparent;
             }
-            #predStepTitle { color: white; font-size: 16px; font-weight: bold; background: transparent; }
+            #predStepTitle { color: #111827; font-size: 16px; font-weight: bold; background: transparent; }
 
-            #predHint { color: rgba(255, 255, 255, 0.45); font-size: 12px; background: transparent; }
-            #predSuccess { color: #34d399; font-size: 12px; background: transparent; }
+            #predHint { color: #6B7280; font-size: 12px; background: transparent; }
+            #predSuccess { color: #16A34A; font-size: 12px; background: transparent; }
 
             #predInputLabel {
-                color: rgba(255, 255, 255, 0.65);
+                color: #374151;
                 font-size: 11px;
                 font-weight: bold;
                 letter-spacing: 0.5px;
@@ -954,28 +954,28 @@
             }
 
             #predInput {
-                background-color: rgba(255, 255, 255, 0.06);
-                border: 1px solid rgba(255, 255, 255, 0.12);
+                background-color: #FFFFFF;
+                border: 1px solid #E5E7EF;
                 border-radius: 8px;
                 color: white;
                 font-size: 13px;
                 padding: 10px 14px;
-                selection-background-color: #4f8cff;
+                selection-background-color: #4F46E5;
             }
             #predInput:focus {
-                border: 1px solid rgba(79, 140, 255, 0.5);
-                background-color: rgba(255, 255, 255, 0.08);
+                border: 1px solid rgba(79, 70, 229, 0.5);
+                background-color: #F3F4F8;
             }
 
             #predPortalTile {
-                background-color: rgba(255, 255, 255, 0.04);
-                border: 1px solid rgba(255, 255, 255, 0.08);
+                background-color: #FFFFFF;
+                border: 1px solid #E5E7EF;
                 border-radius: 10px;
                 min-height: 100px;
             }
 
             #predPrimaryBtn {
-                background-color: #1a73e8;
+                background-color: #4F46E5;
                 border: none;
                 border-radius: 8px;
                 color: white;
@@ -983,26 +983,26 @@
                 font-weight: 600;
                 padding: 0 22px;
             }
-            #predPrimaryBtn:hover { background-color: #2980d9; }
+            #predPrimaryBtn:hover { background-color: #4F46E5; }
             #predPrimaryBtn:disabled {
-                background-color: rgba(255, 255, 255, 0.06);
-                color: rgba(255, 255, 255, 0.28);
-                border: 1px solid rgba(255, 255, 255, 0.08);
+                background-color: #FFFFFF;
+                color: #9CA3AF;
+                border: 1px solid #E5E7EF;
             }
 
             #predSecondaryBtn {
                 background-color: transparent;
-                border: 1px solid rgba(255, 255, 255, 0.18);
+                border: 1px solid #E5E7EF;
                 border-radius: 8px;
-                color: rgba(255, 255, 255, 0.75);
+                color: #374151;
                 font-size: 12px;
                 padding: 0 18px;
             }
-            #predSecondaryBtn:hover { background-color: rgba(255, 255, 255, 0.08); border-color: rgba(255, 255, 255, 0.28); }
-            #predSecondaryBtn:disabled { background-color: transparent; color: rgba(255, 255, 255, 0.25); border-color: rgba(255, 255, 255, 0.08); }
+            #predSecondaryBtn:hover { background-color: #F3F4F8; border-color: #CBD0DC; }
+            #predSecondaryBtn:disabled { background-color: transparent; color: #9CA3AF; border-color: #E5E7EF; }
 
             #predRunBtn {
-                background-color: #1a73e8;
+                background-color: #4F46E5;
                 border: none;
                 border-radius: 8px;
                 color: white;
@@ -1010,16 +1010,16 @@
                 font-weight: 600;
                 padding: 0 20px;
             }
-            #predRunBtn:hover { background-color: #2980d9; }
-            #predRunBtn:disabled { background-color: rgba(255, 255, 255, 0.08); color: rgba(255, 255, 255, 0.30); }
+            #predRunBtn:hover { background-color: #4F46E5; }
+            #predRunBtn:disabled { background-color: #F3F4F8; color: #9CA3AF; }
 
             #predProgressBar {
-                background-color: rgba(255, 255, 255, 0.08);
+                background-color: #F3F4F8;
                 border-radius: 6px;
                 border: none;
                 height: 10px;
             }
-            #predProgressBar::chunk { background-color: #34d399; border-radius: 6px; }
+            #predProgressBar::chunk { background-color: #16A34A; border-radius: 6px; }
             /* Prediction page scroll area — must be transparent to show card backgrounds */
             #predScroll {
                 background: transparent;
@@ -1031,18 +1031,18 @@
 
             /* Portal browse buttons */
             #predPortalBtn {
-                background-color: rgba(255, 255, 255, 0.05);
-                border: 1px solid rgba(255, 255, 255, 0.18);
+                background-color: #FFFFFF;
+                border: 1px solid #E5E7EF;
                 border-radius: 6px;
-                color: rgba(255, 255, 255, 0.80);
+                color: #374151;
                 font-size: 11px;
                 font-weight: 600;
                 text-align: left;
                 padding-left: 10px;
             }
             #predPortalBtn:hover {
-                background-color: rgba(255, 255, 255, 0.10);
-                border-color: rgba(255, 255, 255, 0.30);
+                background-color: #F3F4F8;
+                border-color: #CBD0DC;
                 }       
                 /* ======================================================
                 DASHBOARD — Risk Trend & Program Heatmap (Row 3)
@@ -1054,37 +1054,37 @@
                 }
 
                 #heatmapHeader {
-                    color: rgba(255, 255, 255, 0.4);
+                    color: #6B7280;
                     font-size: 10px;
                     font-weight: bold;
                     letter-spacing: 0.5px;
                     padding: 6px 4px;
-                    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+                    border-bottom: 1px solid #E5E7EF;
                 }
 
                 #heatmapProgram {
-                    color: rgba(255, 255, 255, 0.80);
+                    color: #374151;
                     font-size: 12px;
                     font-weight: 600;
                     padding: 4px 2px;
                 }
                 #predTermCombo {
-                    background-color: rgba(255, 255, 255, 0.06);
-                    border: 1px solid rgba(255, 255, 255, 0.12);
+                    background-color: #FFFFFF;
+                    border: 1px solid #E5E7EF;
                     border-radius: 8px;
-                    color: rgba(255, 255, 255, 0.85);
+                    color: #111827;
                     font-size: 12px;
                     padding: 8px 12px;
                 }
                 #predTermCombo::drop-down { border: none; width: 20px; }
                 #predTermCombo QAbstractItemView {
-                    background-color: #1a1d24;
+                    background-color: #FFFFFF;
                     color: white;
-                    selection-background-color: #2a3f6e;
-                    border: 1px solid rgba(255, 255, 255, 0.12);
+                    selection-background-color: #4F46E5;
+                    border: 1px solid #E5E7EF;
                 }
                 #predTermPreview {
-                    color: #4f8cff;
+                    color: #4F46E5;
                     font-size: 11px;
                     font-weight: 600;
                     background: transparent;
@@ -1094,10 +1094,10 @@
                 ====================================================== */
 
                 #predModelStatusPanel {
-                    background-color: rgba(0, 0, 0, 0.2);
-                    border: 1px solid rgba(255, 255, 255, 0.08);
+                    background-color: #FFFFFF;
+                    border: 1px solid #E5E7EF;
                     border-radius: 15px;
-                    border-left: 4px solid #34d399;
+                    border-left: 4px solid #16A34A;
                 }
 
                 #predStatusDot {
@@ -1112,14 +1112,14 @@
                 }
 
                 #predStatusSub {
-                    color: rgba(255, 255, 255, 0.45);
+                    color: #6B7280;
                     font-size: 12px;
                     background: transparent;
                 }
 
                 #predMetricChip {
-                    background-color: rgba(255, 255, 255, 0.04);
-                    border: 1px solid rgba(255, 255, 255, 0.08);
+                    background-color: #FFFFFF;
+                    border: 1px solid #E5E7EF;
                     border-radius: 10px;
                     min-width: 72px;
                 }
@@ -1132,9 +1132,9 @@
             ====================================================== */
 
             QToolTip {
-                background-color: #1a1f35;
-                color: #c9d0e0;
-                border: 1px solid rgba(79, 140, 255, 0.35);
+                background-color: #FFFFFF;
+                color: #374151;
+                border: 1px solid rgba(79, 70, 229, 0.35);
                 border-radius: 7px;
                 padding: 7px 11px;
                 font-family: 'Segoe UI';
@@ -1144,7 +1144,7 @@
             #mergeTitle {
                 font-size: 24px;
                 font-weight: bold;
-                color: #e8eaf0;
+                color: #374151;
             }
 /* ── Table headers (app-wide) ─────────────────────────────────────
    Pages style QHeaderView::section with a near-transparent colour.
@@ -1152,25 +1152,97 @@
    behind those sections, so the light header text vanished.
    Page-level rules still win over these defaults. */
 QHeaderView {
-    background-color: #161b2e;
+    background-color: #FFFFFF;
     border: none;
 }
 QHeaderView::section {
-    background-color: #161b2e;
-    color: rgba(255,255,255,0.55);
+    background-color: #FFFFFF;
+    color: #4B5563;
     font-weight: bold;
     border: none;
-    border-bottom: 1px solid rgba(255,255,255,0.06);
+    border-bottom: 1px solid #E5E7EF;
     padding: 8px 10px;
 }
 QTableCornerButton::section {
-    background-color: #161b2e;
+    background-color: #FFFFFF;
     border: none;
 }
 
 /* Prediction step 02: a Preview button with no submission behind it */
 #predPortalBtn:disabled {
-    color: rgba(255, 255, 255, 0.25);
-    border-color: rgba(255, 255, 255, 0.06);
+    color: #9CA3AF;
+    border-color: #E5E7EF;
     background-color: transparent;
 }
+
+/* ══════════════════════════════════════════════════════════════════
+   LIGHT THEME — app shell (indigo sidebar, light content)
+   Palette: indigo #4F46E5 · page #F5F6FA · card #FFFFFF · border #E5E7EF
+            ink #111827 · secondary #4B5563 · muted #6B7280
+   ══════════════════════════════════════════════════════════════════ */
+* { font-family: 'Segoe UI', 'Inter', sans-serif; }
+QWidget { color: #111827; }
+QToolTip { background: #111827; color: #FFFFFF; border: none; padding: 6px 8px; border-radius: 6px; }
+
+/* Sidebar: solid indigo, white type, a soft pill for the current page */
+#sidebar {
+    background-color: #4F46E5;
+    border: none;
+    border-radius: 18px;
+}
+#sidebar QLabel { color: #FFFFFF; background: transparent; }
+#sidebar #systemTitle { font-size: 22px; font-weight: 700; color: #FFFFFF; }
+#sidebar #subtitle, #sidebar #adminRole { color: rgba(255, 255, 255, 0.75); }
+#sidebar #sectionLabel { color: rgba(255, 255, 255, 0.62); font-size: 11px; font-weight: 700; }
+#sidebar QFrame[frameShape="4"] { background: rgba(255, 255, 255, 0.22); max-height: 1px; border: none; }
+#sidebar QPushButton {
+    background: transparent;
+    color: #FFFFFF;
+    border: none;
+    border-radius: 10px;
+    padding: 8px 12px;
+    font-size: 13px;
+    text-align: left;
+}
+#sidebar QPushButton:hover   { background: rgba(255, 255, 255, 0.12); }
+#sidebar QPushButton:checked { background: rgba(255, 255, 255, 0.22); font-weight: 600; }
+#sidebar QScrollBar:vertical { background: transparent; width: 6px; }
+#sidebar QScrollBar::handle:vertical { background: rgba(255, 255, 255, 0.35); border-radius: 3px; }
+#sidebar QScrollBar::add-line, #sidebar QScrollBar::sub-line { height: 0; }
+
+/* Content area: light page with white, softly bordered cards */
+#contentArea {
+    background-color: #F5F6FA;
+    border: none;
+    border-radius: 18px;
+}
+QScrollBar:vertical { background: transparent; width: 8px; margin: 2px; }
+QScrollBar::handle:vertical { background: #D4D7E3; border-radius: 4px; min-height: 30px; }
+QScrollBar::handle:vertical:hover { background: #B8BDCF; }
+QScrollBar:horizontal { background: transparent; height: 8px; margin: 2px; }
+QScrollBar::handle:horizontal { background: #D4D7E3; border-radius: 4px; min-width: 30px; }
+QScrollBar::add-line, QScrollBar::sub-line { width: 0; height: 0; }
+
+/* Inputs */
+QLineEdit, QComboBox, QSpinBox, QDoubleSpinBox, QDateEdit, QTextEdit, QPlainTextEdit {
+    background: #FFFFFF;
+    border: 1px solid #DCDFEA;
+    border-radius: 8px;
+    padding: 6px 10px;
+    color: #111827;
+    selection-background-color: #E0E7FF;
+    selection-color: #111827;
+}
+QLineEdit:focus, QComboBox:focus, QSpinBox:focus, QDoubleSpinBox:focus, QTextEdit:focus {
+    border: 1px solid #4F46E5;
+}
+QComboBox QAbstractItemView { background: #FFFFFF; color: #111827; border: 1px solid #E5E7EF; selection-background-color: #EEF0FF; selection-color: #111827; }
+
+/* Tables */
+QTableView, QTableWidget { background: #FFFFFF; gridline-color: #EEF0F5; selection-background-color: #EEF0FF; selection-color: #111827; }
+QHeaderView, QHeaderView::section, QTableCornerButton::section { background-color: #F8F9FC; }
+QHeaderView::section { color: #6B7280; border: none; border-bottom: 1px solid #E5E7EF; }
+
+/* Dialogs and message boxes */
+QDialog, QMessageBox { background: #FFFFFF; }
+QMessageBox QLabel { color: #111827; }

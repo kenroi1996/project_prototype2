@@ -12,7 +12,7 @@ class MetricCard(QFrame):
         value:   str,
         status:  str = "",
         remarks: str = "",
-        accent:  str = "#4f8cff",
+        accent:  str = "#4F46E5",
     ):
         super().__init__()
         self.setObjectName("metricCard")
@@ -50,7 +50,7 @@ class MetricCard(QFrame):
         div = QFrame()
         div.setFixedHeight(1)
         div.setStyleSheet(
-            f"background:rgba(255,255,255,0.07); border:none;")
+            f"background:#FFFFFF; border:none;")
         layout.addWidget(div)
         layout.addSpacing(4)
 

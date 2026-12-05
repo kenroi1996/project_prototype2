@@ -38,8 +38,8 @@ class _SecurityTab(QWidget):
 
         rules_lbl = QLabel(f"🔒  {_PW_RULES_TXT}")
         rules_lbl.setStyleSheet(
-            "color: rgba(255,255,255,0.35); font-size: 11px; "
-            "background: rgba(255,255,255,0.03); border-radius:6px; padding:8px;"
+            "color: #6B7280; font-size: 11px; "
+            "background: #FFFFFF; border-radius:6px; padding:8px;"
         )
         rules_lbl.setWordWrap(True)
         pw_lo.addWidget(rules_lbl)
@@ -70,7 +70,7 @@ class _SecurityTab(QWidget):
         strength_row = QHBoxLayout()
         self._strength_lbl = QLabel("Password strength: —")
         self._strength_lbl.setStyleSheet(
-            "color: rgba(255,255,255,0.35); font-size:11px; background:transparent;"
+            "color: #6B7280; font-size:11px; background:transparent;"
         )
         self._new_pw1.textChanged.connect(self._update_strength)
         strength_row.addWidget(self._strength_lbl)
@@ -121,13 +121,13 @@ class _SecurityTab(QWidget):
         self._audit_table.setStyleSheet("""
             QTableWidget#settingsTable {
                 background-color: transparent; border: none;
-                color: rgba(255,255,255,0.80); font-size: 12px;
-                alternate-background-color: rgba(255,255,255,0.02);
+                color: #374151; font-size: 12px;
+                alternate-background-color: #FFFFFF;
                 gridline-color: transparent;
             }
             QTableWidget#settingsTable QHeaderView::section {
-                background-color: rgba(255,255,255,0.04);
-                color: rgba(255,255,255,0.35); font-size:10px;
+                background-color: #FFFFFF;
+                color: #6B7280; font-size:10px;
                 font-weight: bold; border:none; padding:8px 10px;
             }
         """)
@@ -144,8 +144,8 @@ class _SecurityTab(QWidget):
         if re.search(r"\d", pw):    score += 1
         if re.search(r"[!@#$%^&*()_+\-=\[\]{}|;':\",./<>?]", pw): score += 1
         labels = ["—", "Weak", "Fair", "Good", "Strong"]
-        colors = ["rgba(255,255,255,0.35)", "#ff5b5b",
-                  "#f5b335", "#4f8cff", "#34d399"]
+        colors = ["rgba(17, 24, 39, 0.402)", "#DC2626",
+                  "#D97706", "#4F46E5", "#16A34A"]
         self._strength_lbl.setText(f"Password strength: {labels[score]}")
         self._strength_lbl.setStyleSheet(
             f"color:{colors[score]}; font-size:11px; background:transparent;"
@@ -185,7 +185,7 @@ class _SecurityTab(QWidget):
     def _set_pw_feedback(self, text: str, error: bool = False):
         self._pw_feedback.setText(text)
         self._pw_feedback.setStyleSheet(
-            f"color:{'#ff5b5b' if error else '#34d399'}; "
+            f"color:{'#DC2626' if error else '#16A34A'}; "
             f"font-size:11px; background:transparent;"
         )
         QTimer.singleShot(5000, lambda: self._pw_feedback.setText(""))
@@ -205,20 +205,20 @@ class _SecurityTab(QWidget):
         self._audit_table.setRowCount(0)
         self._audit_table.setRowCount(len(rows))
         action_colors = {
-            "LOGIN":        "#34d399",
-            "LOGIN_FAILED": "#ff5b5b",
-            "LOGOUT":       "#8b949e",
+            "LOGIN":        "#16A34A",
+            "LOGIN_FAILED": "#DC2626",
+            "LOGOUT":       "#6B7280",
         }
         for i, (ts, action, desc, status) in enumerate(rows):
             ts_str = (ts.strftime("%b %d, %Y %H:%M")
                       if hasattr(ts, "strftime") else str(ts)[:16])
 
             for col, (text, color) in enumerate([
-                (ts_str,   "rgba(255,255,255,0.50)"),
-                (action,   action_colors.get(action, "#8b949e")),
-                (desc or "—", "rgba(255,255,255,0.75)"),
+                (ts_str,   "rgba(17, 24, 39, 0.575)"),
+                (action,   action_colors.get(action, "#6B7280")),
+                (desc or "—", "rgba(17, 24, 39, 0.862)"),
                 (status or "—",
-                 "#34d399" if status == "SUCCESS" else "#ff5b5b"),
+                 "#16A34A" if status == "SUCCESS" else "#DC2626"),
             ]):
                 item = QTableWidgetItem(text)
                 item.setForeground(QColor(color))

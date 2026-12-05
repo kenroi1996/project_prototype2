@@ -63,14 +63,14 @@ class _ProgramSelectorDialog(QDialog):
 
         title = QLabel("Select Programs to Analyze")
         title.setStyleSheet(
-            "color:#e8eaf0; font-size:15px; font-weight:bold; background:transparent;")
+            "color:#374151; font-size:15px; font-weight:bold; background:transparent;")
 
         sub = QLabel(
             "Choose which programs the AI should generate\n"
             "intervention plans for."
         )
         sub.setStyleSheet(
-            "color:rgba(255,255,255,0.40); font-size:11px; background:transparent;")
+            "color:#6B7280; font-size:11px; background:transparent;")
 
         title_col.addWidget(title)
         title_col.addWidget(sub)
@@ -89,7 +89,7 @@ class _ProgramSelectorDialog(QDialog):
         # ── Divider ───────────────────────────────────────────────────
         div = QFrame()
         div.setFrameShape(QFrame.Shape.HLine)
-        div.setStyleSheet("color:rgba(255,255,255,0.08);")
+        div.setStyleSheet("color:#9CA3AF;")
         root.addWidget(div)
         root.addSpacing(14)
 
@@ -111,7 +111,7 @@ class _ProgramSelectorDialog(QDialog):
 
         self._summary_lbl = QLabel("")
         self._summary_lbl.setStyleSheet(
-            "color:rgba(255,255,255,0.35); font-size:11px; background:transparent;")
+            "color:#6B7280; font-size:11px; background:transparent;")
 
         ctrl_row.addWidget(sel_all)
         ctrl_row.addWidget(sel_none)
@@ -142,13 +142,13 @@ class _ProgramSelectorDialog(QDialog):
             row_w.setObjectName("progSelRow")
             row_w.setStyleSheet("""
                 QWidget#progSelRow {
-                    background: rgba(255,255,255,0.03);
-                    border: 1px solid rgba(255,255,255,0.07);
+                    background: #FFFFFF;
+                    border: 1px solid #E5E7EF;
                     border-radius: 8px;
                 }
                 QWidget#progSelRow:hover {
-                    background: rgba(255,255,255,0.06);
-                    border-color: rgba(79,140,255,0.25);
+                    background: #FFFFFF;
+                    border-color: rgba(79, 70, 229, 0.25);
                 }
             """)
             row_lo = QHBoxLayout(row_w)
@@ -162,16 +162,16 @@ class _ProgramSelectorDialog(QDialog):
             cb.setStyleSheet("""
                 QCheckBox::indicator {
                     width: 16px; height: 16px;
-                    border: 2px solid rgba(255,255,255,0.20);
+                    border: 2px solid #CBD0DC;
                     border-radius: 4px;
-                    background: rgba(255,255,255,0.05);
+                    background: #FFFFFF;
                 }
                 QCheckBox::indicator:checked {
-                    background: #4f8cff;
-                    border-color: #4f8cff;
+                    background: #4F46E5;
+                    border-color: #4F46E5;
                 }
                 QCheckBox::indicator:hover {
-                    border-color: rgba(79,140,255,0.60);
+                    border-color: rgba(79, 70, 229, 0.6);
                 }
             """)
             self._checkboxes[prog] = cb
@@ -181,13 +181,13 @@ class _ProgramSelectorDialog(QDialog):
 
             prog_lbl = QLabel(prog)
             prog_lbl.setStyleSheet(
-                "color:#e8eaf0; font-size:12px; font-weight:600; background:transparent;")
+                "color:#374151; font-size:12px; font-weight:600; background:transparent;")
 
             count_pill = QLabel(f"{count} student{'s' if count != 1 else ''}")
             count_pill.setStyleSheet(
-                "color:#ff5b5b; font-size:10px; font-weight:600; "
-                "background:rgba(255,91,91,0.12); "
-                "border:1px solid rgba(255,91,91,0.25); "
+                "color:#DC2626; font-size:10px; font-weight:600; "
+                "background:rgba(220, 38, 38, 0.12); "
+                "border:1px solid rgba(220, 38, 38, 0.25); "
                 "border-radius:6px; padding:2px 8px;")
 
             row_lo.addWidget(cb)
@@ -203,7 +203,7 @@ class _ProgramSelectorDialog(QDialog):
         # ── Divider ───────────────────────────────────────────────────
         div2 = QFrame()
         div2.setFrameShape(QFrame.Shape.HLine)
-        div2.setStyleSheet("color:rgba(255,255,255,0.08);")
+        div2.setStyleSheet("color:#9CA3AF;")
         root.addWidget(div2)
         root.addSpacing(14)
 
@@ -270,54 +270,54 @@ class _ProgramSelectorDialog(QDialog):
     def _apply_styles(self):
         self.setStyleSheet("""
             #progSelCard {
-                background: #13172a;
-                border: 1px solid rgba(255,255,255,0.10);
+                background: #FFFFFF;
+                border: 1px solid #E5E7EF;
                 border-radius: 16px;
             }
             QPushButton#progSelCloseBtn {
-                background: rgba(255,255,255,0.05);
-                border: 1px solid rgba(255,255,255,0.10);
+                background: #FFFFFF;
+                border: 1px solid #E5E7EF;
                 border-radius: 7px;
-                color: rgba(255,255,255,0.35);
+                color: #6B7280;
                 font-size: 13px; font-weight: bold;
             }
             QPushButton#progSelCloseBtn:hover {
-                background: rgba(255,91,91,0.15);
-                border-color: rgba(255,91,91,0.35);
-                color: #ff5b5b;
+                background: rgba(220, 38, 38, 0.15);
+                border-color: rgba(220, 38, 38, 0.35);
+                color: #DC2626;
             }
             QPushButton#progSelCtrlBtn {
-                background: rgba(255,255,255,0.05);
-                border: 1px solid rgba(255,255,255,0.10);
+                background: #FFFFFF;
+                border: 1px solid #E5E7EF;
                 border-radius: 6px;
-                color: rgba(255,255,255,0.55);
+                color: #4B5563;
                 font-size: 11px; padding: 0 12px;
             }
             QPushButton#progSelCtrlBtn:hover {
-                background: rgba(255,255,255,0.10);
-                color: rgba(255,255,255,0.85);
+                background: #F3F4F8;
+                color: #111827;
             }
             QPushButton#progSelCancelBtn {
-                background: rgba(255,255,255,0.05);
-                border: 1px solid rgba(255,255,255,0.12);
+                background: #FFFFFF;
+                border: 1px solid #E5E7EF;
                 border-radius: 8px;
-                color: rgba(255,255,255,0.60);
+                color: #4B5563;
                 font-size: 12px; font-weight: 600; padding: 0 20px;
             }
             QPushButton#progSelCancelBtn:hover {
-                background: rgba(255,255,255,0.10);
+                background: #F3F4F8;
             }
             QPushButton#progSelStartBtn {
-                background: #4f8cff;
+                background: #4F46E5;
                 border: none; border-radius: 8px;
                 color: white; font-size: 12px;
                 font-weight: 700; padding: 0 24px;
             }
             QPushButton#progSelStartBtn:hover {
-                background: rgba(79,140,255,0.85);
+                background: rgba(79, 70, 229, 0.85);
             }
             QPushButton#progSelStartBtn:disabled {
-                background: rgba(255,255,255,0.06);
-                color: rgba(255,255,255,0.25);
+                background: #FFFFFF;
+                color: #9CA3AF;
             }
         """)

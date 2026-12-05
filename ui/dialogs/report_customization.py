@@ -11,13 +11,13 @@ from services.prediction_engine import RISK_HIGH_LABEL, RISK_MODERATE_LABEL, RIS
 
 # ── Shared style tokens ───────────────────────────────────────────────────────
 
-_CARD_BG   = "#13172a"
-_BORDER    = "rgba(255,255,255,0.10)"
-_TEXT      = "#e8eaf0"
-_MUTED     = "rgba(255,255,255,0.40)"
-_ACCENT    = "#4f8cff"
-_GREEN     = "#34d399"
-_SECTION   = "rgba(255,255,255,0.55)"
+_CARD_BG   = "#FFFFFF"
+_BORDER    = "rgba(17, 24, 39, 0.115)"
+_TEXT      = "#374151"
+_MUTED     = "rgba(17, 24, 39, 0.46)"
+_ACCENT    = "#4F46E5"
+_GREEN     = "#16A34A"
+_SECTION   = "rgba(17, 24, 39, 0.632)"
 
 
 # ── Small reusable widgets ────────────────────────────────────────────────────
@@ -33,7 +33,7 @@ def _section_label(text: str) -> QLabel:
 def _divider() -> QFrame:
     f = QFrame()
     f.setFrameShape(QFrame.Shape.HLine)
-    f.setStyleSheet("color:rgba(255,255,255,0.07);")
+    f.setStyleSheet("color:#9CA3AF;")
     return f
 
 
@@ -51,16 +51,16 @@ def _toggle_row(label: str, sublabel: str = "", checked: bool = True) -> tuple[Q
     cb.setStyleSheet("""
         QCheckBox::indicator {
             width:16px; height:16px;
-            border:2px solid rgba(255,255,255,0.20);
+            border:2px solid #CBD0DC;
             border-radius:4px;
-            background:rgba(255,255,255,0.05);
+            background:#FFFFFF;
         }
         QCheckBox::indicator:checked {
-            background:#4f8cff;
-            border-color:#4f8cff;
+            background:#4F46E5;
+            border-color:#4F46E5;
         }
         QCheckBox::indicator:hover {
-            border-color:rgba(79,140,255,0.60);
+            border-color:rgba(79, 70, 229, 0.6);
         }
     """)
 
@@ -126,7 +126,7 @@ def _update_chip(btn: QPushButton, accent: str):
             QPushButton#rptChip {{
                 background:{accent};
                 border:none; border-radius:6px;
-                color:white; font-size:11px;
+                color:#111827; font-size:11px;
                 font-weight:600; padding:0 12px;
             }}
         """)
@@ -210,7 +210,7 @@ class _CohortTab(QWidget):
         # ── Filter: risk levels ───────────────────────────────────────
         lo.addWidget(_section_label("Filter by Risk Level"))
         risk_host, self._risk_chips = _chip_group(
-            [RISK_HIGH_LABEL, RISK_MODERATE_LABEL, RISK_LOW_LABEL], "#ff5b5b")
+            [RISK_HIGH_LABEL, RISK_MODERATE_LABEL, RISK_LOW_LABEL], "#DC2626")
         lo.addWidget(risk_host)
 
         lo.addStretch()
@@ -313,7 +313,7 @@ class _InterventionTab(QWidget):
         # ── Filter: risk label ────────────────────────────────────────
         lo.addWidget(_section_label("Filter by Risk Level"))
         risk_host, self._risk_chips = _chip_group(
-            ["High", "Medium", "Low"], "#ff5b5b")
+            ["High", "Medium", "Low"], "#DC2626")
         lo.addWidget(risk_host)
 
         lo.addStretch()

@@ -230,19 +230,19 @@ class RiskAlertsPage(PredictionMixin, QWidget):
             _, human_label, formatted_value, _ = shap[0]
             factor_text = (
                 f'Primary factor: '
-                f'<span style="color:#6eb5ff;">{human_label}</span>'
-                f'  <span style="color:rgba(255,255,255,0.38);">'
+                f'<span style="color:#4F46E5;">{human_label}</span>'
+                f'  <span style="color:#6B7280;">'
                 f'{formatted_value}</span>'
                 f'  ·  Score: '
-                f'<span style="color:rgba(255,255,255,0.45);">'
+                f'<span style="color:#6B7280;">'
                 f'{student["score"]}%</span>'
             )
         else:
             factor_text = (
                 f'Primary factor: '
-                f'<span style="color:#6eb5ff;">{student["factor"]}</span>'
+                f'<span style="color:#4F46E5;">{student["factor"]}</span>'
                 f'  ·  Score: '
-                f'<span style="color:rgba(255,255,255,0.45);">'
+                f'<span style="color:#6B7280;">'
                 f'{student["score"]}%</span>'
             )
 
@@ -280,7 +280,7 @@ class RiskAlertsPage(PredictionMixin, QWidget):
         row.setSpacing(12)
 
         icon = QLabel("⚠")
-        icon.setStyleSheet("color: #f5b335; font-size: 16px;")
+        icon.setStyleSheet("color: #D97706; font-size: 16px;")
         icon.setFixedWidth(20)
 
         self._banner_text = QLabel("Run a prediction to populate risk alerts.")
@@ -458,30 +458,30 @@ class RiskAlertsPage(PredictionMixin, QWidget):
     def _apply_styles(self):
         self.setStyleSheet("""
             #riskAlertsEmptyState {
-                background-color: #13172a;
-                border: 1px solid rgba(255,255,255,0.08);
+                background-color: #FFFFFF;
+                border: 1px solid #E5E7EF;
                 border-radius: 16px;
             }
             #emptyStateTitle {
-                color: rgba(255,255,255,0.75);
+                color: #374151;
                 font-size: 16px; font-weight: 700;
                 background: transparent;
             }
             #emptyStateSub {
-                color: rgba(255,255,255,0.40);
+                color: #6B7280;
                 font-size: 13px; background: transparent;
             }
             #emptyStateBtn {
-                background-color: #4f8cff;
+                background-color: #4F46E5;
                 border: none; border-radius: 8px;
                 color: white; font-size: 12px; font-weight: 700;
             }
-            #emptyStateBtn:hover { background-color: rgba(79,140,255,0.85); }
+            #emptyStateBtn:hover { background-color: rgba(79, 70, 229, 0.85); }
             #moderateRiskBadge {
-                background-color: rgba(245,179,53,0.12);
-                border: 1px solid rgba(245,179,53,0.30);
+                background-color: rgba(217, 119, 6, 0.12);
+                border: 1px solid rgba(217, 119, 6, 0.3);
                 border-radius: 10px;
-                color: #f5b335;
+                color: #D97706;
                 font-size: 11px; font-weight: 600;
                 padding: 3px 10px;
             }

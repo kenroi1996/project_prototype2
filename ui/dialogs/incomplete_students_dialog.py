@@ -23,15 +23,15 @@ class IncompleteStudentsDialog(QDialog):
         self.setWindowTitle("Students not scored")
         self.resize(820, 520)
         self.setStyleSheet("""
-            QDialog { background: #11162a; }
-            QLabel { color: rgba(255,255,255,0.85); background: transparent; }
+            QDialog { background: #FFFFFF; }
+            QLabel { color: #111827; background: transparent; }
             QTableWidget { background: transparent; border: none;
-                           color: rgba(255,255,255,0.85); font-size: 12px;
-                           alternate-background-color: rgba(255,255,255,0.03); }
-            QPushButton { background: rgba(255,255,255,0.06); color: white;
-                          border: 1px solid rgba(255,255,255,0.12);
+                           color: #111827; font-size: 12px;
+                           alternate-background-color: #FFFFFF; }
+            QPushButton { background: #FFFFFF; color: #111827;
+                          border: 1px solid #E5E7EF;
                           border-radius: 8px; padding: 8px 16px; }
-            QPushButton:hover { background: rgba(255,255,255,0.10); }
+            QPushButton:hover { background: #F3F4F8; }
         """)
 
         lo = QVBoxLayout(self)
@@ -45,7 +45,7 @@ class IncompleteStudentsDialog(QDialog):
             "The model needs all of its inputs for a fair score. Correct these "
             "records with the office that uploaded them, then run prediction again.")
         note.setWordWrap(True)
-        note.setStyleSheet("color: rgba(255,255,255,0.55); font-size: 12px;")
+        note.setStyleSheet("color: #4B5563; font-size: 12px;")
         lo.addWidget(note)
 
         t = QTableWidget(len(students), 2)

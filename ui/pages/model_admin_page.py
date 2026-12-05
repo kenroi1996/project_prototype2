@@ -22,7 +22,7 @@ from services import model_bundle
 from services.auth_service import AuthService
 from services.data_store import DataStore
 
-_OK, _BAD, _MUTED, _BLUE = "#34d399", "#f87171", "rgba(255,255,255,0.45)", "#4f8cff"
+_OK, _BAD, _MUTED, _BLUE = "#16A34A", "#DC2626", "rgba(17, 24, 39, 0.517)", "#4F46E5"
 
 
 def _fmt_auc(v) -> str:
@@ -47,12 +47,12 @@ class BundleCheckDialog(QDialog):
         self.choice = 0
         self.setWindowTitle("Check Model Bundle")
         self.setMinimumWidth(620)
-        self.setStyleSheet("QDialog { background-color:#0e1120; } "
+        self.setStyleSheet("QDialog { background-color:#FFFFFF; } "
                            "QLabel { background:transparent; }")
         lo = QVBoxLayout(self); lo.setContentsMargins(26, 22, 26, 20); lo.setSpacing(12)
 
         title = QLabel(rep.meta.get("file_name") or rep.path)
-        title.setStyleSheet("color:#e8eaf0; font-size:15px; font-weight:bold;")
+        title.setStyleSheet("color:#374151; font-size:15px; font-weight:bold;")
         lo.addWidget(title)
         verdict = QLabel("All checks passed. This bundle can be registered."
                          if rep.ok else
@@ -62,7 +62,7 @@ class BundleCheckDialog(QDialog):
         lo.addWidget(verdict)
 
         box = QFrame(); box.setStyleSheet(
-            "QFrame { background:#13172a; border:1px solid rgba(255,255,255,0.10);"
+            "QFrame { background:#FFFFFF; border:1px solid #E5E7EF;"
             " border-radius:12px; }")
         grid = QGridLayout(box); grid.setContentsMargins(16, 12, 16, 12)
         grid.setHorizontalSpacing(12); grid.setVerticalSpacing(8)
@@ -71,7 +71,7 @@ class BundleCheckDialog(QDialog):
             mark.setStyleSheet(f"color:{_OK if c.ok else _BAD}; font-size:14px;"
                                " font-weight:bold; border:none;")
             name = QLabel(c.label)
-            name.setStyleSheet("color:#e8eaf0; font-size:12px; border:none;")
+            name.setStyleSheet("color:#374151; font-size:12px; border:none;")
             det = QLabel(c.detail); det.setWordWrap(True)
             det.setStyleSheet(f"color:{_MUTED}; font-size:11px; border:none;")
             grid.addWidget(mark, r, 0, Qt.AlignmentFlag.AlignTop)
@@ -95,7 +95,7 @@ class BundleCheckDialog(QDialog):
             ]
             for k, v in facts:
                 row = QLabel(f"<span style='color:{_MUTED}'>{k}:</span> "
-                             f"<span style='color:#e8eaf0'>{v}</span>")
+                             f"<span style='color:#374151'>{v}</span>")
                 row.setWordWrap(True); row.setStyleSheet("font-size:12px;")
                 lo.addWidget(row)
 
@@ -310,7 +310,7 @@ class ModelAdminPage(QWidget):
             for c, text in enumerate(cells):
                 it = QTableWidgetItem(text)
                 if v["legacy"]:
-                    it.setForeground(QColor(255, 255, 255, 90))
+                    it.setForeground(QColor(17, 24, 39, 104))
                 t.setItem(r, c, it)
             if v["is_active"] and not v["legacy"]:
                 lbl = QLabel("Active"); lbl.setStyleSheet(f"color:{_OK}; font-weight:bold;")
@@ -318,7 +318,7 @@ class ModelAdminPage(QWidget):
                 t.setCellWidget(r, 6, lbl)
             elif v["legacy"]:
                 lbl = QLabel("Legacy · cannot be used")
-                lbl.setStyleSheet("color: rgba(255,255,255,0.35);")
+                lbl.setStyleSheet("color: #6B7280;")
                 lbl.setAlignment(Qt.AlignmentFlag.AlignCenter)
                 t.setCellWidget(r, 6, lbl)
             else:
@@ -380,46 +380,46 @@ class ModelAdminPage(QWidget):
 
 
 _HEADER_QSS = """
-    QHeaderView { background-color: #1a1f35; border: none; }
+    QHeaderView { background-color: #FFFFFF; border: none; }
     QHeaderView::section {
-        background-color: #1a1f35; color: rgba(255,255,255,0.55);
+        background-color: #FFFFFF; color: #4B5563;
         font-size: 11px; font-weight: bold; border: none;
-        border-bottom: 1px solid rgba(255,255,255,0.08); padding: 10px 12px;
+        border-bottom: 1px solid #E5E7EF; padding: 10px 12px;
     }
 """
 
 _BUTTON_QSS = """
     QPushButton#maPrimaryBtn {
-        background-color:#4f8cff; border:none; border-radius:8px; color:white;
+        background-color:#4F46E5; border:none; border-radius:8px; color:white;
         font-size:12px; font-weight:600; padding:8px 18px;
     }
-    QPushButton#maPrimaryBtn:hover { background-color: rgba(79,140,255,0.85); }
+    QPushButton#maPrimaryBtn:hover { background-color: rgba(79, 70, 229, 0.85); }
     QPushButton#maGhostBtn {
-        background-color: rgba(79,140,255,0.10); border:1px solid rgba(79,140,255,0.35);
-        border-radius:8px; color:#4f8cff; font-size:12px; font-weight:600; padding:6px 14px;
+        background-color: rgba(79, 70, 229, 0.1); border:1px solid rgba(79, 70, 229, 0.35);
+        border-radius:8px; color:#4F46E5; font-size:12px; font-weight:600; padding:6px 14px;
     }
-    QPushButton#maGhostBtn:hover { background-color: rgba(79,140,255,0.20); }
+    QPushButton#maGhostBtn:hover { background-color: rgba(79, 70, 229, 0.2); }
 """
 
 _PAGE_QSS = """
-    #maCard { background-color:#13172a; border:1px solid rgba(255,255,255,0.10); border-radius:16px; }
-    #maTitle { color:#e8eaf0; font-size:18px; font-weight:bold; background:transparent; }
-    #maBig { color:#e8eaf0; font-size:15px; font-weight:bold; background:transparent; }
-    #maSub { color:rgba(255,255,255,0.45); font-size:12px; background:transparent; }
-    #maText { color:rgba(255,255,255,0.80); font-size:12px; background:transparent; }
-    #maSection { color:rgba(255,255,255,0.45); font-size:11px; font-weight:bold;
+    #maCard { background-color:#FFFFFF; border:1px solid #E5E7EF; border-radius:16px; }
+    #maTitle { color:#374151; font-size:18px; font-weight:bold; background:transparent; }
+    #maBig { color:#374151; font-size:15px; font-weight:bold; background:transparent; }
+    #maSub { color:#6B7280; font-size:12px; background:transparent; }
+    #maText { color:#374151; font-size:12px; background:transparent; }
+    #maSection { color:#6B7280; font-size:11px; font-weight:bold;
                  letter-spacing:1px; background:transparent; }
-    #maPill { color:#34d399; background:rgba(52,211,153,0.10);
-              border:1px solid rgba(52,211,153,0.30); border-radius:8px;
+    #maPill { color:#16A34A; background:rgba(22, 163, 74, 0.1);
+              border:1px solid rgba(22, 163, 74, 0.3); border-radius:8px;
               padding:3px 10px; font-size:11px; font-weight:bold; }
-    #maTile { background:rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.08);
+    #maTile { background:#FFFFFF; border:1px solid #E5E7EF;
               border-radius:10px; }
-    #maTileVal { color:#e8eaf0; font-size:18px; font-weight:bold; background:transparent; }
-    #maTableFrame { background-color:#13172a; border:1px solid rgba(255,255,255,0.10);
+    #maTileVal { color:#374151; font-size:18px; font-weight:bold; background:transparent; }
+    #maTableFrame { background-color:#FFFFFF; border:1px solid #E5E7EF;
                     border-radius:14px; }
     QTableWidget#maTable {
-        background-color: transparent; border:none; color: rgba(255,255,255,0.85);
-        font-size:12px; alternate-background-color: rgba(255,255,255,0.025);
-        selection-background-color: rgba(79,140,255,0.15); selection-color: white;
+        background-color: transparent; border:none; color: #111827;
+        font-size:12px; alternate-background-color: #FFFFFF;
+        selection-background-color: rgba(79, 70, 229, 0.15); selection-color: #111827;
     }
 """

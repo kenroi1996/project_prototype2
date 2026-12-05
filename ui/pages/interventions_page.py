@@ -52,7 +52,7 @@ class InterventionsPage(QWidget):
         hdr_row = QHBoxLayout(); tc = QVBoxLayout(); tc.setSpacing(3)
         title = QLabel("AI Intervention Advisor")
         title.setStyleSheet(
-            "color:#e8eaf0; font-size:18px; font-weight:bold; background:transparent;")
+            "color:#374151; font-size:18px; font-weight:bold; background:transparent;")
         sub = QLabel("Powered by Ollama  ·  " + SystemConfig.ollama_model() +
                      "  ·  Runs fully offline")
         sub.setObjectName("intervSub"); tc.addWidget(title); tc.addWidget(sub)
@@ -69,7 +69,7 @@ class InterventionsPage(QWidget):
         for lbl_txt in ("AY:", "Sem:"):
             lbl = QLabel(lbl_txt)
             lbl.setStyleSheet(
-                "color:rgba(255,255,255,0.40); font-size:11px; background:transparent;")
+                "color:#6B7280; font-size:11px; background:transparent;")
             sl.addWidget(lbl)
             if lbl_txt == "AY:":
                 self._ay_combo = QComboBox(); self._ay_combo.setObjectName("intervCombo")
@@ -120,8 +120,8 @@ class InterventionsPage(QWidget):
         self._batch_bar.setTextVisible(False); self._batch_bar.setRange(0,100)
         self._batch_bar.setValue(0); self._batch_bar.setVisible(False)
         self._batch_bar.setStyleSheet("""
-            QProgressBar { background:rgba(255,255,255,0.08); border-radius:2px; border:none; }
-            QProgressBar::chunk { background:#4f8cff; border-radius:2px; }""")
+            QProgressBar { background:#F3F4F8; border-radius:2px; border:none; }
+            QProgressBar::chunk { background:#4F46E5; border-radius:2px; }""")
         root.addWidget(self._batch_bar)
 
         self._results_stack = QStackedWidget()
@@ -134,7 +134,7 @@ class InterventionsPage(QWidget):
                     "and generate personalized AI intervention plans.")
         em.setAlignment(Qt.AlignmentFlag.AlignCenter)
         em.setStyleSheet(
-            "color:rgba(255,255,255,0.28); font-size:13px; background:transparent;")
+            "color:#9CA3AF; font-size:13px; background:transparent;")
         el.addWidget(ei); el.addSpacing(12); el.addWidget(em)
         self._results_stack.addWidget(empty_w)   # 0
 
@@ -265,17 +265,17 @@ class InterventionsPage(QWidget):
             msg.setDefaultButton(QMessageBox.StandardButton.Yes)
             msg.button(QMessageBox.StandardButton.Yes).setText("Start Analysis")
             msg.setStyleSheet("""
-                QMessageBox { background:#13172a; }
-                QMessageBox QLabel { color:#e8eaf0; font-size:13px; background:transparent; }
-                QMessageBox QPushButton { background:rgba(255,255,255,0.06);
-                    border:1px solid rgba(255,255,255,0.14); border-radius:8px;
-                    color:rgba(255,255,255,0.80); font-size:12px; font-weight:600;
+                QMessageBox { background:#FFFFFF; }
+                QMessageBox QLabel { color:#374151; font-size:13px; background:transparent; }
+                QMessageBox QPushButton { background:#FFFFFF;
+                    border:1px solid #E5E7EF; border-radius:8px;
+                    color:#374151; font-size:12px; font-weight:600;
                     padding:8px 24px; min-width:80px; }
-                QMessageBox QPushButton:hover { background:rgba(255,255,255,0.12); }
+                QMessageBox QPushButton:hover { background:#F3F4F8; }
                 QMessageBox QPushButton[text="Start Analysis"] {
-                    background:#4f8cff; border:none; color:white; }
+                    background:#4F46E5; border:none; color:white; }
                 QMessageBox QPushButton[text="Start Analysis"]:hover {
-                    background:rgba(79,140,255,0.85); }
+                    background:rgba(79, 70, 229, 0.85); }
             """)
             if msg.exec() != QMessageBox.StandardButton.Yes:
                 return
@@ -297,7 +297,7 @@ class InterventionsPage(QWidget):
             f"{prog_summary}  ·  {count:,} student{'s' if count != 1 else ''}"
         )
         hdr.setStyleSheet(
-            "color:#e8eaf0; font-size:13px; font-weight:bold; "
+            "color:#374151; font-size:13px; font-weight:bold; "
             "background:transparent; padding-bottom:8px;")
         self._batch_lo.insertWidget(self._batch_lo.count() - 1, hdr)
 
@@ -412,14 +412,14 @@ class InterventionsPage(QWidget):
         term = f"{self._ay} — {sem_lbl}"
         hdr = QLabel(f"Cohort Systemic Issues  ·  {term}  ·  {len(students):,} high-risk students")
         hdr.setStyleSheet(
-            "color:#e8eaf0; font-size:13px; font-weight:bold; "
+            "color:#374151; font-size:13px; font-weight:bold; "
             "background:transparent; padding-bottom:8px;")
         self._co_lo.insertWidget(0, hdr)
         for i, issue in enumerate(issues):
             self._co_lo.insertWidget(i+1, _cohort_row(issue, i))
             if i < len(issues) - 1:
                 sep = QFrame(); sep.setFrameShape(QFrame.Shape.HLine)
-                sep.setStyleSheet("color:rgba(255,255,255,0.06);")
+                sep.setStyleSheet("color:#9CA3AF;")
                 self._co_lo.insertWidget(i+2, sep)
         self._results_stack.setCurrentIndex(2)
         self._progress_lbl.setText(
@@ -539,48 +539,48 @@ class InterventionsPage(QWidget):
 
     def _apply_styles(self):
         self.setStyleSheet("""
-            #intervSub { color:rgba(255,255,255,0.35); font-size:11px; background:transparent; }
-            #intervStatusPill { color:rgba(255,255,255,0.70); font-size:11px;
-                background:rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.10);
+            #intervSub { color:#6B7280; font-size:11px; background:transparent; }
+            #intervStatusPill { color:#374151; font-size:11px;
+                background:#FFFFFF; border:1px solid #E5E7EF;
                 border-radius:8px; padding:5px 16px; min-width:220px; }
-            #intervSelCard { background:rgba(255,255,255,0.02); border:none;
-                border-bottom:1px solid rgba(255,255,255,0.06); border-radius:0; }
-            QComboBox#intervCombo { background:rgba(255,255,255,0.06);
-                border:1px solid rgba(255,255,255,0.12); border-radius:7px;
-                color:#e8eaf0; font-size:12px; padding:5px 10px; min-height:30px; }
-            QComboBox#intervCombo:hover { border-color:rgba(52,211,153,0.35); }
+            #intervSelCard { background:#FFFFFF; border:none;
+                border-bottom:1px solid #E5E7EF; border-radius:0; }
+            QComboBox#intervCombo { background:#FFFFFF;
+                border:1px solid #E5E7EF; border-radius:7px;
+                color:#374151; font-size:12px; padding:5px 10px; min-height:30px; }
+            QComboBox#intervCombo:hover { border-color:rgba(22, 163, 74, 0.35); }
             QComboBox#intervCombo::drop-down { border:none; width:16px; }
-            QComboBox#intervCombo QAbstractItemView { background:#1a1f35; color:#e8eaf0;
-                selection-background-color:rgba(52,211,153,0.18); }
-            QPushButton#intervLoadBtn { background:#34d399; border:none; border-radius:7px;
+            QComboBox#intervCombo QAbstractItemView { background:#FFFFFF; color:#374151;
+                selection-background-color:rgba(22, 163, 74, 0.18); }
+            QPushButton#intervLoadBtn { background:#16A34A; border:none; border-radius:7px;
                 color:#0e1120; font-size:12px; font-weight:700; padding:0 16px; }
-            QPushButton#intervLoadBtn:hover { background:rgba(52,211,153,0.85); }
-            QPushButton#intervLoadBtn:disabled { background:rgba(255,255,255,0.06);
-                color:rgba(255,255,255,0.25); }
-            QPushButton#intervAnalyzeBtn { background:#4f8cff; border:none; border-radius:8px;
+            QPushButton#intervLoadBtn:hover { background:rgba(22, 163, 74, 0.85); }
+            QPushButton#intervLoadBtn:disabled { background:#FFFFFF;
+                color:#9CA3AF; }
+            QPushButton#intervAnalyzeBtn { background:#4F46E5; border:none; border-radius:8px;
                 color:white; font-size:12px; font-weight:700; padding:0 20px; }
-            QPushButton#intervAnalyzeBtn:hover { background:rgba(79,140,255,0.85); }
-            QPushButton#intervAnalyzeBtn:disabled { background:rgba(255,255,255,0.06);
-                color:rgba(255,255,255,0.25); }
-            QPushButton#intervCancelBtn { background:rgba(255,91,91,0.12);
-                border:1px solid rgba(255,91,91,0.30); border-radius:8px; color:#ff5b5b;
+            QPushButton#intervAnalyzeBtn:hover { background:rgba(79, 70, 229, 0.85); }
+            QPushButton#intervAnalyzeBtn:disabled { background:#FFFFFF;
+                color:#9CA3AF; }
+            QPushButton#intervCancelBtn { background:rgba(220, 38, 38, 0.12);
+                border:1px solid rgba(220, 38, 38, 0.3); border-radius:8px; color:#DC2626;
                 font-size:12px; font-weight:600; padding:0 16px; }
-            QPushButton#intervCancelBtn:hover { background:rgba(255,91,91,0.22); }
-            QPushButton#intervCohortBtn { background:rgba(167,139,250,0.12);
-                border:1px solid rgba(167,139,250,0.30); border-radius:8px; color:#a78bfa;
+            QPushButton#intervCancelBtn:hover { background:rgba(220, 38, 38, 0.22); }
+            QPushButton#intervCohortBtn { background:rgba(79, 70, 229, 0.12);
+                border:1px solid rgba(79, 70, 229, 0.3); border-radius:8px; color:#4F46E5;
                 font-size:12px; font-weight:600; padding:0 18px; }
-            QPushButton#intervCohortBtn:hover { background:rgba(167,139,250,0.22); }
-            QPushButton#intervCohortBtn:disabled { background:rgba(255,255,255,0.03);
-                border-color:rgba(255,255,255,0.08); color:rgba(255,255,255,0.20); }
-            QPushButton#intervExportBtn { background:rgba(52,211,153,0.10);
-                border:1px solid rgba(52,211,153,0.30); border-radius:8px; color:#34d399;
+            QPushButton#intervCohortBtn:hover { background:rgba(79, 70, 229, 0.22); }
+            QPushButton#intervCohortBtn:disabled { background:#FFFFFF;
+                border-color:#E5E7EF; color:#9CA3AF; }
+            QPushButton#intervExportBtn { background:rgba(22, 163, 74, 0.1);
+                border:1px solid rgba(22, 163, 74, 0.3); border-radius:8px; color:#16A34A;
                 font-size:12px; font-weight:600; padding:0 18px; }
-            QPushButton#intervExportBtn:hover { background:rgba(52,211,153,0.20); }
-            QPushButton#intervExportBtn:disabled { background:rgba(255,255,255,0.03);
-                border-color:rgba(255,255,255,0.08); color:rgba(255,255,255,0.20); }
-            QPushButton#intervLogsBtn { background:rgba(79,140,255,0.10);
-                border:1px solid rgba(79,140,255,0.28); border-radius:8px; color:#4f8cff;
+            QPushButton#intervExportBtn:hover { background:rgba(22, 163, 74, 0.2); }
+            QPushButton#intervExportBtn:disabled { background:#FFFFFF;
+                border-color:#E5E7EF; color:#9CA3AF; }
+            QPushButton#intervLogsBtn { background:rgba(79, 70, 229, 0.1);
+                border:1px solid rgba(79, 70, 229, 0.28); border-radius:8px; color:#4F46E5;
                 font-size:12px; font-weight:600; padding:0 18px; }
-            QPushButton#intervLogsBtn:hover { background:rgba(79,140,255,0.20); }
-            #intervCount { color:rgba(255,255,255,0.35); font-size:11px; background:transparent; }
+            QPushButton#intervLogsBtn:hover { background:rgba(79, 70, 229, 0.2); }
+            #intervCount { color:#6B7280; font-size:11px; background:transparent; }
         """)

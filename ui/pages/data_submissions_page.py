@@ -24,8 +24,8 @@ from services.submission_service import (
     PORTAL_LABELS, SUBMISSION_PORTALS, SubmissionService,
 )
 
-_OK = "#34d399"
-_WAIT = "#f59e0b"
+_OK = "#16A34A"
+_WAIT = "#D97706"
 
 
 def _when(ts) -> str:
@@ -125,11 +125,11 @@ class DataSubmissionsPage(QWidget):
         hh.setHighlightSections(False)
         # Set on the header itself so the app-wide header style cannot override it.
         hh.setStyleSheet("""
-            QHeaderView { background-color: #1a1f35; border: none; }
+            QHeaderView { background-color: #FFFFFF; border: none; }
             QHeaderView::section {
-                background-color: #1a1f35; color: rgba(255,255,255,0.55);
+                background-color: #FFFFFF; color: #4B5563;
                 font-size: 11px; font-weight: bold; border: none;
-                border-bottom: 1px solid rgba(255,255,255,0.08);
+                border-bottom: 1px solid #E5E7EF;
                 padding: 10px 12px;
             }
         """)
@@ -249,46 +249,46 @@ class DataSubmissionsPage(QWidget):
     def _apply_styles(self):
         self.setStyleSheet("""
             #subHeaderCard {
-                background-color: #13172a;
-                border: 1px solid rgba(255,255,255,0.10);
+                background-color: #FFFFFF;
+                border: 1px solid #E5E7EF;
                 border-radius: 16px;
             }
-            #subTitle { color:#e8eaf0; font-size:18px; font-weight:bold; background:transparent; }
-            #subSubtitle { color:rgba(255,255,255,0.40); font-size:12px; background:transparent; }
+            #subTitle { color:#374151; font-size:18px; font-weight:bold; background:transparent; }
+            #subSubtitle { color:#6B7280; font-size:12px; background:transparent; }
             #subSection {
-                color: rgba(255,255,255,0.45); font-size:11px; font-weight:bold;
+                color: #6B7280; font-size:11px; font-weight:bold;
                 letter-spacing: 1px; background:transparent;
             }
             #subSummary { font-size:12px; background:transparent; }
             QPushButton#subPrimaryBtn {
-                background-color:#4f8cff; border:none; border-radius:8px;
+                background-color:#4F46E5; border:none; border-radius:8px;
                 color:white; font-size:12px; font-weight:600; padding:0 18px;
             }
-            QPushButton#subPrimaryBtn:hover { background-color: rgba(79,140,255,0.85); }
+            QPushButton#subPrimaryBtn:hover { background-color: rgba(79, 70, 229, 0.85); }
             QPushButton#subGhostBtn {
-                background-color: rgba(79,140,255,0.10);
-                border: 1px solid rgba(79,140,255,0.35); border-radius:8px;
-                color:#4f8cff; font-size:12px; font-weight:600; padding:4px 14px;
+                background-color: rgba(79, 70, 229, 0.1);
+                border: 1px solid rgba(79, 70, 229, 0.35); border-radius:8px;
+                color:#4F46E5; font-size:12px; font-weight:600; padding:4px 14px;
             }
-            QPushButton#subGhostBtn:hover { background-color: rgba(79,140,255,0.20); }
+            QPushButton#subGhostBtn:hover { background-color: rgba(79, 70, 229, 0.2); }
             QPushButton#subGhostBtn:disabled {
-                color: rgba(255,255,255,0.25); border-color: rgba(255,255,255,0.10);
+                color: #9CA3AF; border-color: #E5E7EF;
                 background-color: transparent;
             }
             #subTableFrame {
-                background-color:#13172a;
-                border: 1px solid rgba(255,255,255,0.10); border-radius:14px;
+                background-color:#FFFFFF;
+                border: 1px solid #E5E7EF; border-radius:14px;
             }
             QTableWidget#subTable {
                 background-color: transparent; border:none;
-                color: rgba(255,255,255,0.85); font-size:12px;
-                alternate-background-color: rgba(255,255,255,0.025);
-                selection-background-color: rgba(79,140,255,0.15);
-                selection-color: white; gridline-color: transparent;
+                color: #111827; font-size:12px;
+                alternate-background-color: #FFFFFF;
+                selection-background-color: rgba(79, 70, 229, 0.15);
+                selection-color: #111827; gridline-color: transparent;
             }
             QTableWidget#subTable QHeaderView::section {
-                background-color: rgba(255,255,255,0.05);
-                color: rgba(255,255,255,0.45);
+                background-color: #FFFFFF;
+                color: #6B7280;
                 font-size:11px; font-weight:bold; border:none;
                 padding: 10px 12px;
             }

@@ -75,57 +75,23 @@ _PAGE_IDX = {
 
 class AnimatedBackground(QWidget):
     
-    _COLORS = ["#4f8cff", "#a78bfa", "#34d399"]
+    _COLORS = ["#4F46E5", "#4F46E5", "#16A34A"]
 
     def __init__(self):
         super().__init__()
         self._t = 0.0
         self._bg_timer = QTimer(self)
         self._bg_timer.timeout.connect(self._tick)
-        self._bg_timer.start(60)   # ~16 fps
+        pass  # flat background: no animation timer
 
     def _tick(self) -> None:
         self._t += 0.010
         self.update()
 
-    def paintEvent(self, event):
-        w, h = self.width(), self.height()
-        if w <= 0 or h <= 0:
-            return
-
+    def paintEvent(self, e):
+        # Light theme: a flat, calm page background (no animated glow).
         painter = QPainter(self)
-        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
-
-        base = QLinearGradient(0, 0, w, h)
-        base.setColorAt(0.0, QColor("#0d1020"))
-        base.setColorAt(1.0, QColor("#161b32"))
-        painter.fillRect(self.rect(), base)
-
-        painter.setCompositionMode(QPainter.CompositionMode.CompositionMode_Plus)
-        specs = [
-            (0.20, 0.30, 1.00, 0.7, 0.0),
-            (0.75, 0.65, 0.80, 1.0, 2.1),
-            (0.45, 0.80, 1.30, 0.6, 4.2),
-        ]
-        for i, (cx, cy, fx, fy, phase) in enumerate(specs):
-            dx = math.sin(self._t * fx + phase) * 0.10
-            dy = math.cos(self._t * fy + phase) * 0.10
-            x  = (cx + dx) * w
-            y  = (cy + dy) * h
-            r  = min(w, h) * 0.35
-
-            color = QColor(self._COLORS[i % len(self._COLORS)])
-            glow  = QColor(color); glow.setAlpha(50)
-            edge  = QColor(color); edge.setAlpha(0)
-
-            grad = QRadialGradient(x, y, r)
-            grad.setColorAt(0.0, glow)
-            grad.setColorAt(1.0, edge)
-
-            painter.setPen(Qt.PenStyle.NoPen)
-            painter.setBrush(grad)
-            painter.drawEllipse(QRectF(x - r, y - r, r * 2, r * 2))
-
+        painter.fillRect(self.rect(), QColor("#F5F6FA"))
         painter.end()
 
 
@@ -214,7 +180,7 @@ class DashboardWindow(AnimatedBackground):
         shadow.setBlurRadius(40)
         shadow.setXOffset(0)
         shadow.setYOffset(10)
-        shadow.setColor(QColor(0, 0, 0, 120))
+        shadow.setColor(QColor(17, 24, 39, 42))
         self.sidebar.setGraphicsEffect(shadow)
 
         sidebar_outer = QVBoxLayout(self.sidebar)
@@ -506,27 +472,27 @@ class DashboardWindow(AnimatedBackground):
         msg.setDefaultButton(QMessageBox.StandardButton.Cancel)
         msg.button(QMessageBox.StandardButton.Yes).setText("Sign Out")
         msg.setStyleSheet("""
-            QMessageBox { background-color: #13172a; }
+            QMessageBox { background-color: #FFFFFF; }
             QMessageBox QLabel {
-                color: #e8eaf0; font-size: 13px; background: transparent;
+                color: #374151; font-size: 13px; background: transparent;
             }
             QMessageBox QPushButton {
-                background-color: rgba(255,255,255,0.06);
-                border: 1px solid rgba(255,255,255,0.14);
-                border-radius: 8px; color: rgba(255,255,255,0.80);
+                background-color: #FFFFFF;
+                border: 1px solid #E5E7EF;
+                border-radius: 8px; color: #374151;
                 font-size: 12px; font-weight: 600;
                 padding: 8px 24px; min-width: 80px;
             }
             QMessageBox QPushButton:hover {
-                background-color: rgba(255,255,255,0.12);
+                background-color: #F3F4F8;
             }
             QMessageBox QPushButton[text="Sign Out"] {
-                background-color: rgba(255,91,91,0.15);
-                border-color: rgba(255,91,91,0.40);
-                color: #ff5b5b;
+                background-color: rgba(220, 38, 38, 0.15);
+                border-color: rgba(220, 38, 38, 0.4);
+                color: #DC2626;
             }
             QMessageBox QPushButton[text="Sign Out"]:hover {
-                background-color: rgba(255,91,91,0.28);
+                background-color: rgba(220, 38, 38, 0.28);
             }
         """)
 

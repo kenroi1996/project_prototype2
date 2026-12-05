@@ -53,16 +53,16 @@ class _ActivityLogsTab(QWidget):
 
         _cb_ss = """
             QComboBox {
-                background:rgba(255,255,255,0.05);
-                border:1px solid rgba(255,255,255,0.10);
-                border-radius:7px; color:#e8eaf0;
+                background:#FFFFFF;
+                border:1px solid #E5E7EF;
+                border-radius:7px; color:#374151;
                 font-size:12px; padding:0 10px;
             }
-            QComboBox:hover { border-color:rgba(79,140,255,0.40); }
+            QComboBox:hover { border-color:rgba(79, 70, 229, 0.4); }
             QComboBox::drop-down { border:none; width:16px; }
             QComboBox QAbstractItemView {
-                background:#1a1f35; color:#e8eaf0;
-                selection-background-color:rgba(79,140,255,0.18);
+                background:#FFFFFF; color:#374151;
+                selection-background-color:rgba(79, 70, 229, 0.18);
             }
         """
         self._f_action = QComboBox()
@@ -98,7 +98,7 @@ class _ActivityLogsTab(QWidget):
             col = QVBoxLayout(); col.setSpacing(3)
             lbl = QLabel(lbl_txt)
             lbl.setStyleSheet(
-                "color:rgba(255,255,255,0.40); font-size:10px; background:transparent;")
+                "color:#6B7280; font-size:10px; background:transparent;")
             col.addWidget(lbl); col.addWidget(w)
             row1.addLayout(col)
 
@@ -112,8 +112,8 @@ class _ActivityLogsTab(QWidget):
         self._batch_frame.setObjectName("logBatchBar")
         self._batch_frame.setStyleSheet("""
             QFrame#logBatchBar {
-                background:rgba(255,91,91,0.06);
-                border:1px solid rgba(255,91,91,0.18); border-radius:8px;
+                background:rgba(220, 38, 38, 0.06);
+                border:1px solid rgba(220, 38, 38, 0.18); border-radius:8px;
             }
         """)
         self._batch_frame.setVisible(False)
@@ -122,18 +122,18 @@ class _ActivityLogsTab(QWidget):
 
         self._sel_lbl = QLabel("0 selected")
         self._sel_lbl.setStyleSheet(
-            "color:rgba(255,255,255,0.55); font-size:12px; background:transparent;")
+            "color:#4B5563; font-size:12px; background:transparent;")
 
         self._del_sel_btn = QPushButton("🗑  Delete Selected")
         self._del_sel_btn.setFixedHeight(30)
         self._del_sel_btn.setCursor(Qt.CursorShape.PointingHandCursor)
         self._del_sel_btn.setStyleSheet("""
             QPushButton {
-                background:rgba(255,91,91,0.14);
-                border:1px solid rgba(255,91,91,0.35); border-radius:7px;
-                color:#ff5b5b; font-size:12px; font-weight:600; padding:0 14px;
+                background:rgba(220, 38, 38, 0.14);
+                border:1px solid rgba(220, 38, 38, 0.35); border-radius:7px;
+                color:#DC2626; font-size:12px; font-weight:600; padding:0 14px;
             }
-            QPushButton:hover { background:rgba(255,91,91,0.26); }
+            QPushButton:hover { background:rgba(220, 38, 38, 0.26); }
         """)
         self._del_sel_btn.clicked.connect(self._on_delete_selected)
 
@@ -142,12 +142,12 @@ class _ActivityLogsTab(QWidget):
         self._del_all_btn.setCursor(Qt.CursorShape.PointingHandCursor)
         self._del_all_btn.setStyleSheet("""
             QPushButton {
-                background:rgba(255,91,91,0.08);
-                border:1px solid rgba(255,91,91,0.25); border-radius:7px;
-                color:rgba(255,91,91,0.75); font-size:12px;
+                background:rgba(220, 38, 38, 0.08);
+                border:1px solid rgba(220, 38, 38, 0.25); border-radius:7px;
+                color:rgba(220, 38, 38, 0.75); font-size:12px;
                 font-weight:600; padding:0 14px;
             }
-            QPushButton:hover { background:rgba(255,91,91,0.20); }
+            QPushButton:hover { background:rgba(220, 38, 38, 0.2); }
         """)
         self._del_all_btn.clicked.connect(self._on_delete_all_filtered)
 
@@ -168,7 +168,7 @@ class _ActivityLogsTab(QWidget):
         log_hdr.addStretch()
         self._count_lbl = QLabel("")
         self._count_lbl.setStyleSheet(
-            "color:rgba(255,255,255,0.35); font-size:11px; background:transparent;")
+            "color:#6B7280; font-size:11px; background:transparent;")
         log_hdr.addWidget(self._count_lbl)
         log_lo.addLayout(log_hdr)
 
@@ -203,14 +203,14 @@ class _ActivityLogsTab(QWidget):
         self._table.setStyleSheet("""
             QTableWidget#settingsTable {
                 background:transparent; border:none;
-                color:#e8eaf0; font-size:12px;
-                alternate-background-color:rgba(255,255,255,0.025);
+                color:#374151; font-size:12px;
+                alternate-background-color:#FFFFFF;
                 selection-background-color:transparent;
                 gridline-color:transparent;
             }
             QTableWidget#settingsTable QHeaderView::section {
-                background:rgba(255,255,255,0.05);
-                color:rgba(255,255,255,0.55); font-size:11px;
+                background:#FFFFFF;
+                color:#4B5563; font-size:11px;
                 font-weight:bold; border:none; padding:8px 6px;
             }
         """)
@@ -225,7 +225,7 @@ class _ActivityLogsTab(QWidget):
 
         self._page_lbl = QLabel("Page 1 of 1")
         self._page_lbl.setStyleSheet(
-            "color:rgba(255,255,255,0.35); font-size:11px; background:transparent;")
+            "color:#6B7280; font-size:11px; background:transparent;")
         self._page_lbl.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self._page_lbl.setFixedWidth(100)
 
@@ -236,7 +236,7 @@ class _ActivityLogsTab(QWidget):
 
         self._status_lbl = QLabel("")
         self._status_lbl.setStyleSheet(
-            "color:rgba(255,255,255,0.35); font-size:11px; background:transparent;")
+            "color:#6B7280; font-size:11px; background:transparent;")
 
         pag.addWidget(self._prev_btn)
         pag.addWidget(self._page_lbl)
@@ -304,31 +304,31 @@ class _ActivityLogsTab(QWidget):
         d.setDate(self._NO_DATE)   # starts unset, shows `placeholder`
         d.setStyleSheet("""
             QDateEdit {
-                background-color: rgba(255,255,255,0.05);
-                border: 1px solid rgba(255,255,255,0.10);
+                background-color: #FFFFFF;
+                border: 1px solid #E5E7EF;
                 border-radius: 8px;
-                color: #e8eaf0;
+                color: #374151;
                 font-size: 12px;
                 padding: 0 8px;
             }
-            QDateEdit:focus { border-color: rgba(79,140,255,0.40); }
+            QDateEdit:focus { border-color: rgba(79, 70, 229, 0.4); }
             QDateEdit::drop-down {
                 subcontrol-origin: padding; subcontrol-position: right center;
-                width: 22px; border-left: 1px solid rgba(255,255,255,0.10);
+                width: 22px; border-left: 1px solid #E5E7EF;
             }
             QDateEdit::down-arrow { width: 10px; height: 10px; }
-            QCalendarWidget { background: #1a1f35; }
+            QCalendarWidget { background: #FFFFFF; }
             QCalendarWidget QToolButton {
-                color: #e8eaf0; background: transparent; font-size: 12px;
+                color: #374151; background: transparent; font-size: 12px;
             }
-            QCalendarWidget QMenu { background: #1a1f35; color: #e8eaf0; }
-            QCalendarWidget QSpinBox { background: #13172a; color: #e8eaf0; }
+            QCalendarWidget QMenu { background: #FFFFFF; color: #374151; }
+            QCalendarWidget QSpinBox { background: #FFFFFF; color: #374151; }
             QCalendarWidget QAbstractItemView:enabled {
-                background: #13172a; color: #e8eaf0;
-                selection-background-color: rgba(79,140,255,0.30);
-                selection-color: #e8eaf0;
+                background: #FFFFFF; color: #374151;
+                selection-background-color: rgba(79, 70, 229, 0.3);
+                selection-color: #374151;
             }
-            QCalendarWidget QAbstractItemView:disabled { color: rgba(255,255,255,0.25); }
+            QCalendarWidget QAbstractItemView:disabled { color: #9CA3AF; }
         """)
         return d
 
@@ -415,16 +415,16 @@ class _ActivityLogsTab(QWidget):
         self._table.setUpdatesEnabled(False)
 
         _action_colors = {
-            "LOGIN": "#34d399", "LOGOUT": "#8b949e", "LOGIN_FAILED": "#ff5b5b",
-            "PREDICTION_RUN": "#4f8cff", "MODEL_TRAINED": "#4f8cff",
-            "DATA_UPLOAD": "#a78bfa", "DATA_MERGE": "#a78bfa",
-            "INTERVENTION_SAVED": "#f5b335", "PASSWORD_CHANGED": "#f5b335",
-            "USER_CREATED": "#34d399", "ROLE_CHANGED": "#f5b335",
-            "USER_DISABLED": "#ff5b5b",
+            "LOGIN": "#16A34A", "LOGOUT": "#6B7280", "LOGIN_FAILED": "#DC2626",
+            "PREDICTION_RUN": "#4F46E5", "MODEL_TRAINED": "#4F46E5",
+            "DATA_UPLOAD": "#4F46E5", "DATA_MERGE": "#4F46E5",
+            "INTERVENTION_SAVED": "#D97706", "PASSWORD_CHANGED": "#D97706",
+            "USER_CREATED": "#16A34A", "ROLE_CHANGED": "#D97706",
+            "USER_DISABLED": "#DC2626",
         }
         _status_colors = {
-            "SUCCESS": "#34d399", "FAILED": "#ff5b5b",
-            "INFO": "#4f8cff",    "WARNING": "#f5b335",
+            "SUCCESS": "#16A34A", "FAILED": "#DC2626",
+            "INFO": "#4F46E5",    "WARNING": "#D97706",
         }
 
         for ri, row in enumerate(rows):
@@ -435,8 +435,8 @@ class _ActivityLogsTab(QWidget):
             action = str(row.get("action")        or "—")
             desc   = str(row.get("description")   or "—")
             status = str(row.get("status")         or "—")
-            a_color = _action_colors.get(action, "#8b949e")
-            s_color = _status_colors.get(status,  "#8b949e")
+            a_color = _action_colors.get(action, "#6B7280")
+            s_color = _status_colors.get(status,  "#6B7280")
 
             cb = QPushButton()
             cb.setObjectName("logCheckBtn")
@@ -444,16 +444,16 @@ class _ActivityLogsTab(QWidget):
             cb.setFixedSize(18, 18)
             cb.setStyleSheet("""
                 QPushButton#logCheckBtn {
-                    background:rgba(255,255,255,0.06);
-                    border:1px solid rgba(255,255,255,0.18);
+                    background:#FFFFFF;
+                    border:1px solid #E5E7EF;
                     border-radius:4px; color:transparent;
                 }
                 QPushButton#logCheckBtn:hover {
-                    background:rgba(255,255,255,0.12);
-                    border-color:rgba(255,91,91,0.40);
+                    background:#F3F4F8;
+                    border-color:rgba(220, 38, 38, 0.4);
                 }
                 QPushButton#logCheckBtn:checked {
-                    background:#ff5b5b; border-color:#ff5b5b;
+                    background:#DC2626; border-color:#DC2626;
                 }
             """)
             cb.toggled.connect(lambda _: self._update_batch_bar())
@@ -466,10 +466,10 @@ class _ActivityLogsTab(QWidget):
             self._table.setCellWidget(ri, 0, cb_cell)
 
             for ci, (text, color) in enumerate([
-                (ts_str, "#a0aabe"),
-                (user,   "#e8eaf0"),
+                (ts_str, "#6B7280"),
+                (user,   "#374151"),
                 (action, a_color),
-                (desc,   "#e8eaf0"),
+                (desc,   "#374151"),
                 (status, s_color),
             ], 1):
                 item = QTableWidgetItem(text)

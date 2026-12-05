@@ -9,7 +9,7 @@ PORTAL_CONFIGS = {
             "Upload semester grades, units earned, failed subjects, "
             "and program enrollment from the MIS office."
         ),
-        "accent": "#4f8cff",
+        "accent": "#4F46E5",
         "file_hint": "mis_academic_records_2024.csv",
         "fields": [
             "KEYID", "SYSTEMCODE", "ID_NO", "PROGRAM", "COLLEGE",
@@ -25,7 +25,7 @@ PORTAL_CONFIGS = {
             "Upload attendance logs, org membership, violations, "
             "and financial aid status from the SAO office."
         ),
-        "accent": "#34d399",
+        "accent": "#16A34A",
         "file_hint": "sao_student_affairs_2024.csv",
         "fields": [
             "idno", "tes_award_no", "gender", "program",
@@ -41,7 +41,7 @@ PORTAL_CONFIGS = {
             "socio-economic background, and each student's internet "
             "access and dedicated device (Yes/No) from the Guidance office."
         ),
-        "accent": "#f59e0b",
+        "accent": "#D97706",
         "file_hint": "guidance_psych_records_2024.csv",
         "fields": [
             "Date", "student_id", "systemcode", "last_name", "first_name",
@@ -60,7 +60,7 @@ PORTAL_CONFIGS = {
             "background records, and each student's first-year, "
             "first-semester average (first_yr_1st_sem) for risk modeling."
         ),
-        "accent": "#a78bfa",
+        "accent": "#4F46E5",
         "file_hint": "registrar_student_records_2024.csv",
         "fields": [
             "student_id", "lastname", "firstname", "gender", "hs_gpa",

@@ -123,7 +123,7 @@ class FullDatasetDialog(QDialog):
                 item = QTableWidgetItem("—" if is_empty else value)
                 item.setTextAlignment(Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft)
                 if is_empty:
-                    item.setForeground(QColor("#f5b335"))
+                    item.setForeground(QColor("#D97706"))
                     item.setFont(QFont("Segoe UI", 10, QFont.Weight.Bold))
                 self._table.setItem(row_i, col_i, item)
 
@@ -189,94 +189,94 @@ class FullDatasetDialog(QDialog):
     def _apply_styles(self):
         self.setStyleSheet("""
             #datasetDialogContainer {
-                background-color: #13172a;
-                border: 1px solid rgba(255,255,255,0.10);
+                background-color: #FFFFFF;
+                border: 1px solid #E5E7EF;
                 border-radius: 16px;
             }
             #datasetDialogTitle {
-                color: #e8eaf0;
+                color: #374151;
                 font-size: 18px;
                 font-weight: bold;
                 background: transparent;
             }
             #datasetDialogCount {
-                color: rgba(255,255,255,0.4);
+                color: #6B7280;
                 font-size: 13px;
                 background: transparent;
             }
             #datasetDialogSearch {
-                background-color: rgba(255,255,255,0.05);
-                border: 1px solid rgba(255,255,255,0.10);
+                background-color: #FFFFFF;
+                border: 1px solid #E5E7EF;
                 border-radius: 10px;
-                color: #e8eaf0;
+                color: #374151;
                 font-size: 13px;
                 padding: 10px 14px;
             }
             #datasetDialogSearch:focus {
-                border-color: rgba(79,140,255,0.5);
+                border-color: rgba(79, 70, 229, 0.5);
             }
             #datasetDialogCloseBtn {
-                background-color: rgba(255,255,255,0.06);
-                border: 1px solid rgba(255,255,255,0.10);
+                background-color: #FFFFFF;
+                border: 1px solid #E5E7EF;
                 border-radius: 10px;
-                color: rgba(255,255,255,0.6);
+                color: #4B5563;
                 font-size: 16px;
                 font-weight: bold;
             }
             #datasetDialogCloseBtn:hover {
-                background-color: rgba(255,91,91,0.15);
-                border-color: rgba(255,91,91,0.3);
-                color: #ff5b5b;
+                background-color: rgba(220, 38, 38, 0.15);
+                border-color: rgba(220, 38, 38, 0.3);
+                color: #DC2626;
             }
             #datasetDialogTable {
                 background-color: transparent;
                 border: none;
-                color: rgba(255,255,255,0.85);
+                color: #111827;
                 font-size: 12px;
-                alternate-background-color: rgba(255,255,255,0.02);
-                selection-background-color: rgba(79,140,255,0.15);
-                selection-color: white;
+                alternate-background-color: #FFFFFF;
+                selection-background-color: rgba(79, 70, 229, 0.15);
+                selection-color: #111827;
             }
             #datasetDialogTable QHeaderView::section {
-                background-color: rgba(255,255,255,0.06);
-                color: rgba(255,255,255,0.5);
+                background-color: #FFFFFF;
+                color: #4B5563;
                 font-size: 11px;
                 font-weight: bold;
                 border: none;
-                border-right: 1px solid rgba(255,255,255,0.06);
+                border-right: 1px solid #E5E7EF;
                 padding: 10px 12px;
             }
             #datasetDialogTable QHeaderView::section:last {
                 border-right: none;
             }
             #datasetDialogStatus {
-                color: rgba(255,255,255,0.35);
+                color: #6B7280;
                 font-size: 12px;
                 background: transparent;
             }
             #datasetDialogExportBtn {
-                background-color: rgba(79,140,255,0.12);
-                border: 1px solid rgba(79,140,255,0.30);
+                background-color: rgba(79, 70, 229, 0.12);
+                border: 1px solid rgba(79, 70, 229, 0.3);
                 border-radius: 8px;
-                color: #6eb5ff;
+                color: #4F46E5;
                 font-size: 12px;
                 font-weight: 600;
                 padding: 9px 18px;
             }
             #datasetDialogExportBtn:hover {
-                background-color: rgba(79,140,255,0.22);
+                background-color: rgba(79, 70, 229, 0.22);
             }
             QScrollBar:vertical {
                 background: transparent;
                 width: 8px;
             }
             QScrollBar::handle:vertical {
-                background: rgba(255,255,255,0.12);
+                background: #F3F4F8;
                 border-radius: 4px;
                 min-height: 30px;
             }
             QScrollBar::handle:vertical:hover {
-                background: rgba(255,255,255,0.22);
+                background: #E8EAF4;
             }
             QScrollBar::add-line:vertical,
             QScrollBar::sub-line:vertical {

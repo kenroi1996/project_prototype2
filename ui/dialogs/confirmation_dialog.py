@@ -33,21 +33,21 @@ _ACTION_PRESETS = {
 
 _TIER_COLORS = {
     "danger":  {
-        "accent":       "#ff5b5b",
-        "accent_hover": "#e04444",
-        "icon_bg":      "rgba(255, 91, 91, 0.15)",
+        "accent":       "#DC2626",
+        "accent_hover": "#DC2626",
+        "icon_bg":      "rgba(220, 38, 38, 0.15)",
         "icon_char":    "✕",
     },
     "warning": {
-        "accent":       "#f5b335",
-        "accent_hover": "#d99b20",
-        "icon_bg":      "rgba(245, 179, 53, 0.15)",
+        "accent":       "#D97706",
+        "accent_hover": "#D97706",
+        "icon_bg":      "rgba(217, 119, 6, 0.15)",
         "icon_char":    "!",
     },
     "info": {
-        "accent":       "#4f8cff",
-        "accent_hover": "#3370e0",
-        "icon_bg":      "rgba(79, 140, 255, 0.15)",
+        "accent":       "#4F46E5",
+        "accent_hover": "#4F46E5",
+        "icon_bg":      "rgba(79, 70, 229, 0.15)",
         "icon_char":    "?",
     },
 }
@@ -97,8 +97,8 @@ class ConfirmationDialog(QDialog):
         card.setObjectName("confirmCard")
         card.setStyleSheet("""
             #confirmCard {
-                background-color: #161b2e;
-                border: 1px solid rgba(255, 255, 255, 0.08);
+                background-color: #FFFFFF;
+                border: 1px solid #E5E7EF;
                 border-radius: 16px;
             }
         """)
@@ -163,7 +163,7 @@ class ConfirmationDialog(QDialog):
         # Divider
         divider = QFrame()
         divider.setFrameShape(QFrame.Shape.HLine)
-        divider.setStyleSheet("color: rgba(255,255,255,0.07);")
+        divider.setStyleSheet("color: #9CA3AF;")
         card_layout.addWidget(divider)
         card_layout.addSpacing(20)
 
@@ -332,7 +332,7 @@ class AlertDialog(QDialog):
         # Divider
         divider = QFrame()
         divider.setFrameShape(QFrame.Shape.HLine)
-        divider.setStyleSheet("color: rgba(255,255,255,0.07);")
+        divider.setStyleSheet("color: #9CA3AF;")
         card_layout.addWidget(divider)
         card_layout.addSpacing(20)
 
@@ -406,7 +406,7 @@ class PreviewWindow(QWidget):
         super().__init__()
         self.setWindowTitle("ConfirmationDialog — Preview")
         self.setFixedSize(520, 660)
-        self.setStyleSheet("background-color: #000d1a;")
+        self.setStyleSheet("background-color: #FFFFFF;")
         self._build_ui()
 
     def _build_ui(self):
@@ -416,12 +416,12 @@ class PreviewWindow(QWidget):
 
         heading = QLabel("Dialog Preview")
         heading.setStyleSheet(
-            "color: #e8eaf0; font-size: 15px; font-weight: 600;"
+            "color: #374151; font-size: 15px; font-weight: 600;"
         )
         layout.addWidget(heading)
 
         sub = QLabel("Click a button to preview each dialog variant.")
-        sub.setStyleSheet("color: #6b7a99; font-size: 12px;")
+        sub.setStyleSheet("color: #6B7280; font-size: 12px;")
         layout.addWidget(sub)
         layout.addSpacing(8)
 
@@ -434,7 +434,7 @@ class PreviewWindow(QWidget):
         ]
 
         for btn_label, title, message, detail in confirm_scenarios:
-            btn = self._preview_btn(btn_label, "#4f8cff")
+            btn = self._preview_btn(btn_label, "#4F46E5")
             btn.clicked.connect(
                 lambda _, t=title, m=message, d=detail: self._show_confirm(t, m, d)
             )
@@ -442,7 +442,7 @@ class PreviewWindow(QWidget):
 
         layout.addSpacing(4)
         sep = QLabel("── Alert dialogs (single OK) ──────────────────────")
-        sep.setStyleSheet("color: #333d55; font-size: 11px;")
+        sep.setStyleSheet("color: #6B7280; font-size: 11px;")
         layout.addWidget(sep)
         layout.addSpacing(4)
 
@@ -469,7 +469,7 @@ class PreviewWindow(QWidget):
 
         self._result_label = QLabel("")
         self._result_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        self._result_label.setStyleSheet("color: #6b7a99; font-size: 12px;")
+        self._result_label.setStyleSheet("color: #6B7280; font-size: 12px;")
         layout.addWidget(self._result_label)
 
     def _preview_btn(self, label: str, color: str) -> QPushButton:
@@ -494,7 +494,7 @@ class PreviewWindow(QWidget):
         dialog = ConfirmationDialog(title, message, detail=detail, parent=self)
         if dialog.exec():
             self._result_label.setText(f'✓  "{title}" confirmed.')
-            self._result_label.setStyleSheet("color: #34d399; font-size: 12px;")
+            self._result_label.setStyleSheet("color: #16A34A; font-size: 12px;")
         else:
             self._result_label.setText(f'✕  "{title}" cancelled.')
-            self._result_label.setStyleSheet("color: #ff5b5b; font-size: 12px;")
+            self._result_label.setStyleSheet("color: #DC2626; font-size: 12px;")

@@ -16,7 +16,7 @@ def step_label(number: str, title: str) -> QWidget:
     sep.setFrameShape(QFrame.Shape.VLine)
     sep.setFixedWidth(1)
     sep.setFixedHeight(16)
-    sep.setStyleSheet("background: rgba(255,255,255,0.18); border: none;")
+    sep.setStyleSheet("background: #E8EAF4; border: none;")
 
     title_lbl = QLabel(title)
     title_lbl.setObjectName("predStepTitle")

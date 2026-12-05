@@ -33,10 +33,10 @@ class _AboutTab(QWidget):
             lbl = QLabel(label)
             lbl.setFixedWidth(120)
             lbl.setStyleSheet(
-                "color: rgba(255,255,255,0.35); font-size:12px; background:transparent;")
+                "color: #6B7280; font-size:12px; background:transparent;")
             val = QLabel(value)
             val.setStyleSheet(
-                "color: #e8eaf0; font-size:12px; background:transparent;")
+                "color: #374151; font-size:12px; background:transparent;")
             row_lo.addWidget(lbl)
             row_lo.addWidget(val, 1)
             sys_lo.addLayout(row_lo)
@@ -60,10 +60,10 @@ class _AboutTab(QWidget):
         for i, (name, version) in enumerate(packages):
             name_lbl = QLabel(name)
             name_lbl.setStyleSheet(
-                "color: rgba(255,255,255,0.50); font-size:11px; background:transparent;")
+                "color: #4B5563; font-size:11px; background:transparent;")
             ver_lbl = QLabel(version)
             ver_lbl.setStyleSheet(
-                f"color: {'#34d399' if version != '—' else '#ff5b5b'}; "
+                f"color: {'#16A34A' if version != '—' else '#DC2626'}; "
                 "font-size:11px; background:transparent; font-weight:600;")
             grid.addWidget(name_lbl, i // 2, (i % 2) * 2)
             grid.addWidget(ver_lbl,  i // 2, (i % 2) * 2 + 1)
@@ -79,7 +79,7 @@ class _AboutTab(QWidget):
         )
         cred_lbl.setWordWrap(True)
         cred_lbl.setStyleSheet(
-            "color: rgba(255,255,255,0.50); font-size:12px; "
+            "color: #4B5563; font-size:12px; "
             "line-height:1.6; background:transparent;")
         cred_lo.addWidget(cred_lbl)
         root.addWidget(cred_card)

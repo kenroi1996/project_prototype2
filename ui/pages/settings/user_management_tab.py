@@ -134,26 +134,26 @@ class _UserManagementTab(QWidget):
         self._table.setStyleSheet("""
             QTableWidget#settingsTable {
                 background-color: transparent; border: none;
-                color: rgba(255,255,255,0.85); font-size: 12px;
-                alternate-background-color: rgba(255,255,255,0.02);
-                selection-background-color: rgba(79,140,255,0.12);
+                color: #111827; font-size: 12px;
+                alternate-background-color: #FFFFFF;
+                selection-background-color: rgba(79, 70, 229, 0.12);
                 gridline-color: transparent;
             }
             QTableWidget#settingsTable QHeaderView::section {
-                background-color: rgba(255,255,255,0.04);
-                color: rgba(255,255,255,0.40); font-size: 10px;
+                background-color: #FFFFFF;
+                color: #6B7280; font-size: 10px;
                 font-weight: bold; border: none; padding: 8px 10px;
             }
             QScrollBar:vertical { background: transparent; width: 8px; }
             QScrollBar::handle:vertical {
-                background: rgba(255,255,255,0.12); border-radius: 4px;
+                background: #F3F4F8; border-radius: 4px;
             }
             QScrollBar::add-line:vertical,
             QScrollBar::sub-line:vertical { height: 0; }
         """)
         list_lo.addWidget(self._table)
 
-        self._list_status = _feedback("", "#8b949e")
+        self._list_status = _feedback("", "#6B7280")
         list_lo.addWidget(self._list_status)
 
         root.addWidget(list_card)
@@ -191,7 +191,7 @@ class _UserManagementTab(QWidget):
                 Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft)
             is_self = str(u["user_id"]) == str(current_id)
             if is_self:
-                uname_item.setForeground(QColor("#4f8cff"))
+                uname_item.setForeground(QColor("#4F46E5"))
                 uname_item.setText(f'{u["username"]}  (you)')
             self._table.setItem(row_i, 1, uname_item)
 
@@ -224,7 +224,7 @@ class _UserManagementTab(QWidget):
             ll_item = QTableWidgetItem(ll_str)
             ll_item.setTextAlignment(
                 Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft)
-            ll_item.setForeground(QColor(255, 255, 255, 150))
+            ll_item.setForeground(QColor(17, 24, 39, 172))
             self._table.setItem(row_i, 5, ll_item)
 
             # ── Actions cell ──────────────────────────────────────────
@@ -267,7 +267,7 @@ class _UserManagementTab(QWidget):
             else:
                 en_btn = _ghost_btn("Enable")
                 en_btn.setStyleSheet(en_btn.styleSheet().replace(
-                    "rgba(255,255,255,0.65)", "#34d399"))
+                    "rgba(17, 24, 39, 0.747)", "#16A34A"))
                 en_btn.clicked.connect(
                     lambda _, uid=u["user_id"], name=u["full_name"]:
                     self._enable_user(uid, name)
@@ -344,7 +344,7 @@ class _UserManagementTab(QWidget):
     def _set_add_feedback(self, text: str, error: bool = False):
         self._add_feedback.setText(text)
         self._add_feedback.setStyleSheet(
-            f"color:{'#ff5b5b' if error else '#34d399'}; "
+            f"color:{'#DC2626' if error else '#16A34A'}; "
             f"font-size:11px; background:transparent;"
         )
         QTimer.singleShot(4000, lambda: self._add_feedback.setText(""))
@@ -359,14 +359,14 @@ class _UserManagementTab(QWidget):
         dlg = QDialog(self)
         dlg.setWindowTitle("Change Role")
         dlg.setMinimumWidth(380)
-        dlg.setStyleSheet("QDialog { background-color:#0e1120; }")
+        dlg.setStyleSheet("QDialog { background-color:#FFFFFF; }")
         lo = QVBoxLayout(dlg)
         lo.setContentsMargins(24, 20, 24, 18)
         lo.setSpacing(12)
 
         msg = QLabel(f"New role for {name}:")
         msg.setStyleSheet(
-            "color:rgba(255,255,255,0.80); font-size:12px; background:transparent;")
+            "color:#374151; font-size:12px; background:transparent;")
         lo.addWidget(msg)
 
         combo = _combo([_ROLE_LABELS[r] for r in _ROLES])
@@ -377,7 +377,7 @@ class _UserManagementTab(QWidget):
 
         note = QLabel("The office is updated to match the role.")
         note.setStyleSheet(
-            "color:rgba(255,255,255,0.40); font-size:11px; background:transparent;")
+            "color:#6B7280; font-size:11px; background:transparent;")
         lo.addWidget(note)
 
         row = QHBoxLayout()
@@ -450,7 +450,7 @@ class _UserManagementTab(QWidget):
         confirm_dlg = QDialog(self)
         confirm_dlg.setWindowTitle("Confirm Permanent Deletion")
         confirm_dlg.setMinimumWidth(440)
-        confirm_dlg.setStyleSheet("QDialog { background-color:#0e1120; }")
+        confirm_dlg.setStyleSheet("QDialog { background-color:#FFFFFF; }")
 
         dlg_lo = QVBoxLayout(confirm_dlg)
         dlg_lo.setContentsMargins(28, 24, 28, 20)
@@ -458,7 +458,7 @@ class _UserManagementTab(QWidget):
 
         warn_icon = QLabel("⚠️  Final Warning")
         warn_icon.setStyleSheet(
-            "color:#ff5b5b; font-size:15px; font-weight:700; background:transparent;")
+            "color:#DC2626; font-size:15px; font-weight:700; background:transparent;")
         dlg_lo.addWidget(warn_icon)
 
         warn_text = QLabel(
@@ -469,7 +469,7 @@ class _UserManagementTab(QWidget):
         warn_text.setWordWrap(True)
         warn_text.setTextFormat(Qt.TextFormat.RichText)
         warn_text.setStyleSheet(
-            "color:rgba(255,255,255,0.75); font-size:12px; background:transparent;")
+            "color:#374151; font-size:12px; background:transparent;")
         dlg_lo.addWidget(warn_text)
 
         confirm_input = QLineEdit()
@@ -477,12 +477,12 @@ class _UserManagementTab(QWidget):
         confirm_input.setFixedHeight(36)
         confirm_input.setStyleSheet("""
             QLineEdit {
-                background:rgba(255,91,91,0.08);
-                border:1px solid rgba(255,91,91,0.35);
-                border-radius:8px; color:#e8eaf0;
+                background:rgba(220, 38, 38, 0.08);
+                border:1px solid rgba(220, 38, 38, 0.35);
+                border-radius:8px; color:#374151;
                 font-size:13px; font-weight:600; padding:0 12px;
             }
-            QLineEdit:focus { border-color:rgba(255,91,91,0.70); }
+            QLineEdit:focus { border-color:rgba(220, 38, 38, 0.7); }
         """)
         dlg_lo.addWidget(confirm_input)
 
@@ -499,15 +499,15 @@ class _UserManagementTab(QWidget):
         delete_btn.setCursor(Qt.CursorShape.PointingHandCursor)
         delete_btn.setStyleSheet("""
             QPushButton {
-                background-color: #ff5b5b;
+                background-color: #DC2626;
                 border: none; border-radius: 8px;
                 color: white; font-size: 12px;
                 font-weight: 700; padding: 0 20px;
             }
-            QPushButton:hover    { background-color: #e04444; }
+            QPushButton:hover    { background-color: #DC2626; }
             QPushButton:disabled {
-                background-color: rgba(255,91,91,0.18);
-                color: rgba(255,91,91,0.40);
+                background-color: rgba(220, 38, 38, 0.18);
+                color: rgba(220, 38, 38, 0.4);
             }
         """)
         delete_btn.clicked.connect(confirm_dlg.accept)

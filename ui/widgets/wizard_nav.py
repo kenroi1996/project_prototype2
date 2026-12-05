@@ -25,7 +25,7 @@ class WizardNavBar(QFrame):
 
         self._progress_lbl = QLabel("")
         self._progress_lbl.setStyleSheet(
-            "color: rgba(255,255,255,0.30); font-size: 11px; background: transparent;"
+            "color: #9CA3AF; font-size: 11px; background: transparent;"
         )
 
         self.next_btn = QPushButton("Next  →")

@@ -57,8 +57,8 @@ class _InterventionDetailDialog(QDialog):
         hl = QLabel("Cohort Systemic Issues" if mode == "cohort" else name)
         hl.setObjectName("detailHeadline"); hl.setWordWrap(True)
         if mode != "cohort" and score:
-            rc = ("#ff5b5b" if "high" in risk_l.lower() else
-                  "#f5b335" if "medium" in risk_l.lower() else "#34d399")
+            rc = ("#DC2626" if "high" in risk_l.lower() else
+                  "#D97706" if "medium" in risk_l.lower() else "#16A34A")
             sl = QLabel(f"● {risk_l}  {float(score):.1f}% risk")
             sl.setStyleSheet(
                 f"color:{rc}; font-size:12px; font-weight:600; background:transparent;")
@@ -66,9 +66,9 @@ class _InterventionDetailDialog(QDialog):
         ic.insertWidget(0, hl)
         for text, style in [
             (f"ID {sid}  ·  {term}",
-             "color:rgba(255,255,255,0.35); font-size:11px; background:transparent;"),
+             "color:#6B7280; font-size:11px; background:transparent;"),
             (f"Generated  {ls}" if ls else "",
-             "color:rgba(255,255,255,0.25); font-size:10px; background:transparent;"),
+             "color:#9CA3AF; font-size:10px; background:transparent;"),
         ]:
             if text:
                 lbl = QLabel(text); lbl.setStyleSheet(style); ic.addWidget(lbl)
@@ -79,7 +79,7 @@ class _InterventionDetailDialog(QDialog):
         hdr.addWidget(cb, 0, Qt.AlignmentFlag.AlignTop)
         root.addLayout(hdr); root.addSpacing(14)
         div = QFrame(); div.setFrameShape(QFrame.Shape.HLine)
-        div.setStyleSheet("color:rgba(255,255,255,0.07);"); root.addWidget(div)
+        div.setStyleSheet("color:#9CA3AF;"); root.addWidget(div)
         root.addSpacing(12)
 
         scroll = QScrollArea(); scroll.setWidgetResizable(True)
@@ -91,7 +91,7 @@ class _InterventionDetailDialog(QDialog):
         if not self._recs:
             el = QLabel("No recommendation data available.")
             el.setStyleSheet(
-                "color:rgba(255,255,255,0.30); font-size:12px; background:transparent;")
+                "color:#9CA3AF; font-size:12px; background:transparent;")
             el.setAlignment(Qt.AlignmentFlag.AlignCenter); hl2.addWidget(el)
         else:
             for i, rec in enumerate(self._recs):
@@ -99,7 +99,7 @@ class _InterventionDetailDialog(QDialog):
                               else _rec_card(rec, i))
                 if i < len(self._recs) - 1:
                     sep = QFrame(); sep.setFrameShape(QFrame.Shape.HLine)
-                    sep.setStyleSheet("color:rgba(255,255,255,0.06);"); hl2.addWidget(sep)
+                    sep.setStyleSheet("color:#9CA3AF;"); hl2.addWidget(sep)
         hl2.addStretch(); scroll.setWidget(host); root.addWidget(scroll, 1)
         root.addSpacing(12)
         br = QHBoxLayout(); br.addStretch()
@@ -110,19 +110,19 @@ class _InterventionDetailDialog(QDialog):
 
     def _apply_styles(self):
         self.setStyleSheet("""
-            #detailCard { background:#13172a;
-                border:1px solid rgba(255,255,255,0.10); border-radius:16px; }
-            #detailHeadline { color:#e8eaf0; font-size:16px; font-weight:bold;
+            #detailCard { background:#FFFFFF;
+                border:1px solid #E5E7EF; border-radius:16px; }
+            #detailHeadline { color:#374151; font-size:16px; font-weight:bold;
                 background:transparent; }
-            #detailCloseBtn { background:rgba(255,255,255,0.05);
-                border:1px solid rgba(255,255,255,0.10); border-radius:7px;
-                color:rgba(255,255,255,0.35); font-size:13px; font-weight:bold; }
-            #detailCloseBtn:hover { background:rgba(255,91,91,0.15);
-                border-color:rgba(255,91,91,0.35); color:#ff5b5b; }
-            #detailCloseBottomBtn { background:rgba(255,255,255,0.06);
-                border:1px solid rgba(255,255,255,0.12); border-radius:8px;
-                color:rgba(255,255,255,0.70); font-size:12px; font-weight:600;
+            #detailCloseBtn { background:#FFFFFF;
+                border:1px solid #E5E7EF; border-radius:7px;
+                color:#6B7280; font-size:13px; font-weight:bold; }
+            #detailCloseBtn:hover { background:rgba(220, 38, 38, 0.15);
+                border-color:rgba(220, 38, 38, 0.35); color:#DC2626; }
+            #detailCloseBottomBtn { background:#FFFFFF;
+                border:1px solid #E5E7EF; border-radius:8px;
+                color:#374151; font-size:12px; font-weight:600;
                 padding:0 20px; }
-            #detailCloseBottomBtn:hover { background:rgba(255,255,255,0.12);
-                color:#e8eaf0; }
+            #detailCloseBottomBtn:hover { background:#F3F4F8;
+                color:#374151; }
         """)

@@ -25,23 +25,23 @@ class _TermSelectDialog(QDialog):
         lo = QVBoxLayout(card); lo.setContentsMargins(28,24,28,24); lo.setSpacing(12)
         for text, style in [
             ("Export Intervention Report",
-             "color:#e8eaf0; font-size:15px; font-weight:bold; background:transparent;"),
+             "color:#374151; font-size:15px; font-weight:bold; background:transparent;"),
             ("Select the academic term to include in the report.",
-             "color:rgba(255,255,255,0.40); font-size:11px; background:transparent;")]:
+             "color:#6B7280; font-size:11px; background:transparent;")]:
             lbl = QLabel(text); lbl.setStyleSheet(style); lbl.setWordWrap(True)
             lo.addWidget(lbl)
         div = QFrame(); div.setFrameShape(QFrame.Shape.HLine)
-        div.setStyleSheet("color:rgba(255,255,255,0.08);"); lo.addWidget(div)
+        div.setStyleSheet("color:#9CA3AF;"); lo.addWidget(div)
         lbl = QLabel("Academic Term")
         lbl.setStyleSheet(
-            "color:rgba(255,255,255,0.55); font-size:11px; font-weight:600; background:transparent;")
+            "color:#4B5563; font-size:11px; font-weight:600; background:transparent;")
         lo.addWidget(lbl)
         self._term_combo = QComboBox(); self._term_combo.setObjectName("termSelCombo")
         self._term_combo.addItem("Loading…"); self._term_combo.setEnabled(False)
         lo.addWidget(self._term_combo)
         self._status_lbl = QLabel("")
         self._status_lbl.setStyleSheet(
-            "color:rgba(255,255,255,0.35); font-size:10px; background:transparent;")
+            "color:#6B7280; font-size:10px; background:transparent;")
         lo.addWidget(self._status_lbl); lo.addStretch()
         br = QHBoxLayout(); br.setSpacing(10)
         cb = QPushButton("Cancel"); cb.setObjectName("termSelCancelBtn")
@@ -89,22 +89,22 @@ class _TermSelectDialog(QDialog):
 
     def _apply_styles(self):
         self.setStyleSheet("""
-            #termSelCard { background:#13172a; border:1px solid rgba(255,255,255,0.10);
+            #termSelCard { background:#FFFFFF; border:1px solid #E5E7EF;
                 border-radius:16px; }
-            QComboBox#termSelCombo { background:rgba(255,255,255,0.06);
-                border:1px solid rgba(255,255,255,0.14); border-radius:8px;
-                color:#e8eaf0; font-size:13px; padding:8px 12px; min-height:36px; }
-            QComboBox#termSelCombo:hover { border-color:rgba(52,211,153,0.40); }
+            QComboBox#termSelCombo { background:#FFFFFF;
+                border:1px solid #E5E7EF; border-radius:8px;
+                color:#374151; font-size:13px; padding:8px 12px; min-height:36px; }
+            QComboBox#termSelCombo:hover { border-color:rgba(22, 163, 74, 0.4); }
             QComboBox#termSelCombo::drop-down { border:none; width:18px; }
-            QComboBox#termSelCombo QAbstractItemView { background:#1a1f35; color:#e8eaf0;
-                selection-background-color:rgba(52,211,153,0.18); }
-            QPushButton#termSelCancelBtn { background:rgba(255,255,255,0.05);
-                border:1px solid rgba(255,255,255,0.12); border-radius:8px;
-                color:rgba(255,255,255,0.60); font-size:12px; font-weight:600; padding:0 20px; }
-            QPushButton#termSelCancelBtn:hover { background:rgba(255,255,255,0.10); }
-            QPushButton#termSelConfirmBtn { background:#34d399; border:none;
+            QComboBox#termSelCombo QAbstractItemView { background:#FFFFFF; color:#374151;
+                selection-background-color:rgba(22, 163, 74, 0.18); }
+            QPushButton#termSelCancelBtn { background:#FFFFFF;
+                border:1px solid #E5E7EF; border-radius:8px;
+                color:#4B5563; font-size:12px; font-weight:600; padding:0 20px; }
+            QPushButton#termSelCancelBtn:hover { background:#F3F4F8; }
+            QPushButton#termSelConfirmBtn { background:#16A34A; border:none;
                 border-radius:8px; color:#0e1120; font-size:12px; font-weight:700; padding:0 24px; }
-            QPushButton#termSelConfirmBtn:hover { background:rgba(52,211,153,0.85); }
-            QPushButton#termSelConfirmBtn:disabled { background:rgba(255,255,255,0.06);
-                color:rgba(255,255,255,0.25); }
+            QPushButton#termSelConfirmBtn:hover { background:rgba(22, 163, 74, 0.85); }
+            QPushButton#termSelConfirmBtn:disabled { background:#FFFFFF;
+                color:#9CA3AF; }
         """)

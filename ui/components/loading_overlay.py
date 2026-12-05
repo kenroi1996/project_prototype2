@@ -29,7 +29,7 @@ from PyQt6.QtGui import (
 class _SpinnerWidget(QWidget):
     """Animated arc spinner drawn with QPainter."""
 
-    def __init__(self, size=48, color="#4f8cff", parent=None):
+    def __init__(self, size=48, color="#4F46E5", parent=None):
         super().__init__(parent)
 
         self._angle = 0
@@ -54,7 +54,7 @@ class _SpinnerWidget(QWidget):
         rect = self.rect().adjusted(margin, margin, -margin, -margin)
 
         # Background track
-        track_pen = QPen(QColor(255, 255, 255, 30))
+        track_pen = QPen(QColor(17, 24, 39, 34))
         track_pen.setWidth(4)
         track_pen.setCapStyle(Qt.PenCapStyle.RoundCap)
         painter.setPen(track_pen)
@@ -112,7 +112,7 @@ class LoadingOverlay(QWidget):
         # Semi-transparent dark backdrop
         self.setStyleSheet("""
             LoadingOverlay {
-                background-color: rgba(10, 14, 26, 0.72);
+                background-color: #FFFFFF;
             }
         """)
 
@@ -125,8 +125,8 @@ class LoadingOverlay(QWidget):
         card.setFixedWidth(260)
         card.setStyleSheet("""
             #overlayCard {
-                background-color: #161b2e;
-                border: 1px solid rgba(79, 140, 255, 0.25);
+                background-color: #FFFFFF;
+                border: 1px solid rgba(79, 70, 229, 0.25);
                 border-radius: 16px;
             }
         """)
@@ -139,7 +139,7 @@ class LoadingOverlay(QWidget):
         # Spinner
         spinner_row = QHBoxLayout()
         spinner_row.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        self._spinner = _SpinnerWidget(size=48, color="#4f8cff")
+        self._spinner = _SpinnerWidget(size=48, color="#4F46E5")
         spinner_row.addWidget(self._spinner)
         card_layout.addLayout(spinner_row)
 
@@ -147,7 +147,7 @@ class LoadingOverlay(QWidget):
         self._label = QLabel("Running Prediction...")
         self._label.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self._label.setStyleSheet("""
-            color: #e8eaf0;
+            color: #374151;
             font-size: 14px;
             font-weight: 600;
             background: transparent;
@@ -159,7 +159,7 @@ class LoadingOverlay(QWidget):
         self._sub_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self._sub_label.setWordWrap(True)
         self._sub_label.setStyleSheet("""
-            color: #6b7a99;
+            color: #6B7280;
             font-size: 12px;
             background: transparent;
         """)

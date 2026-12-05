@@ -211,39 +211,39 @@ class StudentProfilePanel(QFrame):
     def _apply_styles(self):
         self.setStyleSheet("""
             #profilePanel {
-                background-color: #12151c;
-                border-left: 1px solid rgba(255, 255, 255, 0.08);
+                background-color: #FFFFFF;
+                border-left: 1px solid #E5E7EF;
             }
             #profileBackButton {
                 background-color: transparent;
-                border: 1px solid rgba(255, 255, 255, 0.15);
+                border: 1px solid #E5E7EF;
                 border-radius: 8px;
-                color: rgba(255, 255, 255, 0.75);
+                color: #374151;
                 font-size: 12px;
                 padding: 8px 14px;
             }
             #profileBackButton:hover {
-                background-color: rgba(255, 255, 255, 0.06);
+                background-color: #FFFFFF;
             }
             #profileHeaderTitle {
-                color: rgba(255, 255, 255, 0.45);
+                color: #6B7280;
                 font-size: 13px;
             }
             #profileLogButton {
-                background-color: rgba(255, 255, 255, 0.06);
-                border: 1px solid rgba(255, 255, 255, 0.1);
+                background-color: #FFFFFF;
+                border: 1px solid #E5E7EF;
                 border-radius: 8px;
-                color: rgba(255, 255, 255, 0.8);
+                color: #374151;
                 font-size: 12px;
                 padding: 8px 12px;
             }
             #profileLogButton:hover {
-                background-color: rgba(255, 255, 255, 0.1);
+                background-color: #F3F4F8;
             }
             #profileAvatar {
                 background: qlineargradient(
                     x1:0, y1:0, x2:1, y2:1,
-                    stop:0 #c0392b, stop:1 #2c1810
+                    stop:0 #DC2626, stop:1 #FFFFFF
                 );
                 border-radius: 40px;
                 font-size: 28px;
@@ -251,74 +251,74 @@ class StudentProfilePanel(QFrame):
             #profileStudentName {
                 font-size: 26px;
                 font-weight: bold;
-                color: white;
+                color: #111827;
             }
             #profileStudentMeta {
-                color: rgba(255, 255, 255, 0.45);
+                color: #6B7280;
                 font-size: 13px;
             }
             #profileRiskPill {
-                background-color: rgba(255, 91, 91, 0.12);
-                border: 1px solid rgba(255, 91, 91, 0.25);
+                background-color: rgba(220, 38, 38, 0.12);
+                border: 1px solid rgba(220, 38, 38, 0.25);
                 border-radius: 14px;
-                color: #ff6b6b;
+                color: #DC2626;
                 font-size: 12px;
                 font-weight: 600;
                 padding: 6px 14px;
             }
             #profileSectionTitle {
-                color: rgba(255, 255, 255, 0.4);
+                color: #6B7280;
                 font-size: 11px;
                 font-weight: bold;
                 letter-spacing: 1px;
             }
             #profileDivider {
-                background-color: rgba(255, 255, 255, 0.08);
+                background-color: #F3F4F8;
                 max-height: 1px;
             }
             #profileShapLabel {
-                color: rgba(255, 255, 255, 0.65);
+                color: #374151;
                 font-size: 12px;
             }
             #profileShapPercent {
-                color: rgba(255, 255, 255, 0.45);
+                color: #6B7280;
                 font-size: 12px;
             }
             #profileTagPill {
-                background-color: rgba(255, 255, 255, 0.04);
-                border: 1px solid rgba(255, 255, 255, 0.12);
+                background-color: #FFFFFF;
+                border: 1px solid #E5E7EF;
                 border-radius: 14px;
-                color: rgba(255, 255, 255, 0.65);
+                color: #374151;
                 font-size: 12px;
                 padding: 8px 14px;
             }
             #bgKey {
-                color: rgba(255, 255, 255, 0.35);
+                color: #6B7280;
                 font-size: 11px;
                 background: transparent;
             }
             #bgVal {
-                color: rgba(255, 255, 255, 0.75);
+                color: #374151;
                 font-size: 11px;
                 font-weight: 600;
                 background: transparent;
             }
             #bgValMissing {
-                color: rgba(255, 255, 255, 0.20);
+                color: #9CA3AF;
                 font-size: 11px;
                 background: transparent;
             }
             #profileRecBox {
-                background-color: rgba(245, 158, 11, 0.08);
-                border: 1px solid rgba(245, 158, 11, 0.3);
+                background-color: rgba(217, 119, 6, 0.08);
+                border: 1px solid rgba(217, 119, 6, 0.3);
                 border-radius: 10px;
             }
             #profileRecText {
-                color: #e8c97a;
+                color: #D97706;
                 font-size: 12px;
             }
             #profileNotifyBtn {
-                background-color: #1a73e8;
+                background-color: #4F46E5;
                 border: none;
                 border-radius: 8px;
                 color: white;
@@ -327,29 +327,29 @@ class StudentProfilePanel(QFrame):
                 padding: 12px;
             }
             #profileNotifyBtn:hover {
-                background-color: #2980d9;
+                background-color: #4F46E5;
             }
             #profileSecondaryBtn {
-                background-color: rgba(255, 255, 255, 0.04);
-                border: 1px solid rgba(255, 255, 255, 0.12);
+                background-color: #FFFFFF;
+                border: 1px solid #E5E7EF;
                 border-radius: 8px;
-                color: rgba(255, 255, 255, 0.8);
+                color: #374151;
                 font-size: 12px;
                 padding: 12px;
             }
             #profileSecondaryBtn:hover {
-                background-color: rgba(255, 255, 255, 0.08);
+                background-color: #F3F4F8;
             }
             #profileExportBtn {
-                background-color: rgba(255, 255, 255, 0.04);
-                border: 1px solid rgba(255, 255, 255, 0.12);
+                background-color: #FFFFFF;
+                border: 1px solid #E5E7EF;
                 border-radius: 8px;
-                color: rgba(255, 255, 255, 0.7);
+                color: #374151;
                 font-size: 12px;
                 padding: 10px;
             }
             #profileExportBtn:hover {
-                background-color: rgba(255, 255, 255, 0.08);
+                background-color: #F3F4F8;
             }
         """)
 
@@ -442,9 +442,9 @@ class StudentProfilePanel(QFrame):
         self._bg_bar.setFixedHeight(3)
         self._bg_bar.setTextVisible(False)
         self._bg_bar.setStyleSheet("""
-            QProgressBar { background:rgba(255,255,255,0.08);
+            QProgressBar { background:#F3F4F8;
                 border-radius:2px; border:none; }
-            QProgressBar::chunk { background:#4f8cff; border-radius:2px; }
+            QProgressBar::chunk { background:#4F46E5; border-radius:2px; }
         """)
         bll.addWidget(self._bg_bar)
         bll.addStretch()
@@ -460,7 +460,7 @@ class StudentProfilePanel(QFrame):
         # Academic sub-header
         acad_lbl = QLabel("ACADEMIC")
         acad_lbl.setStyleSheet(
-            "color:rgba(79,140,255,0.60); font-size:10px; font-weight:700; "
+            "color:rgba(79, 70, 229, 0.6); font-size:10px; font-weight:700; "
             "letter-spacing:0.8px; background:transparent; padding-top:4px;")
         bg_cl.addWidget(acad_lbl)
 
@@ -478,7 +478,7 @@ class StudentProfilePanel(QFrame):
         # Personal sub-header
         pers_lbl = QLabel("PERSONAL")
         pers_lbl.setStyleSheet(
-            "color:rgba(167,139,250,0.60); font-size:10px; font-weight:700; "
+            "color:rgba(79, 70, 229, 0.6); font-size:10px; font-weight:700; "
             "letter-spacing:0.8px; background:transparent; padding-top:8px;")
         bg_cl.addWidget(pers_lbl)
 
@@ -507,7 +507,7 @@ class StudentProfilePanel(QFrame):
         rec_header_row.addStretch()
         self._rec_status_lbl = QLabel("")
         self._rec_status_lbl.setStyleSheet(
-            "color:rgba(255,255,255,0.28); font-size:10px; background:transparent;")
+            "color:#9CA3AF; font-size:10px; background:transparent;")
         rec_header_row.addWidget(self._rec_status_lbl)
         layout.addLayout(rec_header_row)
 
@@ -525,9 +525,9 @@ class StudentProfilePanel(QFrame):
         self._rec_bar.setFixedHeight(3)
         self._rec_bar.setTextVisible(False)
         self._rec_bar.setStyleSheet("""
-            QProgressBar { background:rgba(255,255,255,0.08);
+            QProgressBar { background:#F3F4F8;
                 border-radius:2px; border:none; }
-            QProgressBar::chunk { background:#4f8cff; border-radius:2px; }
+            QProgressBar::chunk { background:#4F46E5; border-radius:2px; }
         """)
         ll.addWidget(self._rec_bar)
         self._rec_stack.addWidget(loading_w)           # 0
@@ -551,7 +551,7 @@ class StudentProfilePanel(QFrame):
         shadow.setBlurRadius(40)
         shadow.setXOffset(-8)
         shadow.setYOffset(0)
-        shadow.setColor(QColor(0, 0, 0, 160))
+        shadow.setColor(QColor(17, 24, 39, 56))
         self.setGraphicsEffect(shadow)
 
     # ── Helpers ───────────────────────────────────────────────────────
@@ -597,11 +597,11 @@ class StudentProfilePanel(QFrame):
         bar.setFixedHeight(8)
         bar.setStyleSheet("""
             QProgressBar {
-                background-color: rgba(255, 255, 255, 0.08);
+                background-color: #F3F4F8;
                 border-radius: 4px; border: none;
             }
             QProgressBar::chunk {
-                background-color: #ff5b5b; border-radius: 4px;
+                background-color: #DC2626; border-radius: 4px;
             }
         """)
 
@@ -630,13 +630,13 @@ class StudentProfilePanel(QFrame):
         timeline = rec.get("timeline",         "")
 
         type_colors = {
-            "Academic Support": "#4f8cff",
-            "Financial Aid":    "#f5b335",
-            "Counseling":       "#a78bfa",
-            "Program Guidance": "#34d399",
-            "Peer Support":     "#f59e0b",
+            "Academic Support": "#4F46E5",
+            "Financial Aid":    "#D97706",
+            "Counseling":       "#4F46E5",
+            "Program Guidance": "#16A34A",
+            "Peer Support":     "#D97706",
         }
-        color = type_colors.get(rtype, "#8b949e")
+        color = type_colors.get(rtype, "#6B7280")
 
         outer = QWidget()
         outer.setStyleSheet("background:transparent;")
@@ -666,7 +666,7 @@ class StudentProfilePanel(QFrame):
         if timeline:
             tl_lbl = QLabel(f"⏱  {timeline}")
             tl_lbl.setStyleSheet(
-                "color:rgba(255,255,255,0.30); font-size:10px; background:transparent;")
+                "color:#9CA3AF; font-size:10px; background:transparent;")
             meta.addWidget(tl_lbl)
         meta.addStretch()
         cl.addLayout(meta)
@@ -674,14 +674,14 @@ class StudentProfilePanel(QFrame):
         action_lbl = QLabel(action)
         action_lbl.setWordWrap(True)
         action_lbl.setStyleSheet(
-            "color:#e8eaf0; font-size:12px; font-weight:600; background:transparent;")
+            "color:#374151; font-size:12px; font-weight:600; background:transparent;")
         cl.addWidget(action_lbl)
 
         if rat:
             rat_lbl = QLabel(rat)
             rat_lbl.setWordWrap(True)
             rat_lbl.setStyleSheet(
-                "color:rgba(255,255,255,0.45); font-size:11px; background:transparent;")
+                "color:#6B7280; font-size:11px; background:transparent;")
             cl.addWidget(rat_lbl)
 
         row.addWidget(cw, 1)
@@ -723,12 +723,12 @@ class StudentProfilePanel(QFrame):
 
         pill_styles = {
             "high_risk": (
-                "rgba(255,91,91,0.12)", "rgba(255,91,91,0.25)", "#ff6b6b"),
+                "rgba(220, 38, 38, 0.12)", "rgba(220, 38, 38, 0.25)", "#DC2626"),
             "moderate_risk": (
-                "rgba(245,179,53,0.12)", "rgba(245,179,53,0.25)", "#f5b335"),
+                "rgba(217, 119, 6, 0.12)", "rgba(217, 119, 6, 0.25)", "#D97706"),
         }
         bg, border, fg = pill_styles.get(
-            category, ("rgba(52,211,153,0.12)", "rgba(52,211,153,0.25)", "#34d399"))
+            category, ("rgba(22, 163, 74, 0.12)", "rgba(22, 163, 74, 0.25)", "#16A34A"))
         self.risk_pill.setStyleSheet(
             f"background-color:{bg}; border:1px solid {border}; "
             "border-radius:14px; font-size:12px; font-weight:600; "
@@ -907,7 +907,7 @@ class StudentProfilePanel(QFrame):
                 if i < len(recs) - 1:
                     sep = QFrame()
                     sep.setFrameShape(QFrame.Shape.HLine)
-                    sep.setStyleSheet("color:rgba(255,255,255,0.06); background:transparent;")
+                    sep.setStyleSheet("color:#9CA3AF; background:transparent;")
                     self.rec_container.addWidget(sep)
         else:
             # ── No intervention record yet — fall back to generated tips ──
@@ -920,7 +920,7 @@ class StudentProfilePanel(QFrame):
                       "General guidance tips are shown below.")
         note.setWordWrap(True)
         note.setStyleSheet(
-            "color:rgba(52,211,153,0.70); font-size:11px; "
+            "color:rgba(22, 163, 74, 0.7); font-size:11px; "
             "background:transparent; padding-bottom:4px;")
         self.rec_container.addWidget(note)
 
@@ -939,8 +939,8 @@ class StudentProfilePanel(QFrame):
         )
         note.setWordWrap(True)
         note.setStyleSheet(
-            "color:rgba(255,255,255,0.30); font-size:11px; "
-            "background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.08); "
+            "color:#9CA3AF; font-size:11px; "
+            "background:#FFFFFF; border:1px solid #E5E7EF; "
             "border-radius:8px; padding:10px 12px;")
         self.rec_container.addWidget(note)
 
@@ -988,7 +988,7 @@ class StudentProfileDrawer(QWidget):
         self._backdrop = QFrame(self)
         self._backdrop.setObjectName("profileBackdrop")
         self._backdrop.setStyleSheet(
-            "#profileBackdrop { background-color: rgba(0, 0, 0, 0.45); }")
+            "#profileBackdrop { background-color: #FFFFFF; }")
         self._backdrop.installEventFilter(self)
 
         self._panel = StudentProfilePanel(self)

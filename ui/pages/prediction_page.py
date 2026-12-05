@@ -131,8 +131,8 @@ class PredictionPage(PredictionMixin, QWidget):
         card.setObjectName("predWizardCard")
         card.setStyleSheet("""
             QFrame#predWizardCard {
-                background-color: rgba(255,255,255,0.02);
-                border: 1px solid rgba(255,255,255,0.08);
+                background-color: #FFFFFF;
+                border: 1px solid #E5E7EF;
                 border-radius: 14px;
             }
         """)
@@ -146,7 +146,7 @@ class PredictionPage(PredictionMixin, QWidget):
 
         sep = QFrame()
         sep.setFixedHeight(1)
-        sep.setStyleSheet("background: rgba(255,255,255,0.07); border: none;")
+        sep.setStyleSheet("background: #FFFFFF; border: none;")
         layout.addWidget(sep)
 
         self._slide_stack = _SlideStack()
@@ -342,7 +342,7 @@ class PredictionPage(PredictionMixin, QWidget):
         self._subs_status_lbl = QLabel("")
         self._subs_status_lbl.setWordWrap(True)
         self._subs_status_lbl.setStyleSheet(
-            "color: rgba(255,255,255,0.45); font-size: 11px; background: transparent;")
+            "color: #6B7280; font-size: 11px; background: transparent;")
         layout.addWidget(self._subs_status_lbl)
 
         self._portal_cards: dict = {}
@@ -383,7 +383,7 @@ class PredictionPage(PredictionMixin, QWidget):
         )
         full_lbl = QLabel(cfg["full"])
         full_lbl.setStyleSheet(
-            "color: rgba(255,255,255,0.35); font-size: 10px; background: transparent;"
+            "color: #6B7280; font-size: 10px; background: transparent;"
         )
         name_col.addWidget(name_lbl)
         name_col.addWidget(full_lbl)
@@ -392,7 +392,7 @@ class PredictionPage(PredictionMixin, QWidget):
         dot = QLabel("●")
         dot.setObjectName(f"portalDot_{key}")
         dot.setStyleSheet(
-            "color: rgba(255,255,255,0.18); font-size: 9px; background: transparent;"
+            "color: #9CA3AF; font-size: 9px; background: transparent;"
         )
         top.addWidget(dot)
         layout.addLayout(top)
@@ -401,7 +401,7 @@ class PredictionPage(PredictionMixin, QWidget):
         status_lbl.setObjectName(f"portalStatus_{key}")
         status_lbl.setWordWrap(True)
         status_lbl.setStyleSheet(
-            "color: rgba(255,255,255,0.3); font-size: 11px; background: transparent;"
+            "color: #9CA3AF; font-size: 11px; background: transparent;"
         )
         layout.addWidget(status_lbl)
 
@@ -590,7 +590,7 @@ class PredictionPage(PredictionMixin, QWidget):
         if data is None:
             if dot:
                 dot.setStyleSheet(
-                    "color: rgba(255,255,255,0.18); font-size: 9px; background: transparent;"
+                    "color: #9CA3AF; font-size: 9px; background: transparent;"
                 )
             if lbl:
                 if sub:
@@ -600,7 +600,7 @@ class PredictionPage(PredictionMixin, QWidget):
                     text = "Waiting for this office to submit."
                 lbl.setText(text)
                 lbl.setStyleSheet(
-                    "color: rgba(255,255,255,0.4); font-size: 11px; background: transparent;"
+                    "color: #6B7280; font-size: 11px; background: transparent;"
                 )
         else:
             if dot:
@@ -795,7 +795,7 @@ class PredictionPage(PredictionMixin, QWidget):
         )
         DataStore.get().add_activity(
             f"Merged dataset cleaned — {len(self._merged_rows):,} rows",
-            icon="🧹", color="#34d399",
+            icon="🧹", color="#16A34A",
         )
         self._refresh_button_states()
 
@@ -953,7 +953,7 @@ class PredictionPage(PredictionMixin, QWidget):
         incomplete = getattr(result, "incomplete", None) or []
         self._incomplete = incomplete
         if incomplete:
-            text += (f"  ·  <a href='incomplete' style='color:#f5b335;'>"
+            text += (f"  ·  <a href='incomplete' style='color:#D97706;'>"
                      f"{len(incomplete):,} incomplete — view list</a>")
             if not getattr(self, "_incomplete_link_hooked", False):
                 self._fused_hint.setTextFormat(Qt.TextFormat.RichText)

@@ -81,7 +81,7 @@ class _SystemConfigTab(QWidget):
         )
         hint_ai.setWordWrap(True)
         hint_ai.setStyleSheet(
-            "color: rgba(255,255,255,0.40); font-size:11px; background:transparent;"
+            "color: #6B7280; font-size:11px; background:transparent;"
         )
         ollama_lo.addWidget(hint_ai)
         ollama_lo.addWidget(_divider())
@@ -112,7 +112,7 @@ class _SystemConfigTab(QWidget):
 
         ai_btn_row = QHBoxLayout()
         ai_btn_row.setSpacing(10)
-        test_ollama_btn = _primary_btn("⚡  Test Connection", color="#4f8cff")
+        test_ollama_btn = _primary_btn("⚡  Test Connection", color="#4F46E5")
         test_ollama_btn.clicked.connect(self._test_ollama)
         ai_btn_row.addWidget(test_ollama_btn)
         ai_btn_row.addStretch()
@@ -228,13 +228,13 @@ class _SystemConfigTab(QWidget):
         )
         hint.setWordWrap(True)
         hint.setStyleSheet(
-            "color: rgba(255,255,255,0.40); font-size:11px; background:transparent;")
+            "color: #6B7280; font-size:11px; background:transparent;")
         risk_lo.addWidget(hint)
         risk_lo.addWidget(_divider())
 
         grid = QGridLayout(); grid.setHorizontalSpacing(16); grid.setVerticalSpacing(4)
-        self._high_spin = self._cutoff_spin("#ff5b5b")
-        self._mod_spin = self._cutoff_spin("#f5b335")
+        self._high_spin = self._cutoff_spin("#DC2626")
+        self._mod_spin = self._cutoff_spin("#D97706")
         self._high_spin.setValue(SystemConfig.risk_high_cutoff())
         self._mod_spin.setValue(SystemConfig.risk_moderate_cutoff())
         self._high_spin.valueChanged.connect(self._mark_rows)
@@ -243,7 +243,7 @@ class _SystemConfigTab(QWidget):
         grid.addWidget(_field_label("Moderate Risk at or above"), 0, 1)
         grid.addWidget(self._high_spin, 1, 0)
         grid.addWidget(self._mod_spin, 1, 1)
-        self._defaults_btn = _primary_btn("↺  Use model defaults", color="#4f8cff")
+        self._defaults_btn = _primary_btn("↺  Use model defaults", color="#4F46E5")
         self._defaults_btn.clicked.connect(self._use_model_defaults)
         grid.addWidget(self._defaults_btn, 1, 2)
         grid.setColumnStretch(3, 1)
@@ -254,7 +254,7 @@ class _SystemConfigTab(QWidget):
         self._op_note = QLabel("")
         self._op_note.setWordWrap(True)
         self._op_note.setStyleSheet(
-            "color: rgba(255,255,255,0.40); font-size:11px; background:transparent;")
+            "color: #6B7280; font-size:11px; background:transparent;")
         risk_lo.addWidget(self._op_note)
 
         self._op_table = QTableWidget(0, 8)
@@ -270,17 +270,17 @@ class _SystemConfigTab(QWidget):
         hh = self._op_table.horizontalHeader()
         hh.setSectionResizeMode(QHeaderView.ResizeMode.Stretch)
         hh.setStyleSheet("""
-            QHeaderView { background-color: #1a1f35; border: none; }
+            QHeaderView { background-color: #FFFFFF; border: none; }
             QHeaderView::section {
-                background-color: #1a1f35; color: rgba(255,255,255,0.55);
+                background-color: #FFFFFF; color: #4B5563;
                 font-size: 11px; font-weight: bold; border: none;
-                border-bottom: 1px solid rgba(255,255,255,0.08); padding: 8px 10px;
+                border-bottom: 1px solid #E5E7EF; padding: 8px 10px;
             }""")
         self._op_table.setStyleSheet("""
             QTableWidget {
-                background: transparent; border: 1px solid rgba(255,255,255,0.08);
-                border-radius: 10px; color: rgba(255,255,255,0.85); font-size: 12px;
-                alternate-background-color: rgba(255,255,255,0.025);
+                background: transparent; border: 1px solid #E5E7EF;
+                border-radius: 10px; color: #111827; font-size: 12px;
+                alternate-background-color: #FFFFFF;
             }""")
         risk_lo.addWidget(self._op_table)
         self._op_rows: list[dict] = []
@@ -290,7 +290,7 @@ class _SystemConfigTab(QWidget):
         risk_lo.addWidget(self._thresh_feedback)
         btn_row2 = QHBoxLayout()
         btn_row2.addStretch()
-        save_thresh_btn = _primary_btn("💾  Save Thresholds", color="#f5b335")
+        save_thresh_btn = _primary_btn("💾  Save Thresholds", color="#D97706")
         save_thresh_btn.clicked.connect(self._save_thresholds)
         btn_row2.addWidget(save_thresh_btn)
         risk_lo.addLayout(btn_row2)
@@ -307,7 +307,7 @@ class _SystemConfigTab(QWidget):
         sp.setMinimumWidth(160)
         sp.setStyleSheet(f"""
             QDoubleSpinBox {{
-                background: rgba(255,255,255,0.05); color: #e8eaf0;
+                background: #FFFFFF; color: #374151;
                 border: 1px solid {color}; border-radius: 8px;
                 padding: 4px 10px; font-size: 14px; font-weight: bold;
             }}""")
@@ -371,14 +371,14 @@ class _SystemConfigTab(QWidget):
                 it.setTextAlignment(Qt.AlignmentFlag.AlignCenter)
                 t.setItem(i, c, it)
             for c, (label, color, target) in enumerate(
-                    (("High", "#ff5b5b", "high"), ("Moderate", "#f5b335", "mod")), start=6):
+                    (("High", "#DC2626", "high"), ("Moderate", "#D97706", "mod")), start=6):
                 b = QPushButton(label)
                 b.setCursor(Qt.CursorShape.PointingHandCursor)
                 b.setStyleSheet(
                     f"QPushButton {{ background: transparent; color: {color};"
                     f" border: 1px solid {color}; border-radius: 6px; font-size: 11px;"
                     f" padding: 3px 8px; }}"
-                    f"QPushButton:hover {{ background: rgba(255,255,255,0.06); }}")
+                    f"QPushButton:hover {{ background: #FFFFFF; }}")
                 b.clicked.connect(lambda _, v=float(row["threshold"]), tg=target: self._set_from_row(tg, v))
                 holder = QWidget(); hl = QHBoxLayout(holder)
                 hl.setContentsMargins(6, 3, 6, 3); hl.addWidget(b)
@@ -401,12 +401,12 @@ class _SystemConfigTab(QWidget):
         hi, mod = round(self._high_spin.value(), 3), round(self._mod_spin.value(), 3)
         for i, row in enumerate(self._op_rows):
             v = round(float(row["threshold"]), 3)
-            color = "#ff5b5b" if v == hi else "#f5b335" if v == mod else None
+            color = "#DC2626" if v == hi else "#D97706" if v == mod else None
             for c in range(6):
                 it = t.item(i, c)
                 if it is None:
                     continue
-                it.setForeground(QColor(color) if color else QColor(255, 255, 255, 215))
+                it.setForeground(QColor(color) if color else QColor(17, 24, 39, 247))
                 f = it.font(); f.setBold(color is not None); it.setFont(f)
 
     def _save_ollama(self):
@@ -449,18 +449,18 @@ class _SystemConfigTab(QWidget):
     def _set_ollama_feedback(self, text: str, error: bool = False):
         self._ollama_feedback.setText(text)
         self._ollama_feedback.setStyleSheet(
-            f"color:{'#ff5b5b' if error else '#34d399'}; font-size:11px; background:transparent;")
+            f"color:{'#DC2626' if error else '#16A34A'}; font-size:11px; background:transparent;")
         if not error:
             QTimer.singleShot(4000, lambda: self._ollama_feedback.setText(""))
 
     def _set_inst_feedback(self, text: str, error: bool = False):
         self._inst_feedback.setText(text)
         self._inst_feedback.setStyleSheet(
-            f"color:{'#ff5b5b' if error else '#34d399'}; font-size:11px; background:transparent;")
+            f"color:{'#DC2626' if error else '#16A34A'}; font-size:11px; background:transparent;")
         QTimer.singleShot(4000, lambda: self._inst_feedback.setText(""))
 
     def _set_thresh_feedback(self, text: str, error: bool = False):
         self._thresh_feedback.setText(text)
         self._thresh_feedback.setStyleSheet(
-            f"color:{'#ff5b5b' if error else '#34d399'}; font-size:11px; background:transparent;")
+            f"color:{'#DC2626' if error else '#16A34A'}; font-size:11px; background:transparent;")
         QTimer.singleShot(4000, lambda: self._thresh_feedback.setText(""))

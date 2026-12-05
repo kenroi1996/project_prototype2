@@ -21,11 +21,11 @@ from services import roles as _roles_mod
 _ROLES = list(_roles_mod.ASSIGNABLE_ROLES)
 _ROLE_LABELS = dict(_roles_mod.ROLE_LABELS)
 _ROLE_COLORS = {
-    "admin":     "#4f8cff",
-    "counselor": "#34d399",
-    "mis":       "#60a5fa",
-    "sao":       "#2dd4bf",
-    "registrar": "#a78bfa",
+    "admin":     "#4F46E5",
+    "counselor": "#16A34A",
+    "mis":       "#4F46E5",
+    "sao":       "#0D9488",
+    "registrar": "#4F46E5",
 }
 
 _DEFAULT_INSTITUTION = "CTU-Daanbantayan"
@@ -38,7 +38,7 @@ _DEFAULT_SEM         = "1"
 def _section_title(text: str) -> QLabel:
     lbl = QLabel(text)
     lbl.setStyleSheet(
-        "color: rgba(255,255,255,0.35); font-size: 10px; font-weight: bold; "
+        "color: #6B7280; font-size: 10px; font-weight: bold; "
         "letter-spacing: 1.2px; background: transparent;"
     )
     return lbl
@@ -49,8 +49,8 @@ def _card(layout_cls=QVBoxLayout) -> tuple[QFrame, QVBoxLayout | QHBoxLayout]:
     f.setObjectName("settingsCard")
     f.setStyleSheet("""
         QFrame#settingsCard {
-            background-color: #13172a;
-            border: 1px solid rgba(255,255,255,0.08);
+            background-color: #FFFFFF;
+            border: 1px solid #E5E7EF;
             border-radius: 12px;
         }
     """)
@@ -63,7 +63,7 @@ def _card(layout_cls=QVBoxLayout) -> tuple[QFrame, QVBoxLayout | QHBoxLayout]:
 def _field_label(text: str) -> QLabel:
     lbl = QLabel(text)
     lbl.setStyleSheet(
-        "color: rgba(255,255,255,0.55); font-size: 11px; background: transparent;"
+        "color: #4B5563; font-size: 11px; background: transparent;"
     )
     return lbl
 
@@ -77,15 +77,15 @@ def _input(placeholder: str = "", password: bool = False) -> QLineEdit:
         w.setEchoMode(QLineEdit.EchoMode.Password)
     w.setStyleSheet("""
         QLineEdit#settingsInput {
-            background-color: rgba(255,255,255,0.05);
-            border: 1px solid rgba(255,255,255,0.10);
+            background-color: #FFFFFF;
+            border: 1px solid #E5E7EF;
             border-radius: 8px;
-            color: #e8eaf0;
+            color: #374151;
             font-size: 12px;
             padding: 0 12px;
         }
         QLineEdit#settingsInput:focus {
-            border-color: rgba(79,140,255,0.50);
+            border-color: rgba(79, 70, 229, 0.5);
         }
     """)
     return w
@@ -97,26 +97,26 @@ def _combo(items: list[str]) -> QComboBox:
     w.setFixedHeight(36)
     w.setStyleSheet("""
         QComboBox {
-            background-color: rgba(255,255,255,0.05);
-            border: 1px solid rgba(255,255,255,0.10);
+            background-color: #FFFFFF;
+            border: 1px solid #E5E7EF;
             border-radius: 8px;
-            color: #e8eaf0;
+            color: #374151;
             font-size: 12px;
             padding: 0 12px;
         }
-        QComboBox:focus { border-color: rgba(79,140,255,0.50); }
+        QComboBox:focus { border-color: rgba(79, 70, 229, 0.5); }
         QComboBox::drop-down { border: none; width: 20px; }
         QComboBox QAbstractItemView {
-            background-color: #1a1f35;
-            border: 1px solid rgba(255,255,255,0.12);
-            color: #e8eaf0;
-            selection-background-color: rgba(79,140,255,0.20);
+            background-color: #FFFFFF;
+            border: 1px solid #E5E7EF;
+            color: #374151;
+            selection-background-color: rgba(79, 70, 229, 0.2);
         }
     """)
     return w
 
 
-def _primary_btn(text: str, color: str = "#4f8cff") -> QPushButton:
+def _primary_btn(text: str, color: str = "#4F46E5") -> QPushButton:
     b = QPushButton(text)
     b.setFixedHeight(36)
     b.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -125,13 +125,13 @@ def _primary_btn(text: str, color: str = "#4f8cff") -> QPushButton:
         QPushButton {{
             background-color: {color};
             border: none; border-radius: 8px;
-            color: white; font-size: 12px; font-weight: 600;
+            color: #111827; font-size: 12px; font-weight: 600;
             padding: 0 20px;
         }}
         QPushButton:hover {{ background-color: {hover}; }}
         QPushButton:disabled {{
-            background-color: rgba(255,255,255,0.06);
-            color: rgba(255,255,255,0.25);
+            background-color: #FFFFFF;
+            color: #9CA3AF;
         }}
     """)
     return b
@@ -179,7 +179,7 @@ def _danger_btn(text: str) -> QPushButton:
 def _divider() -> QFrame:
     f = QFrame()
     f.setFrameShape(QFrame.Shape.HLine)
-    f.setStyleSheet("color: rgba(255,255,255,0.07); margin: 0;")
+    f.setStyleSheet("color: #9CA3AF; margin: 0;")
     return f
 
 
@@ -194,14 +194,14 @@ def _status_badge(active: bool) -> QLabel:
     lbl = QLabel("Active" if active else "Disabled")
     if active:
         lbl.setStyleSheet(
-            "color:#34d399; background:rgba(52,211,153,0.12); "
-            "border:1px solid rgba(52,211,153,0.30); border-radius:8px; "
+            "color:#16A34A; background:rgba(22, 163, 74, 0.12); "
+            "border:1px solid rgba(22, 163, 74, 0.3); border-radius:8px; "
             "font-size:10px; font-weight:600; padding:2px 8px;"
         )
     else:
         lbl.setStyleSheet(
-            "color:#ff5b5b; background:rgba(255,91,91,0.10); "
-            "border:1px solid rgba(255,91,91,0.28); border-radius:8px; "
+            "color:#DC2626; background:rgba(220, 38, 38, 0.1); "
+            "border:1px solid rgba(220, 38, 38, 0.28); border-radius:8px; "
             "font-size:10px; font-weight:600; padding:2px 8px;"
         )
     lbl.setAlignment(Qt.AlignmentFlag.AlignCenter)
@@ -211,7 +211,7 @@ def _status_badge(active: bool) -> QLabel:
 
 def _role_badge(role: str) -> QLabel:
     role  = _roles_mod.normalize(role)
-    color = _ROLE_COLORS.get(role, "#8b949e")
+    color = _ROLE_COLORS.get(role, "#6B7280")
     label = _roles_mod.label(role)
     lbl   = QLabel(label)
     lbl.setStyleSheet(
@@ -220,7 +220,7 @@ def _role_badge(role: str) -> QLabel:
     return lbl
 
 
-def _feedback(text: str = "", color: str = "#34d399") -> QLabel:
+def _feedback(text: str = "", color: str = "#16A34A") -> QLabel:
     lbl = QLabel(text)
     lbl.setStyleSheet(
         f"color:{color}; font-size:11px; background:transparent;"

@@ -60,7 +60,7 @@ class _Spinner(QWidget):
     Starts/stops cleanly; no external assets required.
     """
     def __init__(self, parent=None, size: int = 22,
-                 color: str = "#4f8cff", thickness: int = 3):
+                 color: str = "#4F46E5", thickness: int = 3):
         super().__init__(parent)
         self.setFixedSize(size, size)
         self._color     = QColor(color)
@@ -132,7 +132,7 @@ class _EyeToggleButton(QPushButton):
         p = QPainter(self)
         p.setRenderHint(QPainter.RenderHint.Antialiasing)
 
-        color = QColor("#ffffff") if self.underMouse() else QColor(255, 255, 255, 140)
+        color = QColor("#111827") if self.underMouse() else QColor(17, 24, 39, 161)
         pen = QPen(color, 1.6)
         pen.setCapStyle(Qt.PenCapStyle.RoundCap)
         pen.setJoinStyle(Qt.PenJoinStyle.RoundJoin)
@@ -180,7 +180,7 @@ class _AmbientGlow(QWidget):
     Municipality Risk Map.
     """
 
-    _COLORS = ["#4f8cff", "#a78bfa", "#34d399"]
+    _COLORS = ["#4F46E5", "#4F46E5", "#16A34A"]
 
     def __init__(self, parent=None, radius: int = 20):
         super().__init__(parent)
@@ -215,14 +215,14 @@ class _AmbientGlow(QWidget):
         # Base panel — same dark-navy family as #loginCard, with a
         # faint diagonal shift so it isn't perfectly flat.
         base = QLinearGradient(0, 0, w, h)
-        base.setColorAt(0.0, QColor("#0d1020"))
-        base.setColorAt(1.0, QColor("#161b32"))
+        base.setColorAt(0.0, QColor("#FFFFFF"))
+        base.setColorAt(1.0, QColor("#FFFFFF"))
         p.fillRect(QRectF(0, 0, w, h), base)
 
         # Three drifting glow blobs on independent Lissajous-style paths.
         # Additive blending gives the overlaps a soft "light" bloom
         # instead of muddying into grey.
-        p.setCompositionMode(QPainter.CompositionMode.CompositionMode_Plus)
+        p.setCompositionMode(QPainter.CompositionMode.CompositionMode_SourceOver)
         specs = [
             (0.30, 0.35, 1.00, 0.7, 0.0),
             (0.72, 0.62, 0.80, 1.0, 2.1),
@@ -236,7 +236,7 @@ class _AmbientGlow(QWidget):
             r  = min(w, h) * 0.38
 
             color = QColor(self._COLORS[i % len(self._COLORS)])
-            glow  = QColor(color); glow.setAlpha(70)
+            glow  = QColor(color); glow.setAlpha(26)   # faint indigo wash on white
             edge  = QColor(color); edge.setAlpha(0)
 
             grad = QRadialGradient(x, y, r)
@@ -393,7 +393,7 @@ class LoginDialog(QDialog):
         self._login_btn.setFixedHeight(44)
         self._login_btn.clicked.connect(self._on_login)
 
-        self._spinner = _Spinner(self, size=22, color="#4f8cff", thickness=3)
+        self._spinner = _Spinner(self, size=22, color="#4F46E5", thickness=3)
 
         btn_row.addWidget(self._login_btn, 1)
         btn_row.addWidget(self._spinner)
@@ -461,26 +461,26 @@ class LoginDialog(QDialog):
             QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No)
         msg.setDefaultButton(QMessageBox.StandardButton.No)
         msg.setStyleSheet("""
-            QMessageBox { background-color: #13172a; }
+            QMessageBox { background-color: #FFFFFF; }
             QMessageBox QLabel {
-                color: #e8eaf0; font-size: 13px; background: transparent;
+                color: #374151; font-size: 13px; background: transparent;
             }
             QMessageBox QPushButton {
-                background-color: rgba(255,255,255,0.06);
-                border: 1px solid rgba(255,255,255,0.14);
-                border-radius: 8px; color: rgba(255,255,255,0.80);
+                background-color: #FFFFFF;
+                border: 1px solid #E5E7EF;
+                border-radius: 8px; color: #374151;
                 font-size: 12px; font-weight: 600;
                 padding: 8px 24px; min-width: 70px;
             }
             QMessageBox QPushButton:hover {
-                background-color: rgba(255,255,255,0.12);
+                background-color: #F3F4F8;
             }
             QMessageBox QPushButton[text="Yes"] {
-                background-color: rgba(255,91,91,0.15);
-                border-color: rgba(255,91,91,0.35); color: #ff5b5b;
+                background-color: rgba(220, 38, 38, 0.15);
+                border-color: rgba(220, 38, 38, 0.35); color: #DC2626;
             }
             QMessageBox QPushButton[text="Yes"]:hover {
-                background-color: rgba(255,91,91,0.28);
+                background-color: rgba(220, 38, 38, 0.28);
             }
         """)
         if msg.exec() == QMessageBox.StandardButton.Yes:
@@ -569,7 +569,7 @@ class LoginDialog(QDialog):
                 self._error_lbl.setText(
                     "✓  Password reset successfully. Please log in.")
                 self._error_lbl.setStyleSheet(
-                    "color:#34d399; font-size:12px; background:transparent;")
+                    "color:#16A34A; font-size:12px; background:transparent;")
                 self._error_lbl.show()
         except Exception as e:
             self._show_error(f"Recovery error: {e}")
@@ -622,85 +622,85 @@ class LoginDialog(QDialog):
             LoginDialog { background: transparent; }
 
             #loginCard {
-                background-color: #13172a;
-                border: 1px solid rgba(255,255,255,0.10);
+                background-color: #FFFFFF;
+                border: 1px solid #E5E7EF;
                 border-radius: 20px;
             }
 
             #loginCloseBtn {
-                background: rgba(255,255,255,0.05);
-                border: 1px solid rgba(255,255,255,0.10);
+                background: #FFFFFF;
+                border: 1px solid #E5E7EF;
                 border-radius: 7px;
-                color: rgba(255,255,255,0.35);
+                color: #6B7280;
                 font-size: 13px;
                 font-weight: bold;
             }
             #loginCloseBtn:hover {
-                background: rgba(255,91,91,0.15);
-                border-color: rgba(255,91,91,0.35);
-                color: #ff5b5b;
+                background: rgba(220, 38, 38, 0.15);
+                border-color: rgba(220, 38, 38, 0.35);
+                color: #DC2626;
             }
 
             #loginLogo    {background: transparent; }
             #loginAppName {
-                color: #e8eaf0; font-size: 26px; font-weight: 800;
+                color: #374151; font-size: 26px; font-weight: 800;
                 letter-spacing: 1px; background: transparent;
             }
             #loginTagline {
-                color: rgba(255,255,255,0.40);
+                color: #6B7280;
                 font-size: 12px; background: transparent;
             }
             #loginFieldLabel {
-                color: rgba(255,255,255,0.70);
+                color: #374151;
                 font-size: 12px; font-weight: 600; background: transparent;
             }
             #loginInput {
-                background-color: rgba(255,255,255,0.06);
-                border: 1px solid rgba(255,255,255,0.18);
+                background-color: #FFFFFF;
+                border: 1px solid #E5E7EF;
                 border-radius: 8px; color: white;
                 font-size: 13px; padding: 10px 14px;
-                selection-background-color: #4f8cff;
+                selection-background-color: #4F46E5;
             }
             #loginInput:focus {
-                border-color: #4f8cff;
-                background-color: rgba(79,140,255,0.07);
+                border-color: #4F46E5;
+                background-color: rgba(79, 70, 229, 0.07);
             }
             #loginInput:disabled {
-                color: rgba(255,255,255,0.30);
-                background-color: rgba(255,255,255,0.03);
+                color: #9CA3AF;
+                background-color: #FFFFFF;
             }
             #loginToggleBtn {
-                background-color: rgba(255,255,255,0.05);
-                border: 1px solid rgba(255,255,255,0.18);
+                background-color: #FFFFFF;
+                border: 1px solid #E5E7EF;
                 border-left: none;
                 border-radius: 0 8px 8px 0;
-                color: rgba(255,255,255,0.50);
+                color: #4B5563;
                 font-size: 14px;
             }
             #loginToggleBtn:hover {
-                background-color: rgba(255,255,255,0.10); color: white;
+                background-color: #F3F4F8; color: #111827;
             }
             #loginError {
-                color: #ff5b5b; font-size: 12px; background: transparent;
+                color: #DC2626; font-size: 12px; background: transparent;
             }
             #loginBtn {
-                background-color: #4f8cff;
+                background-color: #4F46E5;
                 border: none; border-radius: 10px;
                 color: white; font-size: 14px; font-weight: 700;
             }
-            #loginBtn:hover   { background-color: rgba(79,140,255,0.85); }
-            #loginBtn:pressed { background-color: rgba(79,140,255,0.70); }
+            #loginBtn:hover   { background-color: rgba(79, 70, 229, 0.85); }
+            #loginBtn:pressed { background-color: rgba(79, 70, 229, 0.7); }
             #loginBtn:disabled {
-                background-color: rgba(255,255,255,0.08);
-                color: rgba(255,255,255,0.30);
+                background-color: #F3F4F8;
+                color: #9CA3AF;
             }
             #loginForgotBtn {
-                color: rgba(255,255,255,0.35);
+                color: #6B7280;
                 font-size: 11px; background: transparent; border: none;
             }
-            #loginForgotBtn:hover { color: #4f8cff; }
+            #loginForgotBtn:hover { color: #4F46E5; }
             #loginFooter {
-                color: rgba(255,255,255,0.20);
+                color: #9CA3AF;
                 font-size: 11px; background: transparent;
             }
         """)

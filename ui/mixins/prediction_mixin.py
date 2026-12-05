@@ -150,10 +150,10 @@ class PredictionMixin:
                 f"Prediction run — {s.total:,} students scored, "
                 f"{s.high_risk:,} high-risk  ·  {s.moderate_risk:,} moderate-risk",
                 icon="⚡",
-                color="#34d399",
+                color="#16A34A",
             )
         except Exception:
-            store.add_activity("Prediction completed", icon="⚡", color="#34d399")
+            store.add_activity("Prediction completed", icon="⚡", color="#16A34A")
 
         store._notify("predictions")
         self._apply_predictions(result)

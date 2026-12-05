@@ -41,7 +41,7 @@ class ModelStatusPanel(QFrame):
         div = QFrame()
         div.setFrameShape(QFrame.Shape.VLine)
         div.setFixedWidth(1)
-        div.setStyleSheet("background: rgba(255,255,255,0.08); border: none;")
+        div.setStyleSheet("background: #F3F4F8; border: none;")
         layout.addSpacing(20)
         layout.addWidget(div)
         layout.addSpacing(20)
@@ -61,28 +61,28 @@ class ModelStatusPanel(QFrame):
 
         if not model or not store.model_ready:
             self._dot.setStyleSheet(
-                "color: #ff5b5b; font-size: 11px; background: transparent;"
+                "color: #DC2626; font-size: 11px; background: transparent;"
             )
             self._title.setText("No Model Loaded")
             self._sub.setText(
                 "An administrator must load the model bundle before prediction can run."
             )
             self._title.setStyleSheet(
-                "color: rgba(255,255,255,0.75); font-size: 14px; "
+                "color: #374151; font-size: 14px; "
                 "font-weight: 700; background: transparent;"
             )
             self._chips_layout.addWidget(
-                self._make_chip("Prediction Unavailable", "—", "#ff5b5b")
+                self._make_chip("Prediction Unavailable", "—", "#DC2626")
             )
             self._chips_layout.addStretch()
             return
 
         self._dot.setStyleSheet(
-            "color: #34d399; font-size: 11px; background: transparent;"
+            "color: #16A34A; font-size: 11px; background: transparent;"
         )
         self._title.setText("✓  Model Active - Ready for Prediction")
         self._title.setStyleSheet(
-            "color: #34d399; font-size: 14px; font-weight: 700; background: transparent;"
+            "color: #16A34A; font-size: 14px; font-weight: 700; background: transparent;"
         )
 
         if model.get("kind") == "bundle":
@@ -111,7 +111,7 @@ class ModelStatusPanel(QFrame):
                 ts_str = f"  ·  {timestamp}"
         self._sub.setText(f"Random Forest  ·  ID: {model_id}{ts_str}")
         self._sub.setStyleSheet(
-            "color: rgba(255,255,255,0.45); font-size: 12px; background: transparent;"
+            "color: #6B7280; font-size: 12px; background: transparent;"
         )
 
         def _fmt_pct(v):
@@ -120,14 +120,14 @@ class ModelStatusPanel(QFrame):
             return f"{v:.{decimals}f}" if v is not None else "—"
 
         chips = [
-            ("Recall",    _fmt_pct(recall),    "#34d399"),
-            ("Precision", _fmt_pct(precision), "#4f8cff"),
-            ("F1 Score",  _fmt_f(f1),          "#a78bfa"),
-            ("PR-AUC",    _fmt_f(pr_auc),      "#f5b335"),
-            ("Threshold", _fmt_f(threshold, 2),"#8b949e"),
+            ("Recall",    _fmt_pct(recall),    "#16A34A"),
+            ("Precision", _fmt_pct(precision), "#4F46E5"),
+            ("F1 Score",  _fmt_f(f1),          "#4F46E5"),
+            ("PR-AUC",    _fmt_f(pr_auc),      "#D97706"),
+            ("Threshold", _fmt_f(threshold, 2),"#6B7280"),
         ]
         if train_sz:
-            chips.append(("Train Size", f"{int(train_sz):,}", "#8b949e"))
+            chips.append(("Train Size", f"{int(train_sz):,}", "#6B7280"))
 
         for label, value, color in chips:
             self._chips_layout.addWidget(self._make_chip(label, value, color))
@@ -144,7 +144,7 @@ class ModelStatusPanel(QFrame):
             f"{bundle_predictor.model_tag(model)}"
             + (f"  ·  Trained on {trained}" if trained else ""))
         self._sub.setStyleSheet(
-            "color: rgba(255,255,255,0.45); font-size: 12px; background: transparent;")
+            "color: #6B7280; font-size: 12px; background: transparent;")
 
         def _f(v):
             try:
@@ -152,11 +152,11 @@ class ModelStatusPanel(QFrame):
             except (TypeError, ValueError):
                 return "—"
         chips = [
-            ("Validation AUC", _f(meta.get("val_auc")), "#4f8cff"),
-            ("Test AUC",       _f(meta.get("test_auc")), "#34d399"),
-            ("High ≥",         _f(SystemConfig.risk_high_cutoff()), "#ff5b5b"),
-            ("Moderate ≥",     _f(SystemConfig.risk_moderate_cutoff()), "#f5b335"),
-            ("Inputs",         str(len(model.get("feature_names") or [])), "#8b949e"),
+            ("Validation AUC", _f(meta.get("val_auc")), "#4F46E5"),
+            ("Test AUC",       _f(meta.get("test_auc")), "#16A34A"),
+            ("High ≥",         _f(SystemConfig.risk_high_cutoff()), "#DC2626"),
+            ("Moderate ≥",     _f(SystemConfig.risk_moderate_cutoff()), "#D97706"),
+            ("Inputs",         str(len(model.get("feature_names") or [])), "#6B7280"),
         ]
         for label, value, color in chips:
             self._chips_layout.addWidget(self._make_chip(label, value, color))
@@ -178,7 +178,7 @@ class ModelStatusPanel(QFrame):
         key_lbl = QLabel(label)
         key_lbl.setAlignment(Qt.AlignmentFlag.AlignCenter)
         key_lbl.setStyleSheet(
-            "color: rgba(255,255,255,0.40); font-size: 10px; "
+            "color: #6B7280; font-size: 10px; "
             "font-weight: 600; letter-spacing: 0.5px; background: transparent;"
         )
         col.addWidget(val_lbl)

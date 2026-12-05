@@ -130,7 +130,7 @@ class OfficePortalWindow(_Bg):
         shadow = QGraphicsDropShadowEffect()
         shadow.setBlurRadius(40)
         shadow.setYOffset(10)
-        shadow.setColor(QColor(0, 0, 0, 120))
+        shadow.setColor(QColor(17, 24, 39, 42))
         sidebar.setGraphicsEffect(shadow)
 
         lo = QVBoxLayout(sidebar)
@@ -139,7 +139,7 @@ class OfficePortalWindow(_Bg):
 
         title = QLabel(f"{_roles.label(self._role)} Portal")
         title.setObjectName("systemTitle")
-        title.setStyleSheet("#systemTitle { font-size:16px; font-weight:bold; }")
+        title.setStyleSheet("#systemTitle { font-size:16px; font-weight:bold; color: #FFFFFF; }")
         office = QLabel(_roles.office_for(self._role) or "")
         office.setObjectName("officeName")
         office.setWordWrap(True)
@@ -193,31 +193,31 @@ class OfficePortalWindow(_Bg):
     def _apply_styles(self):
         self.setStyleSheet(self.styleSheet() + """
             #officeTopBar {
-                background-color: #13172a;
-                border-bottom: 1px solid rgba(255,255,255,0.08);
+                background-color: #FFFFFF;
+                border-bottom: 1px solid #E5E7EF;
             }
             #officeSysName {
-                color: #e8eaf0; font-size:14px; font-weight:bold;
+                color: #374151; font-size:14px; font-weight:bold;
                 background:transparent;
             }
             #officeRolePill {
-                color: #60a5fa;
-                background: rgba(96,165,250,0.10);
-                border: 1px solid rgba(96,165,250,0.28);
+                color: #4F46E5;
+                background: rgba(79, 70, 229, 0.1);
+                border: 1px solid rgba(79, 70, 229, 0.28);
                 border-radius: 7px;
                 font-size: 10px; font-weight:700;
                 padding: 2px 9px;
             }
             #officeUserLbl {
-                color: rgba(255,255,255,0.45);
+                color: #6B7280;
                 font-size:12px; background:transparent;
             }
             #officeName {
-                color: rgba(255,255,255,0.50);
+                color: rgba(255, 255, 255, 0.78);
                 font-size:11px; background:transparent;
             }
             #officeNote {
-                color: rgba(255,255,255,0.38);
+                color: rgba(255, 255, 255, 0.72);
                 font-size:11px; background:transparent;
             }
         """)

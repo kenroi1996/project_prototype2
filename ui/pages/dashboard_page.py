@@ -150,7 +150,7 @@ class DashboardPage(PredictionMixin, QWidget):
 
         self._metric_4.update_values(
             value=f"{total:,}", status=status, remarks=remarks,
-            status_color="#34d399" if status == "Active" else None)
+            status_color="#16A34A" if status == "Active" else None)
 
     # ── Term label pill ───────────────────────────────────────────────────────
 
@@ -382,24 +382,24 @@ class DashboardPage(PredictionMixin, QWidget):
     # ── SHAP factors ──────────────────────────────────────────────────────────
 
     _SHAP_COLOR_MAP = {
-        "Entrance Exam Score":          "#ff5b5b",
-        "High School GPA":              "#ff5b5b",
-        "Financial Stress Index":       "#f5b335",
-        "First-Generation Student":     "#f5b335",
-        "Gap Years Before College":     "#f5b335",
-        "Distance from Campus":         "#4f8cff",
-        "SHS Strand–Program Alignment": "#4f8cff",
-        "Has Scholarship":              "#34d399",
-        "Graduated with HS Honors":     "#34d399",
-        "Attended Private High School": "#34d399",
-        "Age at Enrollment":            "#4f8cff",
+        "Entrance Exam Score":          "#DC2626",
+        "High School GPA":              "#DC2626",
+        "Financial Stress Index":       "#D97706",
+        "First-Generation Student":     "#D97706",
+        "Gap Years Before College":     "#D97706",
+        "Distance from Campus":         "#4F46E5",
+        "SHS Strand–Program Alignment": "#4F46E5",
+        "Has Scholarship":              "#16A34A",
+        "Graduated with HS Honors":     "#16A34A",
+        "Attended Private High School": "#16A34A",
+        "Age at Enrollment":            "#4F46E5",
     }
 
     def _shap_color(self, label: str) -> str:
         for key, color in self._SHAP_COLOR_MAP.items():
             if key.lower() in label.lower():
                 return color
-        return "#4f8cff"
+        return "#4F46E5"
 
     def _update_shap_factors(self, predictions: list) -> None:
         self._clear_layout(self._shap_factors_layout)
@@ -450,7 +450,7 @@ class DashboardPage(PredictionMixin, QWidget):
         if title:
             t = QLabel(title)
             t.setStyleSheet(
-                "color:#4f8cff; font-size:11px; font-weight:600; "
+                "color:#4F46E5; font-size:11px; font-weight:600; "
                 "background:transparent; padding-bottom:4px;"
             )
             self._alerts_content_layout.addWidget(t)
@@ -465,7 +465,7 @@ class DashboardPage(PredictionMixin, QWidget):
         if not at_risk:
             lbl = QLabel("No at-risk students match the current filter.")
             lbl.setStyleSheet(
-                "color:rgba(255,255,255,0.35); font-size:12px; background:transparent;")
+                "color:#6B7280; font-size:12px; background:transparent;")
             lbl.setWordWrap(True)
             self._alerts_content_layout.addWidget(lbl)
             self._alerts_content_layout.addStretch()
@@ -478,7 +478,7 @@ class DashboardPage(PredictionMixin, QWidget):
         if len(at_risk) > 5:
             more = QLabel(f"+ {len(at_risk) - 5:,} more — go to Risk Alerts page")
             more.setStyleSheet(
-                "color:rgba(255,255,255,0.30); font-size:11px; "
+                "color:#9CA3AF; font-size:11px; "
                 "background:transparent; padding-top:4px;"
             )
             self._alerts_content_layout.addWidget(more)
@@ -487,13 +487,13 @@ class DashboardPage(PredictionMixin, QWidget):
 
     def _build_mini_alert_card(self, pred: dict) -> QFrame:
         cat   = pred.get("category", "low_risk")
-        color = {"high_risk": "#ff5b5b", "moderate_risk": "#f5b335"}.get(cat, "#34d399")
+        color = {"high_risk": "#DC2626", "moderate_risk": "#D97706"}.get(cat, "#16A34A")
         score = pred.get("score", 0)
 
         card = QFrame()
         card.setStyleSheet(f"""
             QFrame {{
-                background-color: rgba(255,255,255,0.03);
+                background-color: #FFFFFF;
                 border-left: 3px solid {color};
                 border-radius: 6px;
                 margin-bottom: 2px;
@@ -508,11 +508,11 @@ class DashboardPage(PredictionMixin, QWidget):
 
         name_lbl = QLabel(pred.get("name", "—"))
         name_lbl.setStyleSheet(
-            "color:#e8eaf0; font-size:12px; font-weight:600; background:transparent;")
+            "color:#374151; font-size:12px; font-weight:600; background:transparent;")
 
         meta = QLabel(f"{pred.get('program', '—')}  ·  {pred.get('college', '—')}")
         meta.setStyleSheet(
-            "color:rgba(255,255,255,0.40); font-size:10px; background:transparent;")
+            "color:#6B7280; font-size:10px; background:transparent;")
 
         info.addWidget(name_lbl)
         info.addWidget(meta)
@@ -560,7 +560,7 @@ class DashboardPage(PredictionMixin, QWidget):
         for col, text in enumerate(["Program", "High", "Mod", "Low", "Total"]):
             lbl = QLabel(text)
             lbl.setStyleSheet(
-                "color:rgba(255,255,255,0.30); font-size:10px; "
+                "color:#9CA3AF; font-size:10px; "
                 "font-weight:bold; background:transparent; padding:2px 4px;"
             )
             lbl.setAlignment(Qt.AlignmentFlag.AlignCenter)
@@ -593,7 +593,7 @@ class DashboardPage(PredictionMixin, QWidget):
             high_lbl.setAlignment(Qt.AlignmentFlag.AlignCenter)
             high_lbl.setStyleSheet(
                 f"background:rgba(255,91,91,{opacity:.2f}); "
-                f"color:{'#ff5b5b' if counts['high'] > 0 else 'rgba(255,255,255,0.2)'}; "
+                f"color:{'#DC2626' if counts['high'] > 0 else 'rgba(17, 24, 39, 0.23)'}; "
                 "border-radius:4px; font-size:11px; font-weight:600; padding:3px 6px;"
             )
             high_lbl.setToolTip(
@@ -607,7 +607,7 @@ class DashboardPage(PredictionMixin, QWidget):
             mod_lbl.setAlignment(Qt.AlignmentFlag.AlignCenter)
             mod_lbl.setStyleSheet(
                 f"background:rgba(245,179,53,{opacity_m:.2f}); "
-                f"color:{'#f5b335' if counts['moderate'] > 0 else 'rgba(255,255,255,0.2)'}; "
+                f"color:{'#D97706' if counts['moderate'] > 0 else 'rgba(17, 24, 39, 0.23)'}; "
                 "border-radius:4px; font-size:11px; font-weight:600; padding:3px 6px;"
             )
             mod_lbl.setToolTip(f"{counts['moderate']} moderate-risk in {prog}")
@@ -617,7 +617,7 @@ class DashboardPage(PredictionMixin, QWidget):
             low_lbl = QLabel(str(counts["low"]))
             low_lbl.setAlignment(Qt.AlignmentFlag.AlignCenter)
             low_lbl.setStyleSheet(
-                "color:rgba(52,211,153,0.60); font-size:11px; padding:3px 6px;")
+                "color:rgba(22, 163, 74, 0.6); font-size:11px; padding:3px 6px;")
             self._heatmap_grid.addWidget(low_lbl, row_idx, 3)
 
             # Total cell
@@ -625,7 +625,7 @@ class DashboardPage(PredictionMixin, QWidget):
             total_lbl   = QLabel(f"{counts['total']}  ({at_risk_pct:.0f}%↑)")
             total_lbl.setAlignment(Qt.AlignmentFlag.AlignCenter)
             total_lbl.setStyleSheet(
-                "color:rgba(255,255,255,0.40); font-size:11px; padding:3px 6px;")
+                "color:#6B7280; font-size:11px; padding:3px 6px;")
             total_lbl.setToolTip(
                 f"{at_risk_pct:.1f}% of {prog} students are at risk")
             self._heatmap_grid.addWidget(total_lbl, row_idx, 4)
@@ -687,11 +687,11 @@ class DashboardPage(PredictionMixin, QWidget):
 
         high_series = QSplineSeries()
         high_series.setName(RISK_HIGH_LABEL)
-        high_series.setColor(QColor("#ff5b5b"))
+        high_series.setColor(QColor("#DC2626"))
 
         mod_series = QSplineSeries()
         mod_series.setName(RISK_MODERATE_LABEL)
-        mod_series.setColor(QColor("#f5b335"))
+        mod_series.setColor(QColor("#D97706"))
 
         for i, (h, m) in enumerate(zip(high_vals, mod_vals)):
             high_series.append(i, h)
@@ -714,14 +714,14 @@ class DashboardPage(PredictionMixin, QWidget):
         chart.setMargins(QMargins(0, 0, 0, 0))
         chart.legend().setVisible(True)
         chart.legend().setAlignment(Qt.AlignmentFlag.AlignTop)
-        chart.legend().setLabelColor(QColor("#c9d0e0"))
+        chart.legend().setLabelColor(QColor("#374151"))
         chart.legend().setFont(QFont("Segoe UI", 9))
 
         ax = QBarCategoryAxis()
         ax.append(labels)
-        ax.setLabelsColor(QColor("#a0aabe"))
+        ax.setLabelsColor(QColor("#6B7280"))
         ax.setLabelsFont(QFont("Segoe UI", 8))
-        ax.setGridLineColor(QColor(255, 255, 255, 8))
+        ax.setGridLineColor(QColor(17, 24, 39, 9))
         chart.addAxis(ax, Qt.AlignmentFlag.AlignBottom)
         high_series.attachAxis(ax)
         mod_series.attachAxis(ax)
@@ -730,9 +730,9 @@ class DashboardPage(PredictionMixin, QWidget):
         ay_axis = QValueAxis()
         ay_axis.setRange(0, max_val * 1.25)
         ay_axis.setTickCount(5)
-        ay_axis.setLabelsColor(QColor("#a0aabe"))
+        ay_axis.setLabelsColor(QColor("#6B7280"))
         ay_axis.setLabelsFont(QFont("Segoe UI", 8))
-        ay_axis.setGridLineColor(QColor(255, 255, 255, 8))
+        ay_axis.setGridLineColor(QColor(17, 24, 39, 9))
         ay_axis.setLabelFormat("%d")
         chart.addAxis(ay_axis, Qt.AlignmentFlag.AlignLeft)
         high_series.attachAxis(ay_axis)
@@ -792,9 +792,9 @@ class DashboardPage(PredictionMixin, QWidget):
             )
 
             dot_color = (
-                "rgba(255,255,255,0.2)" if portal is None else
-                "#34d399" if pct >= 100 else
-                "#f5b335" if pct >= 75 else "#ff5b5b"
+                "rgba(17, 24, 39, 0.23)" if portal is None else
+                "#16A34A" if pct >= 100 else
+                "#D97706" if pct >= 75 else "#DC2626"
             )
             w["dot"].setStyleSheet(
                 f"color:{dot_color}; font-size:9px; background:transparent;")
@@ -804,8 +804,8 @@ class DashboardPage(PredictionMixin, QWidget):
             )
 
             bar_color = (
-                "#34d399" if pct >= 75 else
-                "#f5b335" if pct >= 40 or rows > 0 else "#ff5b5b"
+                "#16A34A" if pct >= 75 else
+                "#D97706" if pct >= 40 or rows > 0 else "#DC2626"
             )
             w["bar"].setValue(pct)
             w["bar"].setStyleSheet(f"""
@@ -820,12 +820,12 @@ class DashboardPage(PredictionMixin, QWidget):
 
             ts = _ts(portal)
             if rows == 0:
-                status_text, status_color = "Not uploaded", "rgba(255,255,255,0.25)"
+                status_text, status_color = "Not uploaded", "rgba(17, 24, 39, 0.287)"
             elif pct >= 100:
-                status_text, status_color = f"Complete · {ts or '—'}", "#34d399"
+                status_text, status_color = f"Complete · {ts or '—'}", "#16A34A"
             else:
                 status_text  = f"{pct}% · {master_rows - rows:,} missing"
-                status_color = "#f5b335"
+                status_color = "#D97706"
 
             w["status"].setText(status_text)
             w["status"].setStyleSheet(
@@ -834,8 +834,8 @@ class DashboardPage(PredictionMixin, QWidget):
         ready   = store.ready_count()
         total_r = sum(_rows(portal_data[k]) for k in portal_data)
         color   = (
-            "#34d399" if ready == 4 else
-            "#f5b335" if ready >= 2 else "rgba(255,255,255,0.4)"
+            "#16A34A" if ready == 4 else
+            "#D97706" if ready >= 2 else "rgba(17, 24, 39, 0.46)"
         )
         self._coverage_summary_lbl.setText(
             f"{ready}/4 portals uploaded  ·  {total_r:,} total records")
@@ -991,9 +991,9 @@ class DashboardPage(PredictionMixin, QWidget):
 
         self._filter_banner = QLabel("")
         self._filter_banner.setStyleSheet(
-            "color:#4f8cff; font-size:11px; "
-            "background:rgba(79,140,255,0.08); "
-            "border:1px solid rgba(79,140,255,0.20); "
+            "color:#4F46E5; font-size:11px; "
+            "background:rgba(79, 70, 229, 0.08); "
+            "border:1px solid rgba(79, 70, 229, 0.2); "
             "border-radius:6px; padding:5px 10px;"
         )
         self._filter_banner.hide()
@@ -1032,7 +1032,7 @@ class DashboardPage(PredictionMixin, QWidget):
         self.model_status = QLabel("Model Active")
         self.model_status.setObjectName("modelStatus")
         self.model_status.setStyleSheet(
-            "#modelStatus { color:#2ecc71; font-weight:bold; font-size:12px; }")
+            "#modelStatus { color:#16A34A; font-weight:bold; font-size:12px; }")
         self.opacity_effect = QGraphicsOpacityEffect(self.model_status)
         self.model_status.setGraphicsEffect(self.opacity_effect)
         anim = QPropertyAnimation(self.opacity_effect, b"opacity")
@@ -1112,7 +1112,7 @@ class DashboardPage(PredictionMixin, QWidget):
         # Label
         term_lbl = QLabel("Academic Term:")
         term_lbl.setStyleSheet(
-            "color:rgba(255,255,255,0.45); font-size:12px; background:transparent;")
+            "color:#6B7280; font-size:12px; background:transparent;")
 
         # Shared combo style
         _combo_style = """
@@ -1174,7 +1174,7 @@ class DashboardPage(PredictionMixin, QWidget):
 
         self._term_status_lbl = QLabel("Connecting to database…")
         self._term_status_lbl.setStyleSheet(
-            "color:rgba(255,255,255,0.35); font-size:11px; background:transparent;")
+            "color:#6B7280; font-size:11px; background:transparent;")
 
         lo.addWidget(term_lbl)
         lo.addWidget(self._term_ay_combo)
@@ -1240,7 +1240,7 @@ class DashboardPage(PredictionMixin, QWidget):
 
         strip_label = QLabel("RECENT SCORES")
         strip_label.setStyleSheet(
-            "color:rgba(255,255,255,0.30); font-size:10px; font-weight:700; "
+            "color:#9CA3AF; font-size:10px; font-weight:700; "
             "letter-spacing:0.8px; background:transparent;")
         outer.addWidget(strip_label)
 
@@ -1256,10 +1256,10 @@ class DashboardPage(PredictionMixin, QWidget):
 
     def _update_model_status_card(self, result) -> None:
         self._model_status_dot.setStyleSheet(
-            "color:#34d399; font-size:11px; background:transparent;")
+            "color:#16A34A; font-size:11px; background:transparent;")
         self._model_status_text.setText("Active")
         self._model_status_text.setStyleSheet(
-            "color:#34d399; font-size:12px; font-weight:600; background:transparent;")
+            "color:#16A34A; font-size:12px; font-weight:600; background:transparent;")
         self._model_term_lbl.setText(f"Term: {SystemConfig.term_label()}")
 
         last_run = DataStore.get().last_prediction_run
@@ -1273,10 +1273,10 @@ class DashboardPage(PredictionMixin, QWidget):
             empty.setObjectName("analyticsText")
             self._score_strip_host.layout().addWidget(empty)
         else:
-            colors = {"high_risk": "#ff5b5b", "moderate_risk": "#f5b335"}
+            colors = {"high_risk": "#DC2626", "moderate_risk": "#D97706"}
             for p in preds:
                 score = p.get("score", 0)
-                color = colors.get(p.get("category", "low_risk"), "#34d399")
+                color = colors.get(p.get("category", "low_risk"), "#16A34A")
                 bar = QFrame()
                 bar.setFixedWidth(14)
                 bar.setFixedHeight(max(6, int(40 * min(score, 100) / 100)))
@@ -1288,10 +1288,10 @@ class DashboardPage(PredictionMixin, QWidget):
 
     def _show_empty_model_status(self) -> None:
         self._model_status_dot.setStyleSheet(
-            "color:rgba(255,255,255,0.25); font-size:11px; background:transparent;")
+            "color:#9CA3AF; font-size:11px; background:transparent;")
         self._model_status_text.setText("Idle")
         self._model_status_text.setStyleSheet(
-            "color:rgba(255,255,255,0.40); font-size:12px; background:transparent;")
+            "color:#6B7280; font-size:12px; background:transparent;")
         self._model_term_lbl.setText(f"Term: {SystemConfig.term_label()}")
         self._model_lastrun_lbl.setText("Last run: Not yet run")
         self._clear_layout(self._score_strip_host.layout())
@@ -1307,16 +1307,16 @@ class DashboardPage(PredictionMixin, QWidget):
         lo = QHBoxLayout()
         self._metric_1 = MetricCard(
             "Overall Risk Score", "—", "Pending",
-            "Run prediction to update", accent="#4f8cff")
+            "Run prediction to update", accent="#4F46E5")
         self._metric_2 = MetricCard(
             "At-Risk Students", "—", "Pending",
-            "Run prediction to update", accent="#f5b335")
+            "Run prediction to update", accent="#D97706")
         self._metric_3 = MetricCard(
             "High-Risk Students", "—", "Pending",
-            "Run prediction to update", accent="#ff5b5b")
+            "Run prediction to update", accent="#DC2626")
         self._metric_4 = MetricCard(
             "Interventions Logged", "—", "No logs yet",
-            "Counselor activity this term", accent="#34d399")
+            "Counselor activity this term", accent="#16A34A")
         for card in (self._metric_1, self._metric_2,
                      self._metric_3, self._metric_4):
             lo.addWidget(card)
@@ -1480,7 +1480,7 @@ class DashboardPage(PredictionMixin, QWidget):
 
         self._coverage_summary_lbl = QLabel("0/4 portals uploaded  ·  0 total records")
         self._coverage_summary_lbl.setStyleSheet(
-            "color:rgba(255,255,255,0.4); font-size:12px; background:transparent;")
+            "color:#6B7280; font-size:12px; background:transparent;")
         title_row.addWidget(self._coverage_summary_lbl)
         outer.addLayout(title_row)
 
@@ -1514,15 +1514,15 @@ class DashboardPage(PredictionMixin, QWidget):
             dot = QLabel("●")
             dot.setFixedWidth(14)
             dot.setStyleSheet(
-                "color:rgba(255,255,255,0.2); font-size:9px; background:transparent;")
+                "color:#9CA3AF; font-size:9px; background:transparent;")
 
             title_lbl = QLabel(title)
             title_lbl.setStyleSheet(
-                "color:#e8eaf0; font-size:13px; font-weight:bold; background:transparent;")
+                "color:#374151; font-size:13px; font-weight:bold; background:transparent;")
 
             count_lbl = QLabel("—")
             count_lbl.setStyleSheet(
-                "color:rgba(255,255,255,0.4); font-size:11px; background:transparent;")
+                "color:#6B7280; font-size:11px; background:transparent;")
             count_lbl.setAlignment(
                 Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
 
@@ -1533,7 +1533,7 @@ class DashboardPage(PredictionMixin, QWidget):
 
             sub_lbl = QLabel(subtitle)
             sub_lbl.setStyleSheet(
-                "color:rgba(255,255,255,0.3); font-size:11px; background:transparent;")
+                "color:#9CA3AF; font-size:11px; background:transparent;")
             plo.addWidget(sub_lbl)
 
             bar = QProgressBar()
@@ -1554,7 +1554,7 @@ class DashboardPage(PredictionMixin, QWidget):
             status_lbl = QLabel("Not uploaded")
             status_lbl.setWordWrap(True)
             status_lbl.setStyleSheet(
-                "color:rgba(255,255,255,0.25); font-size:11px; background:transparent;")
+                "color:#9CA3AF; font-size:11px; background:transparent;")
             plo.addWidget(status_lbl)
 
             cards_row.addWidget(pcard, 1)
@@ -1571,7 +1571,7 @@ class DashboardPage(PredictionMixin, QWidget):
     # ── UI factory helpers ────────────────────────────────────────────────────
 
     @staticmethod
-    def _analytics_panel(min_height: int = 0, accent: str = "#4f8cff") -> QFrame:
+    def _analytics_panel(min_height: int = 0, accent: str = "#4F46E5") -> QFrame:
         panel = QFrame()
         panel.setObjectName("analyticsPanel")
         panel.setStyleSheet(f"#analyticsPanel {{ border-top: 4px solid {accent}; }}")
@@ -1580,7 +1580,7 @@ class DashboardPage(PredictionMixin, QWidget):
         shadow.setBlurRadius(26)
         shadow.setXOffset(0)
         shadow.setYOffset(6)
-        shadow.setColor(QColor(0, 0, 0, 90))
+        shadow.setColor(QColor(17, 24, 39, 32))
         panel.setGraphicsEffect(shadow)
 
         if min_height:
@@ -1600,7 +1600,7 @@ class DashboardPage(PredictionMixin, QWidget):
         if hint:
             h = QLabel(hint)
             h.setStyleSheet(
-                "color:rgba(255,255,255,0.25); font-size:10px; background:transparent;")
+                "color:#9CA3AF; font-size:10px; background:transparent;")
             row.addWidget(h)
         return row
 

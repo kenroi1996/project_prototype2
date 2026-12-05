@@ -56,7 +56,7 @@ def _section_label(text: str) -> QLabel:
     """
     lbl = QLabel(text)
     lbl.setStyleSheet(
-        "color:rgba(255,255,255,0.32); font-size:10px; font-weight:800; "
+        "color:#6B7280; font-size:10px; font-weight:800; "
         "letter-spacing:1.5px; background:transparent; padding-top:4px;"
     )
     return lbl
@@ -67,7 +67,7 @@ def _section_label(text: str) -> QLabel:
 # ══════════════════════════════════════════════════════════════════════════════
 
 class _SummaryCard(QFrame):
-    def __init__(self, title: str, accent: str = "#4f8cff", parent=None):
+    def __init__(self, title: str, accent: str = "#4F46E5", parent=None):
         super().__init__(parent)
         self._accent = accent
         self.setObjectName("analyticsPanel")
@@ -97,7 +97,7 @@ class _SummaryCard(QFrame):
         self._title_lbl = QLabel(title)
         self._title_lbl.setWordWrap(True)
         self._title_lbl.setStyleSheet(
-            "color:rgba(255,255,255,0.45); font-size:11px; "
+            "color:#6B7280; font-size:11px; "
             "font-weight:600; letter-spacing:0.5px; background:transparent;")
         lo.addWidget(self._title_lbl)
 
@@ -108,7 +108,7 @@ class _SummaryCard(QFrame):
         self._sub_lbl = QLabel("")
         self._sub_lbl.setWordWrap(True)
         self._sub_lbl.setStyleSheet(
-            "color:rgba(255,255,255,0.35); font-size:11px; background:transparent;")
+            "color:#6B7280; font-size:11px; background:transparent;")
 
         lo.addWidget(self._value_lbl)
         lo.addWidget(self._sub_lbl)
@@ -127,7 +127,7 @@ class _SummaryCard(QFrame):
 # Shared panel / chart helpers
 # ══════════════════════════════════════════════════════════════════════════════
 
-def _panel(min_height: int = 0, accent: str = "#4f8cff") -> QFrame:
+def _panel(min_height: int = 0, accent: str = "#4F46E5") -> QFrame:
     f = QFrame()
     f.setObjectName("analyticsPanel")
     f.setStyleSheet(f"#analyticsPanel {{ border-top: 4px solid {accent}; }}")
@@ -149,7 +149,7 @@ def _panel_header(title: str, hint: str = "") -> QHBoxLayout:
     if hint:
         h = QLabel(hint)
         h.setStyleSheet(
-            "color:rgba(255,255,255,0.25); font-size:10px; background:transparent;")
+            "color:#9CA3AF; font-size:10px; background:transparent;")
         row.addWidget(h)
     return row
 
@@ -206,9 +206,9 @@ def _value_axis(max_val: float, label_fmt: str = "%d") -> QValueAxis:
     ax = QValueAxis()
     ax.setRange(0, max_val * 1.15)
     ax.setTickCount(5)
-    ax.setLabelsColor(QColor("#a0aabe"))
+    ax.setLabelsColor(QColor("#6B7280"))
     ax.setLabelsFont(QFont("Segoe UI", 8))
-    ax.setGridLineColor(QColor(255, 255, 255, 8))
+    ax.setGridLineColor(QColor(17, 24, 39, 9))
     ax.setLabelFormat(label_fmt)
     return ax
 
@@ -216,9 +216,9 @@ def _value_axis(max_val: float, label_fmt: str = "%d") -> QValueAxis:
 def _category_axis(labels: list[str], angle: int = 0) -> QBarCategoryAxis:
     ax = QBarCategoryAxis()
     ax.append(labels)
-    ax.setLabelsColor(QColor("#a0aabe"))
+    ax.setLabelsColor(QColor("#6B7280"))
     ax.setLabelsFont(QFont("Segoe UI", 8))
-    ax.setGridLineColor(QColor(255, 255, 255, 0))
+    ax.setGridLineColor(QColor(17, 24, 39, 0))
     if angle:
         ax.setLabelsAngle(angle)
     return ax
@@ -230,14 +230,14 @@ def _dist_color(dist_km: float | None) -> str:
     _MapCanvas, so the ranked list and the map legend are consistent.
     """
     if dist_km is None:
-        return "rgba(255,255,255,0.35)"
+        return "rgba(17, 24, 39, 0.402)"
     if dist_km <= 20:
-        return "#4f8cff"
+        return "#4F46E5"
     if dist_km <= 60:
-        return "#34d399"
+        return "#16A34A"
     if dist_km <= 120:
-        return "#f5b335"
-    return "#ff5b5b"
+        return "#D97706"
+    return "#DC2626"
 
 
 def _filter_by_distance(rows: list[dict], lo: float | None, hi: float | None) -> list[dict]:
@@ -370,16 +370,16 @@ class AnalyticsPage(QWidget):
         self._refresh_btn.setCursor(Qt.CursorShape.PointingHandCursor)
         self._refresh_btn.setStyleSheet("""
             QPushButton {
-                background:rgba(255,255,255,0.05);
-                border:1px solid rgba(255,255,255,0.12); border-radius:9px;
-                color:rgba(255,255,255,0.65); font-size:12px; font-weight:600;
+                background:#FFFFFF;
+                border:1px solid #E5E7EF; border-radius:9px;
+                color:#374151; font-size:12px; font-weight:600;
                 padding:0 16px;
             }
             QPushButton:hover {
-                background:rgba(79,140,255,0.14);
-                border-color:rgba(79,140,255,0.40); color:#6eb5ff;
+                background:rgba(79, 70, 229, 0.14);
+                border-color:rgba(79, 70, 229, 0.4); color:#4F46E5;
             }
-            QPushButton:disabled { color:rgba(255,255,255,0.20); }
+            QPushButton:disabled { color:#9CA3AF; }
         """)
         self._refresh_btn.clicked.connect(self._load)
         hdr.addWidget(self._refresh_btn)
@@ -391,8 +391,8 @@ class AnalyticsPage(QWidget):
         fbar.setGraphicsEffect(_make_shadow(blur=18, y_offset=3, alpha=60))
         fbar.setStyleSheet("""
             QFrame#dashTermBar {
-                background:rgba(255,255,255,0.03);
-                border:1px solid rgba(255,255,255,0.07); border-radius:10px;
+                background:#FFFFFF;
+                border:1px solid #E5E7EF; border-radius:10px;
             }
         """)
         flo = QHBoxLayout(fbar)
@@ -400,20 +400,20 @@ class AnalyticsPage(QWidget):
 
         term_lbl = QLabel("Term Filter:")
         term_lbl.setStyleSheet(
-            "color:rgba(255,255,255,0.45); font-size:12px; font-weight:600; background:transparent;")
+            "color:#6B7280; font-size:12px; font-weight:600; background:transparent;")
 
         _combo_ss = """
             QComboBox {
-                background:rgba(255,255,255,0.06);
-                border:1px solid rgba(255,255,255,0.12);
-                border-radius:6px; color:#e8eaf0;
+                background:#FFFFFF;
+                border:1px solid #E5E7EF;
+                border-radius:6px; color:#374151;
                 font-size:12px; padding:4px 10px; min-height:28px;
             }
-            QComboBox:hover { border-color:rgba(79,140,255,0.35); }
+            QComboBox:hover { border-color:rgba(79, 70, 229, 0.35); }
             QComboBox::drop-down { border:none; width:16px; }
             QComboBox QAbstractItemView {
-                background:#1a1f35; color:#e8eaf0;
-                selection-background-color:rgba(79,140,255,0.18);
+                background:#FFFFFF; color:#374151;
+                selection-background-color:rgba(79, 70, 229, 0.18);
             }
         """
 
@@ -435,23 +435,23 @@ class AnalyticsPage(QWidget):
         self._load_btn.setGraphicsEffect(_make_shadow(blur=16, y_offset=3, alpha=110))
         self._load_btn.setStyleSheet("""
             QPushButton {
-                background:#4f8cff;
+                background:#4F46E5;
                 border:none;
                 border-radius:8px; color:white;
                 font-size:12px; font-weight:700; padding:0 20px;
             }
-            QPushButton:hover { background:rgba(79,140,255,0.85); }
-            QPushButton:pressed { background:rgba(79,140,255,0.70); }
+            QPushButton:hover { background:rgba(79, 70, 229, 0.85); }
+            QPushButton:pressed { background:rgba(79, 70, 229, 0.7); }
             QPushButton:disabled {
-                background:rgba(255,255,255,0.06);
-                color:rgba(255,255,255,0.25);
+                background:#FFFFFF;
+                color:#9CA3AF;
             }
         """)
         self._load_btn.clicked.connect(self._load)
 
         self._status_lbl = QLabel("Loading available terms…")
         self._status_lbl.setStyleSheet(
-            "color:rgba(255,255,255,0.35); font-size:11px; background:transparent;")
+            "color:#6B7280; font-size:11px; background:transparent;")
 
         flo.addWidget(term_lbl)
         flo.addWidget(self._ay_combo)
@@ -472,8 +472,8 @@ class AnalyticsPage(QWidget):
         abar.setGraphicsEffect(_make_shadow(blur=18, y_offset=3, alpha=60))
         abar.setStyleSheet("""
             QFrame#dashTermBar {
-                background:rgba(255,255,255,0.03);
-                border:1px solid rgba(255,255,255,0.07); border-radius:10px;
+                background:#FFFFFF;
+                border:1px solid #E5E7EF; border-radius:10px;
             }
         """)
         alo = QHBoxLayout(abar)
@@ -481,7 +481,7 @@ class AnalyticsPage(QWidget):
 
         adv_lbl = QLabel("Advanced:")
         adv_lbl.setStyleSheet(
-            "color:rgba(255,255,255,0.45); font-size:12px; font-weight:600; background:transparent;")
+            "color:#6B7280; font-size:12px; font-weight:600; background:transparent;")
 
         self._risk_combo = QComboBox()
         self._risk_combo.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -523,11 +523,11 @@ class AnalyticsPage(QWidget):
         self._clear_filters_btn.setCursor(Qt.CursorShape.PointingHandCursor)
         self._clear_filters_btn.setStyleSheet("""
             QPushButton {
-                background:rgba(255,255,255,0.04);
-                border:1px solid rgba(255,255,255,0.10); border-radius:6px;
-                color:rgba(255,255,255,0.50); font-size:11px; padding:0 12px;
+                background:#FFFFFF;
+                border:1px solid #E5E7EF; border-radius:6px;
+                color:#4B5563; font-size:11px; padding:0 12px;
             }
-            QPushButton:hover { background:rgba(255,255,255,0.08); color:#e8eaf0; }
+            QPushButton:hover { background:#F3F4F8; color:#374151; }
         """)
         self._clear_filters_btn.clicked.connect(self._on_clear_filters)
 
@@ -558,10 +558,10 @@ class AnalyticsPage(QWidget):
         self._content_lo.addWidget(_section_label("OVERVIEW"))
         self._metric_lo = QHBoxLayout()
         self._metric_lo.setSpacing(16)
-        self._card_total    = _SummaryCard("TOTAL STUDENTS SCORED", "#4f8cff")
-        self._card_atrisk   = _SummaryCard("AT-RISK STUDENTS",      "#f5b335")
-        self._card_coverage = _SummaryCard("INTERVENTION COVERAGE", "#34d399")
-        self._card_avg_gpa  = _SummaryCard("AVG HIGH SCHOOL GPA",   "#a78bfa")
+        self._card_total    = _SummaryCard("TOTAL STUDENTS SCORED", "#4F46E5")
+        self._card_atrisk   = _SummaryCard("AT-RISK STUDENTS",      "#D97706")
+        self._card_coverage = _SummaryCard("INTERVENTION COVERAGE", "#16A34A")
+        self._card_avg_gpa  = _SummaryCard("AVG HIGH SCHOOL GPA",   "#4F46E5")
         for c in (self._card_total, self._card_atrisk,
                   self._card_coverage, self._card_avg_gpa):
             self._metric_lo.addWidget(c, 1)
@@ -931,7 +931,7 @@ class AnalyticsPage(QWidget):
         counts  = [r["count"] for r in rows]
 
         bar_set = QBarSet("")
-        bar_set.setColor(QColor("#4f8cff"))
+        bar_set.setColor(QColor("#4F46E5"))
         for c in counts:
             bar_set.append(c)
         bar_set.hovered.connect(
@@ -950,9 +950,9 @@ class AnalyticsPage(QWidget):
 
         cat_ax = QBarCategoryAxis()
         cat_ax.append(labels)
-        cat_ax.setLabelsColor(QColor("#a0aabe"))
+        cat_ax.setLabelsColor(QColor("#6B7280"))
         cat_ax.setLabelsFont(QFont("Segoe UI", 8))
-        cat_ax.setGridLineColor(QColor(255, 255, 255, 0))
+        cat_ax.setGridLineColor(QColor(17, 24, 39, 0))
         chart.addAxis(cat_ax, Qt.AlignmentFlag.AlignLeft)
         series.attachAxis(cat_ax)
 
@@ -994,7 +994,7 @@ class AnalyticsPage(QWidget):
         ]:
             lbl = QLabel(txt)
             lbl.setStyleSheet(
-                "color:rgba(255,255,255,0.30); font-size:10px; "
+                "color:#9CA3AF; font-size:10px; "
                 "font-weight:700; background:transparent;")
             if fixed_w:
                 lbl.setFixedWidth(fixed_w)
@@ -1023,7 +1023,7 @@ class AnalyticsPage(QWidget):
             # same widgets/order/widths as before.
             row_widget = QFrame()
             row_widget.setStyleSheet(
-                f"background:{'rgba(255,255,255,0.02)' if i % 2 else 'transparent'}; "
+                f"background:{'rgba(17, 24, 39, 0.023)' if i % 2 else 'transparent'}; "
                 "border-radius:6px;"
             )
             rlo = QHBoxLayout(row_widget)
@@ -1032,12 +1032,12 @@ class AnalyticsPage(QWidget):
 
             name = QLabel(muni[:24])
             name.setStyleSheet(
-                "color:rgba(255,255,255,0.75); font-size:11px; background:transparent;")
+                "color:#374151; font-size:11px; background:transparent;")
             name.setMinimumWidth(110)
 
             risk_color = (
                 RISK_HIGH_HEX if rate >= 60 else
-                RISK_MODERATE_HEX if rate >= 35 else "#4f8cff"
+                RISK_MODERATE_HEX if rate >= 35 else "#4F46E5"
             )
             bar = QProgressBar()
             bar.setRange(0, 100)
@@ -1046,7 +1046,7 @@ class AnalyticsPage(QWidget):
             bar.setTextVisible(False)
             bar.setStyleSheet(f"""
                 QProgressBar {{
-                    background:rgba(255,255,255,0.08);
+                    background:#F3F4F8;
                     border-radius:4px; border:none;
                 }}
                 QProgressBar::chunk {{
@@ -1070,7 +1070,7 @@ class AnalyticsPage(QWidget):
 
             cnt_lbl = QLabel(str(total))
             cnt_lbl.setStyleSheet(
-                "color:rgba(255,255,255,0.40); font-size:11px; background:transparent;")
+                "color:#6B7280; font-size:11px; background:transparent;")
             cnt_lbl.setFixedWidth(40)
 
             # ── Option 3: distance badge ───────────────────────────────
@@ -1137,7 +1137,7 @@ class AnalyticsPage(QWidget):
         chart.addSeries(series)
         chart.legend().setVisible(True)
         chart.legend().setAlignment(Qt.AlignmentFlag.AlignTop)
-        chart.legend().setLabelColor(QColor("#c9d0e0"))
+        chart.legend().setLabelColor(QColor("#374151"))
         chart.legend().setFont(QFont("Segoe UI", 8))
 
         cat_ax = _category_axis(labels, angle=-20 if len(labels) > 4 else 0)
@@ -1196,14 +1196,14 @@ class AnalyticsPage(QWidget):
         chart.addSeries(series)
         chart.legend().setVisible(True)
         chart.legend().setAlignment(Qt.AlignmentFlag.AlignTop)
-        chart.legend().setLabelColor(QColor("#c9d0e0"))
+        chart.legend().setLabelColor(QColor("#374151"))
         chart.legend().setFont(QFont("Segoe UI", 8))
 
         cat_ax = QBarCategoryAxis()
         cat_ax.append(labels)
-        cat_ax.setLabelsColor(QColor("#a0aabe"))
+        cat_ax.setLabelsColor(QColor("#6B7280"))
         cat_ax.setLabelsFont(QFont("Segoe UI", 8))
-        cat_ax.setGridLineColor(QColor(255, 255, 255, 0))
+        cat_ax.setGridLineColor(QColor(17, 24, 39, 0))
         chart.addAxis(cat_ax, Qt.AlignmentFlag.AlignLeft)
         series.attachAxis(cat_ax)
 
@@ -1251,8 +1251,8 @@ class AnalyticsPage(QWidget):
         series = QPieSeries()
         series.setHoleSize(0.40)
 
-        palette = ["#ff5b5b", "#f5b335", "#4f8cff", "#34d399",
-                   "#a78bfa", "#f59e0b", "#22d3ee", "#f472b6"]
+        palette = ["#DC2626", "#D97706", "#4F46E5", "#16A34A",
+                   "#4F46E5", "#D97706", "#0D9488", "#DB2777"]
 
         for i, r in enumerate(at_risk_rows):
             cnt         = r["high"] + r["moderate"]
@@ -1261,7 +1261,7 @@ class AnalyticsPage(QWidget):
 
             slice_ = series.append(f"{strand_name}  ·  {pct}%", cnt)
             slice_.setBrush(QColor(palette[i % len(palette)]))
-            slice_.setPen(QColor("#13172a"))
+            slice_.setPen(QColor("#FFFFFF"))
             slice_.setLabelVisible(False)
 
             slice_.hovered.connect(
@@ -1279,7 +1279,7 @@ class AnalyticsPage(QWidget):
         chart.addSeries(series)
         chart.legend().setVisible(True)
         chart.legend().setAlignment(Qt.AlignmentFlag.AlignBottom)
-        chart.legend().setLabelColor(QColor("#c9d0e0"))
+        chart.legend().setLabelColor(QColor("#374151"))
         chart.legend().setFont(QFont("Segoe UI", 8))
 
         lo = self._strand_host.layout()
@@ -1330,7 +1330,7 @@ class AnalyticsPage(QWidget):
         chart.addSeries(series)
         chart.legend().setVisible(True)
         chart.legend().setAlignment(Qt.AlignmentFlag.AlignTop)
-        chart.legend().setLabelColor(QColor("#c9d0e0"))
+        chart.legend().setLabelColor(QColor("#374151"))
         chart.legend().setFont(QFont("Segoe UI", 9))
 
         cat_ax = _category_axis(labels, angle=-20 if len(labels) > 3 else 0)
@@ -1373,7 +1373,7 @@ class AnalyticsPage(QWidget):
         term_lbl = QLabel(f"{sem_s}  ·  AY {ay}" if sem_s else ay)
         term_lbl.setAlignment(Qt.AlignmentFlag.AlignCenter)
         term_lbl.setStyleSheet(
-            "color:rgba(255,255,255,0.40); font-size:11px; background:transparent;")
+            "color:#6B7280; font-size:11px; background:transparent;")
 
         # Circular accent badge behind the headline percentage, instead
         # of plain centered text — same value, same position in the
@@ -1392,7 +1392,7 @@ class AnalyticsPage(QWidget):
         sub.setWordWrap(True)
         sub.setAlignment(Qt.AlignmentFlag.AlignCenter)
         sub.setStyleSheet(
-            "color:rgba(255,255,255,0.40); font-size:12px; background:transparent;")
+            "color:#6B7280; font-size:12px; background:transparent;")
 
         bar = QProgressBar()
         bar.setRange(0, 100)
@@ -1412,14 +1412,14 @@ class AnalyticsPage(QWidget):
         detail = QLabel(f"{n:,} intervened  /  {total:,} high-risk")
         detail.setAlignment(Qt.AlignmentFlag.AlignCenter)
         detail.setStyleSheet(
-            "color:rgba(255,255,255,0.55); font-size:12px; background:transparent;")
+            "color:#4B5563; font-size:12px; background:transparent;")
 
         gap = total - n
         if gap > 0:
             gap_lbl = QLabel(f"{gap:,} students not yet analyzed")
             gap_lbl.setAlignment(Qt.AlignmentFlag.AlignCenter)
             gap_lbl.setStyleSheet(
-                "color:#f5b335; font-size:11px; background:transparent;")
+                "color:#D97706; font-size:11px; background:transparent;")
             self._cov_host_lo.addWidget(gap_lbl)
 
         self._cov_host_lo.addWidget(term_lbl)

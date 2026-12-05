@@ -20,10 +20,10 @@ class SettingsPage(QWidget):
     """Admin-only Settings page."""
 
     _ALL_TABS = [
-        ("assets/icons/user-management.svg", "User Management"),
-        ("assets/icons/security-lock.svg",    "Security"),
-        ("assets/icons/settings-gear.svg",    "System Config"),
-        ("assets/icons/activity-logs.svg",    "Activity Logs"),
+        ("assets/icons/dark/user-management.svg", "User Management"),
+        ("assets/icons/dark/security-lock.svg",    "Security"),
+        ("assets/icons/dark/settings-gear.svg",    "System Config"),
+        ("assets/icons/dark/activity-logs.svg",    "Activity Logs"),
     ]
     _COUNSELOR_TABS = {"Security"}
 
@@ -57,7 +57,7 @@ class SettingsPage(QWidget):
 
         title = QLabel("Settings")
         title.setStyleSheet(
-            "color: #e8eaf0; font-size:15px; font-weight:bold; "
+            "color: #374151; font-size:15px; font-weight:bold; "
             "background:transparent; padding: 0 8px 12px 8px;")
         side_lo.addWidget(title)
 
@@ -87,10 +87,10 @@ class SettingsPage(QWidget):
         header_lo.setContentsMargins(32, 24, 32, 20)
         self._page_title = QLabel(self._TABS[0][1] if self._TABS else "Settings")
         self._page_title.setStyleSheet(
-            "color: #e8eaf0; font-size:18px; font-weight:bold; background:transparent;")
+            "color: #374151; font-size:18px; font-weight:bold; background:transparent;")
         self._page_sub = QLabel("Manage accounts, roles, and access control")
         self._page_sub.setStyleSheet(
-            "color: rgba(255,255,255,0.40); font-size:12px; background:transparent;")
+            "color: #6B7280; font-size:12px; background:transparent;")
         header_lo.addWidget(self._page_title)
         header_lo.addWidget(self._page_sub)
         content_lo.addWidget(header)
@@ -155,34 +155,34 @@ class SettingsPage(QWidget):
     def _apply_styles(self):
         self.setStyleSheet("""
             #settingsSidebar {
-                background-color: #0e1120;
-                border-right: 1px solid rgba(255,255,255,0.07);
+                background-color: #FFFFFF;
+                border-right: 1px solid #E5E7EF;
             }
             QPushButton#settingsTabBtn {
                 background-color: transparent;
                 border: none; border-radius: 8px;
-                color: rgba(255,255,255,0.50);
+                color: #4B5563;
                 font-size: 12px; font-weight: 500;
                 text-align: left; padding: 0 10px;
             }
             QPushButton#settingsTabBtn:hover {
-                background-color: rgba(255,255,255,0.05);
-                color: rgba(255,255,255,0.80);
+                background-color: #FFFFFF;
+                color: #374151;
             }
             QPushButton#settingsTabBtn:checked {
-                background-color: rgba(79,140,255,0.15);
-                color: #4f8cff; font-weight: 700;
-                border-left: 3px solid #4f8cff;
+                background-color: rgba(79, 70, 229, 0.15);
+                color: #4F46E5; font-weight: 700;
+                border-left: 3px solid #4F46E5;
             }
-            #settingsContent { background-color: #0e1120; }
-            #settingsHeader  { background-color: #0e1120; }
+            #settingsContent { background-color: #FFFFFF; }
+            #settingsHeader  { background-color: #FFFFFF; }
             QScrollBar:vertical { background: transparent; width: 8px; }
             QScrollBar::handle:vertical {
-                background: rgba(255,255,255,0.10);
+                background: #F3F4F8;
                 border-radius: 4px; min-height: 30px;
             }
             QScrollBar::handle:vertical:hover {
-                background: rgba(255,255,255,0.20);
+                background: #E8EAF4;
             }
             QScrollBar::add-line:vertical,
             QScrollBar::sub-line:vertical { height: 0; }

@@ -48,7 +48,7 @@ class _FileLoaderThread(QThread):
 # =====================================
 
 class _PreviewSpinner(QWidget):
-    def __init__(self, size=56, color="#4f8cff", parent=None):
+    def __init__(self, size=56, color="#4F46E5", parent=None):
         super().__init__(parent)
         self._angle = 0
         self._color = QColor(color)
@@ -69,7 +69,7 @@ class _PreviewSpinner(QWidget):
         margin = 8
         rect   = self.rect().adjusted(margin, margin, -margin, -margin)
 
-        track = QPen(QColor(255, 255, 255, 20))
+        track = QPen(QColor(17, 24, 39, 23))
         track.setWidth(4)
         track.setCapStyle(Qt.PenCapStyle.RoundCap)
         painter.setPen(track)
@@ -82,7 +82,7 @@ class _PreviewSpinner(QWidget):
         painter.drawArc(rect, -self._angle * 16, -100 * 16)
 
         inner_rect = rect.adjusted(8, 8, -8, -8)
-        arc2 = QPen(QColor(255, 255, 255, 40))
+        arc2 = QPen(QColor(17, 24, 39, 46))
         arc2.setWidth(2)
         arc2.setCapStyle(Qt.PenCapStyle.RoundCap)
         painter.setPen(arc2)
@@ -147,13 +147,13 @@ def _compute_stats(headers, all_rows, max_rows):
 # STAT TILE
 # =====================================
 
-def _stat_tile(value: str, label: str, accent: str = "rgba(255,255,255,0.75)") -> QFrame:
+def _stat_tile(value: str, label: str, accent: str = "rgba(17, 24, 39, 0.862)") -> QFrame:
     tile = QFrame()
     tile.setObjectName("previewStatTile")
     tile.setStyleSheet("""
         #previewStatTile {
-            background-color: rgba(255, 255, 255, 0.04);
-            border: 1px solid rgba(255, 255, 255, 0.08);
+            background-color: #FFFFFF;
+            border: 1px solid #E5E7EF;
             border-radius: 10px;
         }
     """)
@@ -165,7 +165,7 @@ def _stat_tile(value: str, label: str, accent: str = "rgba(255,255,255,0.75)") -
     val.setStyleSheet(f"color: {accent}; font-size: 18px; font-weight: bold;")
 
     lbl = QLabel(label)
-    lbl.setStyleSheet("color: rgba(255,255,255,0.4); font-size: 11px;")
+    lbl.setStyleSheet("color: #6B7280; font-size: 11px;")
 
     layout.addWidget(val)
     layout.addWidget(lbl)
@@ -203,7 +203,7 @@ class DatasetPreviewDialog(QDialog):
 
         self._file_path = file_path
         self._config    = config
-        self._accent    = config.get("accent", "#4f8cff")
+        self._accent    = config.get("accent", "#4F46E5")
 
         # Frameless, translucent, modal
         self.setWindowFlags(
@@ -317,7 +317,7 @@ class DatasetPreviewDialog(QDialog):
         self._loading_label = QLabel("Reading dataset...")
         self._loading_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self._loading_label.setStyleSheet("""
-            color: #e8eaf0;
+            color: #374151;
             font-size: 14px;
             font-weight: 600;
             background: transparent;
@@ -327,7 +327,7 @@ class DatasetPreviewDialog(QDialog):
         self._loading_sub = QLabel("Please wait")
         self._loading_sub.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self._loading_sub.setStyleSheet("""
-            color: rgba(255,255,255,0.4);
+            color: #6B7280;
             font-size: 12px;
             background: transparent;
         """)
@@ -348,8 +348,8 @@ class DatasetPreviewDialog(QDialog):
     def _apply_loading_styles(self):
         self.setStyleSheet("""
             #previewCard {
-                background-color: #13172a;
-                border: 1px solid rgba(255, 255, 255, 0.10);
+                background-color: #FFFFFF;
+                border: 1px solid #E5E7EF;
                 border-radius: 16px;
             }
         """)
@@ -462,8 +462,8 @@ class DatasetPreviewDialog(QDialog):
         stats_layout.setContentsMargins(24, 16, 24, 16)
         stats_layout.setSpacing(12)
 
-        missing_accent = "#ff5b5b" if self._missing > 0 else "#34d399"
-        dupes_accent   = "#f5b335" if self._dupes > 0   else "#34d399"
+        missing_accent = "#DC2626" if self._missing > 0 else "#16A34A"
+        dupes_accent   = "#D97706" if self._dupes > 0   else "#16A34A"
 
         stats_layout.addWidget(_stat_tile(f"{self._total:,}", "Total Rows", self._accent))
         stats_layout.addWidget(_stat_tile(str(len(self._headers)), "Columns", self._accent))
@@ -472,7 +472,7 @@ class DatasetPreviewDialog(QDialog):
         stats_layout.addWidget(_stat_tile(
             f"{min(100, self._total):,} / {self._total:,}",
             "Rows Previewed",
-            "rgba(255,255,255,0.6)",
+            "rgba(17, 24, 39, 0.69)",
         ))
 
         card_layout.addWidget(stats_bar)
@@ -637,7 +637,7 @@ class DatasetPreviewDialog(QDialog):
         for col, h in enumerate(self._headers):
             item = self._table.horizontalHeaderItem(col)
             if item and expected_fields and h not in expected_fields:
-                item.setForeground(QColor("#f5b335"))
+                item.setForeground(QColor("#D97706"))
 
         for row_i, row in enumerate(self._rows):
             for col_i, cell in enumerate(row):
@@ -648,7 +648,7 @@ class DatasetPreviewDialog(QDialog):
                 item.setTextAlignment(Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft)
 
                 if is_empty:
-                    item.setForeground(QColor("#ff5b5b"))
+                    item.setForeground(QColor("#DC2626"))
                     item.setFont(QFont("Segoe UI", 10, QFont.Weight.Bold))
 
                 self._table.setItem(row_i, col_i, item)
@@ -668,8 +668,8 @@ class DatasetPreviewDialog(QDialog):
                 if item.widget():
                     item.widget().deleteLater()
 
-            missing_accent = "#ff5b5b" if self._missing > 0 else "#34d399"
-            dupes_accent = "#f5b335" if self._dupes > 0 else "#34d399"
+            missing_accent = "#DC2626" if self._missing > 0 else "#16A34A"
+            dupes_accent = "#D97706" if self._dupes > 0 else "#16A34A"
 
             layout.addWidget(_stat_tile(f"{self._total:,}", "Total Rows", self._accent))
             layout.addWidget(_stat_tile(str(len(self._headers)), "Columns", self._accent))
@@ -678,7 +678,7 @@ class DatasetPreviewDialog(QDialog):
             layout.addWidget(_stat_tile(
                 f"{min(100, self._total):,} / {self._total:,}",
                 "Rows Previewed",
-                "rgba(255,255,255,0.6)",
+                "rgba(17, 24, 39, 0.69)",
             ))
 
     # ------------------------------------------------------------------
@@ -712,7 +712,7 @@ class DatasetPreviewDialog(QDialog):
         for col, h in enumerate(self._headers):
             item = table.horizontalHeaderItem(col)
             if item and expected_fields and h not in expected_fields:
-                item.setForeground(QColor("#f5b335"))
+                item.setForeground(QColor("#D97706"))
 
         for row_i, row in enumerate(self._rows):
             for col_i, cell in enumerate(row):
@@ -723,7 +723,7 @@ class DatasetPreviewDialog(QDialog):
                 item.setTextAlignment(Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft)
 
                 if is_empty:
-                    item.setForeground(QColor("#ff5b5b"))
+                    item.setForeground(QColor("#DC2626"))
                     item.setFont(QFont("Segoe UI", 10, QFont.Weight.Bold))
 
                 table.setItem(row_i, col_i, item)
@@ -741,13 +741,13 @@ class DatasetPreviewDialog(QDialog):
     def _divider(self) -> QFrame:
         line = QFrame()
         line.setFrameShape(QFrame.Shape.HLine)
-        line.setStyleSheet("color: rgba(255,255,255,0.07); margin: 0;")
+        line.setStyleSheet("color: #9CA3AF; margin: 0;")
         return line
 
     def _banner(self, text: str, level: str = "warning") -> QFrame:
         colors = {
-            "warning": ("rgba(245,179,53,0.10)",  "rgba(245,179,53,0.35)", "#e8c97a"),
-            "danger":  ("rgba(255,91,91,0.10)",   "rgba(255,91,91,0.35)",  "#ff7b7b"),
+            "warning": ("rgba(217, 119, 6, 0.1)",  "rgba(217, 119, 6, 0.35)", "#D97706"),
+            "danger":  ("rgba(220, 38, 38, 0.1)",   "rgba(220, 38, 38, 0.35)",  "#DC2626"),
         }
         bg, border, fg = colors.get(level, colors["warning"])
 

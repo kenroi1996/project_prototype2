@@ -29,16 +29,16 @@ def _category_from_label(label: str) -> str:
 
 def _badge_style(category: str) -> str:
     return {
-        "high_risk":     "color:#ff5b5b; background:rgba(255,91,91,0.12); "
-                         "border:1px solid rgba(255,91,91,0.30); border-radius:8px; "
+        "high_risk":     "color:#DC2626; background:rgba(220, 38, 38, 0.12); "
+                         "border:1px solid rgba(220, 38, 38, 0.3); border-radius:8px; "
                          "font-size:11px; font-weight:600; padding:3px 10px;",
-        "moderate_risk": "color:#f5b335; background:rgba(245,179,53,0.12); "
-                         "border:1px solid rgba(245,179,53,0.30); border-radius:8px; "
+        "moderate_risk": "color:#D97706; background:rgba(217, 119, 6, 0.12); "
+                         "border:1px solid rgba(217, 119, 6, 0.3); border-radius:8px; "
                          "font-size:11px; font-weight:600; padding:3px 10px;",
-        "low_risk":      "color:#34d399; background:rgba(52,211,153,0.12); "
-                         "border:1px solid rgba(52,211,153,0.30); border-radius:8px; "
+        "low_risk":      "color:#16A34A; background:rgba(22, 163, 74, 0.12); "
+                         "border:1px solid rgba(22, 163, 74, 0.3); border-radius:8px; "
                          "font-size:11px; font-weight:600; padding:3px 10px;",
-    }.get(category, "color:rgba(255,255,255,0.5);")
+    }.get(category, "color:#4B5563;")
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -243,7 +243,7 @@ class _DeleteTermWorker(QThread):
 # ─────────────────────────────────────────────────────────────────────────────
 
 def _stat_tile(value: str, label: str,
-               accent: str = "#e8eaf0") -> tuple[QFrame, QLabel]:
+               accent: str = "#374151") -> tuple[QFrame, QLabel]:
     tile = QFrame()
     tile.setObjectName("histStatTile")
     layout = QVBoxLayout(tile)
@@ -255,7 +255,7 @@ def _stat_tile(value: str, label: str,
     )
     lbl = QLabel(label)
     lbl.setStyleSheet(
-        "color:rgba(255,255,255,0.4); font-size:11px; background:transparent;"
+        "color:#6B7280; font-size:11px; background:transparent;"
     )
     layout.addWidget(val_lbl)
     layout.addWidget(lbl)
@@ -411,7 +411,7 @@ class PredictionHistoryPage(QWidget):
         tile2, self._stat_high     = _stat_tile("—", RISK_HIGH_LABEL,     RISK_HIGH_HEX)
         tile3, self._stat_moderate = _stat_tile("—", RISK_MODERATE_LABEL, RISK_MODERATE_HEX)
         tile4, self._stat_low      = _stat_tile("—", RISK_LOW_LABEL,      RISK_LOW_HEX)
-        tile5, self._stat_avg      = _stat_tile("—", "Avg Risk Score","#4f8cff")
+        tile5, self._stat_avg      = _stat_tile("—", "Avg Risk Score","#4F46E5")
         for tile, _ in [(tile1, None),(tile2, None),(tile3, None),
                         (tile4, None),(tile5, None)]:
             tiles_row.addWidget(tile, 1)
@@ -960,17 +960,17 @@ class PredictionHistoryPage(QWidget):
                     Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft)
                 if col_i == 3:   # Risk Level
                     color = {
-                        "high_risk":     QColor("#ff5b5b"),
-                        "moderate_risk": QColor("#f5b335"),
-                        "low_risk":      QColor("#34d399"),
-                    }.get(category, QColor(255, 255, 255, 128))
+                        "high_risk":     QColor("#DC2626"),
+                        "moderate_risk": QColor("#D97706"),
+                        "low_risk":      QColor("#16A34A"),
+                    }.get(category, QColor(17, 24, 39, 147))
                     item.setForeground(color)
                     item.setFont(QFont("Segoe UI", 10, QFont.Weight.DemiBold))
                 if col_i == 4 and score_raw is not None:   # Score
                     pct = float(score_raw) * 100
                     item.setForeground(QColor(
-                        "#ff5b5b" if pct >= 50 else
-                        "#f5b335" if pct >= 25 else "#34d399"
+                        "#DC2626" if pct >= 50 else
+                        "#D97706" if pct >= 25 else "#16A34A"
                     ))
                 self._table.setItem(row_i, col_i, item)
 

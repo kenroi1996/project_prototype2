@@ -239,10 +239,10 @@ class _MapCanvas(QWidget):
 
     # Colour ramp for distance lines: close → far
     _LINE_PALETTE = [
-        QColor("#4f8cff"),   # ≤ 20 km  — blue (local)
-        QColor("#34d399"),   # ≤ 60 km  — green (moderate)
-        QColor("#f5b335"),   # ≤ 120 km — amber (distant)
-        QColor("#ff5b5b"),   # > 120 km — red (very far)
+        QColor("#4F46E5"),   # ≤ 20 km  — blue (local)
+        QColor("#16A34A"),   # ≤ 60 km  — green (moderate)
+        QColor("#D97706"),   # ≤ 120 km — amber (distant)
+        QColor("#DC2626"),   # > 120 km — red (very far)
     ]
 
     def __init__(self, parent=None):
@@ -389,14 +389,14 @@ class _MapCanvas(QWidget):
     @staticmethod
     def _line_color(dist_km: float | None) -> QColor:
         if dist_km is None:
-            return QColor(255, 255, 255, 50)
+            return QColor(17, 24, 39, 57)
         if dist_km <= 20:
-            return QColor("#4f8cff")
+            return QColor("#4F46E5")
         if dist_km <= 60:
-            return QColor("#34d399")
+            return QColor("#16A34A")
         if dist_km <= 120:
-            return QColor("#f5b335")
-        return QColor("#ff5b5b")
+            return QColor("#D97706")
+        return QColor("#DC2626")
 
     # ── Paint ─────────────────────────────────────────────────────────
 
@@ -409,10 +409,10 @@ class _MapCanvas(QWidget):
         p.setRenderHint(QPainter.RenderHint.Antialiasing)
 
         # Background
-        p.fillRect(self.rect(), QColor("#0e1120"))
+        p.fillRect(self.rect(), QColor("#FFFFFF"))
 
         # Grid lines (subtle)
-        p.setPen(QPen(QColor(255, 255, 255, 12), 1))
+        p.setPen(QPen(QColor(17, 24, 39, 14), 1))
         step_x = self.width()  // 6
         step_y = self.height() // 5
         for i in range(1, 6):
@@ -450,7 +450,7 @@ class _MapCanvas(QWidget):
 
             # Label (only for larger bubbles, once mostly grown in)
             if r >= 14 and reveal >= 0.85:
-                p.setPen(QPen(QColor("#ffffff"), 1))
+                p.setPen(QPen(QColor("#111827"), 1))
                 f = QFont("Segoe UI", 8, QFont.Weight.Bold)
                 p.setFont(f)
                 lbl = b["muni"]
@@ -461,16 +461,16 @@ class _MapCanvas(QWidget):
                 # High-risk count inside bubble
                 cnt = str(b["high"])
                 tw2 = fm.horizontalAdvance(cnt)
-                p.setPen(QPen(QColor("#ffffff"), 1))
+                p.setPen(QPen(QColor("#111827"), 1))
                 p.drawText(int(x - tw2/2), int(y + 4), cnt)
 
         # ── Campus pin ────────────────────────────────────────────────
         if hasattr(self, "_campus_px"):
             cx, cy = self._campus_px
-            p.setPen(QPen(QColor("#4f8cff"), 2))
-            p.setBrush(QBrush(QColor("#4f8cff")))
+            p.setPen(QPen(QColor("#4F46E5"), 2))
+            p.setBrush(QBrush(QColor("#4F46E5")))
             p.drawEllipse(QRectF(cx - 5, cy - 5, 10, 10))
-            p.setPen(QPen(QColor("#4f8cff"), 1))
+            p.setPen(QPen(QColor("#4F46E5"), 1))
             f2 = QFont("Segoe UI", 8, QFont.Weight.Bold)
             p.setFont(f2)
             p.drawText(int(cx + 8), int(cy + 4), "CTU-Daanbantayan")
@@ -522,7 +522,7 @@ class _MapCanvas(QWidget):
 
                 # Pill background
                 pad = 3
-                bg  = QColor(14, 17, 32, 210)
+                bg  = QColor(255, 255, 255, 210)
                 p.setPen(Qt.PenStyle.NoPen)
                 p.setBrush(QBrush(bg))
                 p.drawRoundedRect(
@@ -544,8 +544,8 @@ class _MapCanvas(QWidget):
 
     def _paint_empty(self):
         p = QPainter(self)
-        p.fillRect(self.rect(), QColor("#0e1120"))
-        p.setPen(QPen(QColor(255, 255, 255, 80)))
+        p.fillRect(self.rect(), QColor("#FFFFFF"))
+        p.setPen(QPen(QColor(17, 24, 39, 92)))
         p.setFont(QFont("Segoe UI", 12))
         p.drawText(
             self.rect(),
@@ -562,10 +562,10 @@ class _MapCanvas(QWidget):
             (risk_qcolor("low"),      "Low < 25%"),
         ]
         line_entries = [
-            (QColor("#4f8cff"), "≤ 20 km"),
-            (QColor("#34d399"), "21–60 km"),
-            (QColor("#f5b335"), "61–120 km"),
-            (QColor("#ff5b5b"), "> 120 km"),
+            (QColor("#4F46E5"), "≤ 20 km"),
+            (QColor("#16A34A"), "21–60 km"),
+            (QColor("#D97706"), "61–120 km"),
+            (QColor("#DC2626"), "> 120 km"),
         ]
 
         W = self.width()
@@ -573,11 +573,11 @@ class _MapCanvas(QWidget):
 
         # ── Bubble legend (bottom-right) ──────────────────────────────
         lx, ly = W - 160, H - 90
-        p.setPen(QPen(QColor(255, 255, 255, 25), 1))
-        p.setBrush(QBrush(QColor(19, 23, 42, 210)))
+        p.setPen(QPen(QColor(17, 24, 39, 29), 1))
+        p.setBrush(QBrush(QColor(255, 255, 255, 210)))
         p.drawRoundedRect(QRectF(lx - 10, ly - 24, 158, 88), 8, 8)
 
-        p.setPen(QPen(QColor(255, 255, 255, 100)))
+        p.setPen(QPen(QColor(17, 24, 39, 115)))
         p.setFont(QFont("Segoe UI", 8, QFont.Weight.Bold))
         p.drawText(int(lx), int(ly - 8), "RISK DENSITY")
 
@@ -587,10 +587,10 @@ class _MapCanvas(QWidget):
             p.setBrush(QBrush(col))
             p.setPen(Qt.PenStyle.NoPen)
             p.drawEllipse(QRectF(lx, ey, 12, 12))
-            p.setPen(QPen(QColor("#c9d0e0")))
+            p.setPen(QPen(QColor("#374151")))
             p.drawText(int(lx + 18), int(ey + 10), lbl)
 
-        p.setPen(QPen(QColor(255, 255, 255, 60)))
+        p.setPen(QPen(QColor(17, 24, 39, 69)))
         p.setFont(QFont("Segoe UI", 7))
         p.drawText(int(lx), int(ly + 70), "Bubble size = high-risk count")
 
@@ -599,15 +599,15 @@ class _MapCanvas(QWidget):
             return
 
         dx, dy = 14, H - 116
-        p.setPen(QPen(QColor(255, 255, 255, 25), 1))
-        p.setBrush(QBrush(QColor(19, 23, 42, 210)))
+        p.setPen(QPen(QColor(17, 24, 39, 29), 1))
+        p.setBrush(QBrush(QColor(255, 255, 255, 210)))
         p.drawRoundedRect(QRectF(dx - 6, dy - 24, 148, 108), 8, 8)
 
-        p.setPen(QPen(QColor(255, 255, 255, 100)))
+        p.setPen(QPen(QColor(17, 24, 39, 115)))
         p.setFont(QFont("Segoe UI", 8, QFont.Weight.Bold))
         p.drawText(int(dx), int(dy - 8), "DISTANCE FROM CTU")
 
-        dash_pen_base = QPen(QColor("#ffffff"), 1.5, Qt.PenStyle.DashLine)
+        dash_pen_base = QPen(QColor("#111827"), 1.5, Qt.PenStyle.DashLine)
         dash_pen_base.setDashPattern([4, 4])
 
         p.setFont(QFont("Segoe UI", 8))
@@ -618,7 +618,7 @@ class _MapCanvas(QWidget):
             dash_pen.setDashPattern([4, 4])
             p.setPen(dash_pen)
             p.drawLine(int(dx), int(ey + 6), int(dx + 22), int(ey + 6))
-            p.setPen(QPen(QColor("#c9d0e0")))
+            p.setPen(QPen(QColor("#374151")))
             p.drawText(int(dx + 28), int(ey + 10), lbl)
 
     # ── Mouse hover tooltip (Option 1) ────────────────────────────────
@@ -636,9 +636,9 @@ class _MapCanvas(QWidget):
                 tip = (
                     f"<b>{b['muni']}</b><br>"
                     f"Total: {b['total']:,} students<br>"
-                    f"<span style='color:#ff5b5b;'>● High: {b['high']:,}</span><br>"
-                    f"<span style='color:#f5b335;'>● Moderate: {b['moderate']:,}</span><br>"
-                    f"<span style='color:#34d399;'>● Low: {b['low']:,}</span><br>"
+                    f"<span style='color:#DC2626;'>● High: {b['high']:,}</span><br>"
+                    f"<span style='color:#D97706;'>● Moderate: {b['moderate']:,}</span><br>"
+                    f"<span style='color:#16A34A;'>● Low: {b['low']:,}</span><br>"
                     f"Risk density: <b>{risk_pct:.1f}%</b><br>"
                     f"📍 <b>{dist_s}</b>"          # ← Option 1
                 )
@@ -687,7 +687,7 @@ class MunicipalityRiskMap(QFrame):
         hdr_lo.setContentsMargins(0, 4, 4, 0)
         self._status_lbl = QLabel("")
         self._status_lbl.setStyleSheet(
-            "color:rgba(255,255,255,0.35);font-size:10px;background:transparent;")
+            "color:#6B7280;font-size:10px;background:transparent;")
         self._status_lbl.setAlignment(Qt.AlignmentFlag.AlignRight)
         hdr_lo.addStretch()
         hdr_lo.addWidget(self._status_lbl)
