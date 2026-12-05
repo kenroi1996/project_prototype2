@@ -1279,3 +1279,11 @@ QMessageBox QLabel { color: #111827; }
 /* Divider lines (HLine / VLine) */
 QFrame[frameShape="4"] { background: #E5E7EF; border: none; max-height: 1px; min-height: 1px; }
 QFrame[frameShape="5"] { background: #E5E7EF; border: none; max-width: 1px; min-width: 1px; }
+/* Secondary button: white with a thin border */
+#secondaryButton {
+    background-color: #FFFFFF; color: #111827;
+    border: 1px solid #DCDFEA; border-radius: 10px;
+    padding: 8px 14px; font-weight: 600;
+}
+#secondaryButton:hover { background-color: #F3F4F8; }
+#secondaryButton:disabled { color: #9CA3AF; }

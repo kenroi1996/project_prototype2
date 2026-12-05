@@ -753,8 +753,8 @@ class PortalUploadPage(QWidget):
         lbl = QLabel(label)
         lbl.setObjectName("portalStatLabel")
 
+        layout.addWidget(lbl)      # label on top, number below (as on the Dashboard)
         layout.addWidget(val)
-        layout.addWidget(lbl)
         return tile, val
 
     def _browse_file(self):
@@ -898,7 +898,7 @@ class PortalUploadPage(QWidget):
         self._save_db_btn.setEnabled(False)
 
         self._pull_db_btn = QPushButton("📥 Pull from DB")
-        self._pull_db_btn.setObjectName("runButton")
+        self._pull_db_btn.setObjectName("secondaryButton")
         self._pull_db_btn.setCursor(Qt.CursorShape.PointingHandCursor)
         self._pull_db_btn.clicked.connect(self._pull_from_database)
         self._pull_db_btn.setFixedWidth(130)

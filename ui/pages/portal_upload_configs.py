@@ -2,7 +2,7 @@ from __future__ import annotations
 
 PORTAL_CONFIGS = {
     "mis": {
-        "title": "MIS PORTAL",
+        "title": "MIS Portal",
         "office": "Management Information System",
         "subtitle": "Academic records & enrollment data",
         "description": (
@@ -18,7 +18,7 @@ PORTAL_CONFIGS = {
         ],
     },
     "sao": {
-        "title": "SAO PORTAL",
+        "title": "SAO Portal",
         "office": "Student Affairs Office",
         "subtitle": "Attendance, conduct & student life data",
         "description": (
@@ -33,7 +33,7 @@ PORTAL_CONFIGS = {
         ],
     },
     "guidance": {
-        "title": "Guidance PORTAL",
+        "title": "Guidance Portal",
         "office": "Guidance & Counseling Office",
         "subtitle": "Psychological screening & referral records",
         "description": (
@@ -52,7 +52,7 @@ PORTAL_CONFIGS = {
         ],
     },
     "registrar": {
-        "title": "Registrar PORTAL",
+        "title": "Registrar Portal",
         "office": "Office of the Registrar",
         "subtitle": "Student biographical, high school & first-semester grade data",
         "description": (

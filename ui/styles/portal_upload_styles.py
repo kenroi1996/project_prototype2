@@ -68,16 +68,16 @@ def build_portal_upload_stylesheet(accent: str) -> str:
                 font-size: 12px;
             }}
             #portalBrowseBtn {{
-                background-color: {accent};
+                background-color: #4F46E5;
                 border: none;
-                border-radius: 8px;
-                color: #111827;
+                border-radius: 10px;
+                color: #FFFFFF;
                 font-size: 12px;
                 font-weight: 600;
                 padding: 10px 20px;
             }}
             #portalBrowseBtn:hover {{
-                background-color: rgba(79, 70, 229, 0.85);
+                background-color: #4338CA;
             }}
             #portalClearBtn {{
                 background-color: rgba(220, 38, 38, 0.08);
@@ -125,13 +125,14 @@ def build_portal_upload_stylesheet(accent: str) -> str:
                 background-color: #FFFFFF;
             }}
             #portalStatValue {{
-                font-size: 22px;
-                font-weight: bold;
+                font-size: 26px;
+                font-weight: 700;
                 color: #111827;
             }}
             #portalStatLabel {{
-                color: #6B7280;
-                font-size: 11px;
+                color: #4B5563;
+                font-size: 12px;
+                font-weight: 600;
             }}
             #portalFieldPill {{
                 background-color: #FFFFFF;
