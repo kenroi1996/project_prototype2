@@ -720,33 +720,33 @@ class PredictionHistoryPage(QWidget):
         msg.setDefaultButton(QMessageBox.StandardButton.Cancel)
         msg.setStyleSheet("""
             QMessageBox {
-                background-color: #13172a;
+                background-color: #FFFFFF;
             }
             QMessageBox QLabel {
-                color: #e8eaf0;
+                color: #374151;
                 font-size: 13px;
                 background: transparent;
             }
             QMessageBox QPushButton {
-                background-color: rgba(255,255,255,0.06);
-                border: 1px solid rgba(255,255,255,0.14);
+                background-color: #FFFFFF;
+                border: 1px solid #E5E7EF;
                 border-radius: 8px;
-                color: rgba(255,255,255,0.80);
+                color: #374151;
                 font-size: 12px;
                 font-weight: 600;
                 padding: 8px 24px;
                 min-width: 80px;
             }
             QMessageBox QPushButton:hover {
-                background-color: rgba(255,255,255,0.12);
+                background-color: #F3F4F8;
             }
             QMessageBox QPushButton[text="Yes"] {
-                background-color: rgba(255,91,91,0.15);
-                border-color: rgba(255,91,91,0.40);
-                color: #ff5b5b;
+                background-color: rgba(220, 38, 38, 0.15);
+                border-color: rgba(220, 38, 38, 0.4);
+                color: #DC2626;
             }
             QMessageBox QPushButton[text="Yes"]:hover {
-                background-color: rgba(255,91,91,0.28);
+                background-color: rgba(220, 38, 38, 0.28);
             }
         """)
 
@@ -1070,135 +1070,135 @@ class PredictionHistoryPage(QWidget):
     def _apply_styles(self):
         self.setStyleSheet("""
             #histHeaderCard {
-                background-color: #13172a;
-                border: 1px solid rgba(255,255,255,0.10);
+                background-color: #FFFFFF;
+                border: 1px solid #E5E7EF;
                 border-radius: 16px;
             }
             #histTitle {
-                color: #e8eaf0; font-size:18px; font-weight:bold;
+                color: #374151; font-size:18px; font-weight:bold;
                 background:transparent;
             }
             #histSubtitle {
-                color: rgba(255,255,255,0.40); font-size:12px;
+                color: #6B7280; font-size:12px;
                 background:transparent;
             }
             #histSelectorFrame {
-                background-color: rgba(255,255,255,0.04);
-                border: 1px solid rgba(255,255,255,0.10);
+                background-color: #FFFFFF;
+                border: 1px solid #E5E7EF;
                 border-radius: 12px;
             }
             #histSelectorLabel {
-                color: rgba(255,255,255,0.45); font-size:11px;
+                color: #6B7280; font-size:11px;
                 background:transparent;
             }
             QComboBox#histCombo {
-                background-color: rgba(255,255,255,0.06);
-                border: 1px solid rgba(255,255,255,0.12);
-                border-radius: 8px; color:#e8eaf0;
+                background-color: #FFFFFF;
+                border: 1px solid #E5E7EF;
+                border-radius: 8px; color:#374151;
                 font-size:12px; padding:6px 12px; min-height:32px;
             }
             QComboBox#histCombo:hover {
-                border-color: rgba(79,140,255,0.4);
+                border-color: rgba(79, 70, 229, 0.4);
             }
             QComboBox#histCombo::drop-down { border:none; width:20px; }
             QComboBox#histCombo QAbstractItemView {
-                background-color: #1a1f35;
-                border: 1px solid rgba(255,255,255,0.12);
-                border-radius: 8px; color:#e8eaf0;
-                selection-background-color: rgba(79,140,255,0.20);
+                background-color: #FFFFFF;
+                border: 1px solid #E5E7EF;
+                border-radius: 8px; color:#374151;
+                selection-background-color: rgba(79, 70, 229, 0.2);
             }
             QPushButton#histLoadBtn {
-                background-color: #4f8cff; border:none;
+                background-color: #4F46E5; border:none;
                 border-radius:8px; color:white;
                 font-size:12px; font-weight:600; padding:0 20px;
             }
-            QPushButton#histLoadBtn:hover { background-color: rgba(79,140,255,0.85); }
+            QPushButton#histLoadBtn:hover { background-color: rgba(79, 70, 229, 0.85); }
             QPushButton#histLoadBtn:disabled {
-                background-color: rgba(255,255,255,0.06);
-                color: rgba(255,255,255,0.25);
+                background-color: #FFFFFF;
+                color: #9CA3AF;
             }
             QPushButton#histExportBtn {
-                background-color: rgba(52,211,153,0.12);
-                border: 1px solid rgba(52,211,153,0.35);
-                border-radius:8px; color:#34d399;
+                background-color: rgba(22, 163, 74, 0.12);
+                border: 1px solid rgba(22, 163, 74, 0.35);
+                border-radius:8px; color:#16A34A;
                 font-size:12px; font-weight:600; padding:0 16px;
             }
-            QPushButton#histExportBtn:hover { background-color: rgba(52,211,153,0.22); }
+            QPushButton#histExportBtn:hover { background-color: rgba(22, 163, 74, 0.22); }
             QPushButton#histExportBtn:disabled {
-                background-color: rgba(255,255,255,0.03);
-                border-color: rgba(255,255,255,0.08);
-                color: rgba(255,255,255,0.20);
+                background-color: #FFFFFF;
+                border-color: #E5E7EF;
+                color: #9CA3AF;
             }
 
             /* ── Delete Term button ─────────────────────────────── */
             QPushButton#histDeleteBtn {
-                background-color: rgba(255,91,91,0.08);
-                border: 1px solid rgba(255,91,91,0.30);
+                background-color: rgba(220, 38, 38, 0.08);
+                border: 1px solid rgba(220, 38, 38, 0.3);
                 border-radius: 8px;
-                color: #ff5b5b;
+                color: #DC2626;
                 font-size: 12px;
                 font-weight: 600;
                 padding: 0 16px;
             }
             QPushButton#histDeleteBtn:hover {
-                background-color: rgba(255,91,91,0.18);
-                border-color: rgba(255,91,91,0.55);
+                background-color: rgba(220, 38, 38, 0.18);
+                border-color: rgba(220, 38, 38, 0.55);
             }
             QPushButton#histDeleteBtn:disabled {
-                background-color: rgba(255,255,255,0.03);
-                border-color: rgba(255,255,255,0.08);
-                color: rgba(255,255,255,0.20);
+                background-color: #FFFFFF;
+                border-color: #E5E7EF;
+                color: #9CA3AF;
             }
 
             QPushButton#histClearBtn {
-                background-color: rgba(255,255,255,0.05);
-                border: 1px solid rgba(255,255,255,0.10);
-                border-radius:8px; color:rgba(255,255,255,0.50);
+                background-color: #FFFFFF;
+                border: 1px solid #E5E7EF;
+                border-radius:8px; color:#4B5563;
                 font-size:11px; padding:0 14px;
             }
             QPushButton#histClearBtn:hover {
-                background-color: rgba(255,255,255,0.09);
-                color: rgba(255,255,255,0.80);
-                border-color: rgba(255,255,255,0.20);
+                background-color: #F3F4F8;
+                color: #374151;
+                border-color: #CBD0DC;
             }
             #histTermLabel {
-                color: rgba(255,255,255,0.50); font-size:12px; background:transparent;
+                color: #4B5563; font-size:12px; background:transparent;
             }
             #histStatTile {
-                background-color: #13172a;
-                border: 1px solid rgba(255,255,255,0.10);
+                background-color: #FFFFFF;
+                border: 1px solid #E5E7EF;
                 border-radius: 12px;
             }
             QLineEdit#histSearch {
-                background-color: rgba(255,255,255,0.05);
-                border: 1px solid rgba(255,255,255,0.10);
-                border-radius: 10px; color:#e8eaf0;
+                background-color: #FFFFFF;
+                border: 1px solid #E5E7EF;
+                border-radius: 10px; color:#374151;
                 font-size:13px; padding:10px 14px;
             }
-            QLineEdit#histSearch:focus { border-color: rgba(79,140,255,0.50); }
+            QLineEdit#histSearch:focus { border-color: rgba(79, 70, 229, 0.5); }
             #histResultCount {
-                color: rgba(255,255,255,0.35); font-size:12px; background:transparent;
+                color: #6B7280; font-size:12px; background:transparent;
             }
             #histEmptyMsg {
-                color: rgba(255,255,255,0.35); font-size:13px; background:transparent;
+                color: #6B7280; font-size:13px; background:transparent;
             }
             #histTableFrame {
-                background-color: #13172a;
-                border: 1px solid rgba(255,255,255,0.10);
+                background-color: #FFFFFF;
+                border: 1px solid #E5E7EF;
                 border-radius: 14px;
             }
             QTableWidget#histTable {
                 background-color: transparent; border:none;
-                color: rgba(255,255,255,0.85); font-size:12px;
-                alternate-background-color: rgba(255,255,255,0.025);
-                selection-background-color: rgba(79,140,255,0.15);
-                selection-color: white; gridline-color: transparent;
+                color: #111827; font-size:12px;
+                alternate-background-color: #FFFFFF;
+                selection-background-color: rgba(79, 70, 229, 0.15);
+                selection-color: #111827; gridline-color: transparent;
             }
             QTableWidget#histTable QHeaderView::section {
-                background-color: rgba(255,255,255,0.05);
-                color: rgba(255,255,255,0.45);
+                background-color: #FFFFFF;
+                color: #6B7280;
                 font-size:11px; font-weight:bold; border:none;
-                border-right: 1px solid rgba(255,255,255,0.06);
+                border-right: 1px solid #E5E7EF;
                 padding: 10px 12px;
             }
             QTableWidget#histTable QHeaderView::section:last {
@@ -1206,10 +1206,10 @@ class PredictionHistoryPage(QWidget):
             }
             QScrollBar:vertical { background:transparent; width:8px; }
             QScrollBar::handle:vertical {
-                background: rgba(255,255,255,0.12);
+                background: #F3F4F8;
                 border-radius:4px; min-height:30px;
             }
-            QScrollBar::handle:vertical:hover { background: rgba(255,255,255,0.22); }
+            QScrollBar::handle:vertical:hover { background: #E8EAF4; }
             QScrollBar::add-line:vertical,
             QScrollBar::sub-line:vertical { height:0; }
         """)

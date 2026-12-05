@@ -253,7 +253,7 @@ class PortalUploadPage(QWidget):
             badge_color = "#D97706"
         self._status_badge.setStyleSheet(f"""
             #portalStatusBadge {{
-                background-color: rgba(255, 255, 255, 0.06);
+                background-color: #FFFFFF;
                 border: 1px solid {badge_color};
                 border-radius: 12px;
                 color: {badge_color};
@@ -991,12 +991,12 @@ class PortalUploadPage(QWidget):
         self._completeness_bar.setFixedHeight(10)
         self._completeness_bar.setStyleSheet("""
             QProgressBar {
-                background-color: rgba(255, 255, 255, 0.08);
+                background-color: #F3F4F8;
                 border-radius: 5px;
                 border: none;
             }
             QProgressBar::chunk {
-                background-color: #f59e0b;
+                background-color: #D97706;
                 border-radius: 5px;
             }
         """)
@@ -1110,10 +1110,10 @@ class PortalUploadPage(QWidget):
         self._pipeline_log.setMaximumHeight(150)
         self._pipeline_log.setStyleSheet("""
             QTextEdit {
-                background-color: rgba(0,0,0,0.2);
-                border: 1px solid rgba(255,255,255,0.08);
+                background-color: #FFFFFF;
+                border: 1px solid #E5E7EF;
                 border-radius: 8px;
-                color: #b8bcc8;
+                color: #374151;
                 font-family: 'Consolas', monospace;
                 font-size: 12px;
                 padding: 10px;

@@ -1246,3 +1246,28 @@ QHeaderView::section { color: #6B7280; border: none; border-bottom: 1px solid #E
 /* Dialogs and message boxes */
 QDialog, QMessageBox { background: #FFFFFF; }
 QMessageBox QLabel { color: #111827; }
+
+/* ── Light theme: cards and page headings (step 2) ────────────────── */
+#metricCard, #analyticsPanel, #activityCard, #modelCard, #loadingCard, #dashTermBar {
+    background-color: #FFFFFF;
+    border: 1px solid #E5E7EF;
+    border-top: 1px solid #E5E7EF;
+    border-radius: 14px;
+}
+#header    { font-size: 26px; font-weight: 700; color: #111827; }
+#subHeader { font-size: 13px; color: #6B7280; }
+#cardTitle { font-size: 15px; font-weight: 700; color: #111827; background: transparent; }
+#analyticsText { color: #6B7280; font-size: 12px; background: transparent; }
+
+/* Primary and dark buttons, as in the reference */
+#runButton {
+    background-color: #4F46E5; color: #FFFFFF; border: none;
+    border-radius: 10px; padding: 8px 16px; font-weight: 600;
+}
+#runButton:hover { background-color: #4338CA; }
+#refreshButton {
+    background-color: #111827; color: #FFFFFF; border: none;
+    border-radius: 10px; padding: 6px 14px; font-weight: 600;
+}
+#refreshButton:hover { background-color: #1F2937; }
+#refreshButton:disabled { background-color: #E5E7EF; color: #9CA3AF; }

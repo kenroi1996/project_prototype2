@@ -304,10 +304,10 @@ class StudentCohortPage(PredictionMixin, QWidget):
         go_btn.setCursor(Qt.CursorShape.PointingHandCursor)
         go_btn.setStyleSheet("""
             QPushButton {
-                background-color: #2ecc71; border: none; border-radius: 8px;
+                background-color: #16A34A; border: none; border-radius: 8px;
                 color: white; font-size: 13px; font-weight: 700;
             }
-            QPushButton:hover { background-color: #29b765; }
+            QPushButton:hover { background-color: #16A34A; }
         """)
         go_btn.clicked.connect(self._go_to_prediction_page)
 

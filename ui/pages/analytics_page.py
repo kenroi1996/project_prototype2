@@ -1401,7 +1401,7 @@ class AnalyticsPage(QWidget):
         bar.setTextVisible(False)
         bar.setStyleSheet(f"""
             QProgressBar {{
-                background:rgba(255,255,255,0.08);
+                background:#F3F4F8;
                 border-radius:5px; border:none;
             }}
             QProgressBar::chunk {{

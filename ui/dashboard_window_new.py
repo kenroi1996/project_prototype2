@@ -169,7 +169,7 @@ class DashboardWindow(AnimatedBackground):
 
         # ── Sidebar ───────────────────────────────────────────────────
         self.sidebar = QFrame()
-        self.sidebar.setFixedWidth(320)
+        self.sidebar.setFixedWidth(260)
         self.sidebar.setObjectName("sidebar")
         self.sidebar.setSizePolicy(
             QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Expanding

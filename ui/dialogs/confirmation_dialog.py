@@ -128,7 +128,7 @@ class ConfirmationDialog(QDialog):
         # Title
         title = QLabel(self._action_title)
         title.setStyleSheet("""
-            color: #e8eaf0;
+            color: #374151;
             font-size: 16px;
             font-weight: 600;
             background: transparent;
@@ -178,17 +178,17 @@ class ConfirmationDialog(QDialog):
             QPushButton {
                 background-color: transparent;
                 color: #8b93a8;
-                border: 1px solid rgba(255, 255, 255, 0.10);
+                border: 1px solid #E5E7EF;
                 border-radius: 8px;
                 font-size: 13px;
                 padding: 0 20px;
             }
             QPushButton:hover {
-                background-color: rgba(255, 255, 255, 0.05);
-                color: #e8eaf0;
+                background-color: #FFFFFF;
+                color: #374151;
             }
             QPushButton:pressed {
-                background-color: rgba(255, 255, 255, 0.08);
+                background-color: #F3F4F8;
             }
         """)
         cancel_btn.clicked.connect(self.reject)
@@ -199,7 +199,7 @@ class ConfirmationDialog(QDialog):
         confirm_btn.setStyleSheet(f"""
             QPushButton {{
                 background-color: {accent};
-                color: #ffffff;
+                color: #111827;
                 border: none;
                 border-radius: 8px;
                 font-size: 13px;
@@ -266,8 +266,8 @@ class AlertDialog(QDialog):
         card.setObjectName("alertCard")
         card.setStyleSheet("""
             #alertCard {
-                background-color: #161b2e;
-                border: 1px solid rgba(255, 255, 255, 0.08);
+                background-color: #FFFFFF;
+                border: 1px solid #E5E7EF;
                 border-radius: 16px;
             }
         """)
@@ -297,7 +297,7 @@ class AlertDialog(QDialog):
         # Title
         title_lbl = QLabel(title)
         title_lbl.setStyleSheet("""
-            color: #e8eaf0;
+            color: #374151;
             font-size: 16px;
             font-weight: 600;
             background: transparent;
@@ -344,7 +344,7 @@ class AlertDialog(QDialog):
         ok_btn.setStyleSheet(f"""
             QPushButton {{
                 background-color: {accent};
-                color: #ffffff;
+                color: #111827;
                 border: none;
                 border-radius: 8px;
                 font-size: 13px;

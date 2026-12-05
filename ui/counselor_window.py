@@ -753,59 +753,59 @@ class CounselorWindow(_Bg):
     def _apply_term_bar_styles(self):
         self.setStyleSheet(self.styleSheet() + """
             #counselorTermBar {
-                background-color: #13172a;
-                border-bottom: 1px solid rgba(255,255,255,0.08);
+                background-color: #FFFFFF;
+                border-bottom: 1px solid #E5E7EF;
             }
             #counselorSysName {
-                color: #e8eaf0; font-size:14px; font-weight:bold;
+                color: #374151; font-size:14px; font-weight:bold;
                 background:transparent;
             }
             #counselorRolePill {
-                color: #34d399;
-                background: rgba(52,211,153,0.10);
-                border: 1px solid rgba(52,211,153,0.25);
+                color: #16A34A;
+                background: rgba(22, 163, 74, 0.1);
+                border: 1px solid rgba(22, 163, 74, 0.25);
                 border-radius: 7px;
                 font-size: 10px; font-weight:700;
                 padding: 2px 9px;
             }
             QComboBox#counselorTermCombo {
-                background: rgba(255,255,255,0.06);
-                border: 1px solid rgba(255,255,255,0.12);
-                border-radius: 7px; color:#e8eaf0;
+                background: #FFFFFF;
+                border: 1px solid #E5E7EF;
+                border-radius: 7px; color:#374151;
                 font-size:12px; padding:4px 10px;
                 min-height:30px;
             }
             QComboBox#counselorTermCombo:hover {
-                border-color: rgba(52,211,153,0.35);
+                border-color: rgba(22, 163, 74, 0.35);
             }
             QComboBox#counselorTermCombo::drop-down {
                 border:none; width:16px;
             }
             QComboBox#counselorTermCombo QAbstractItemView {
-                background:#1a1f35;
-                border:1px solid rgba(255,255,255,0.12);
-                color:#e8eaf0;
-                selection-background-color: rgba(52,211,153,0.18);
+                background:#FFFFFF;
+                border:1px solid #E5E7EF;
+                color:#374151;
+                selection-background-color: rgba(22, 163, 74, 0.18);
             }
             QPushButton#counselorLoadBtn {
-                background: #34d399; border:none;
+                background: #16A34A; border:none;
                 border-radius:7px; color:#0e1120;
                 font-size:12px; font-weight:700;
                 padding:0 18px;
             }
             QPushButton#counselorLoadBtn:hover {
-                background: rgba(52,211,153,0.85);
+                background: rgba(22, 163, 74, 0.85);
             }
             QPushButton#counselorLoadBtn:disabled {
-                background: rgba(255,255,255,0.06);
-                color: rgba(255,255,255,0.25);
+                background: #FFFFFF;
+                color: #9CA3AF;
             }
             #counselorTermStatus {
-                color: rgba(255,255,255,0.40);
+                color: #6B7280;
                 font-size:11px; background:transparent;
             }
             #counselorUserLbl {
-                color:rgba(255,255,255,0.45);
+                color:#6B7280;
                 font-size:12px; background:transparent;
             }
         """)
@@ -829,27 +829,27 @@ class CounselorWindow(_Bg):
         msg.setDefaultButton(QMessageBox.StandardButton.Cancel)
         msg.button(QMessageBox.StandardButton.Yes).setText("Sign Out")
         msg.setStyleSheet("""
-            QMessageBox { background-color: #13172a; }
+            QMessageBox { background-color: #FFFFFF; }
             QMessageBox QLabel {
-                color: #e8eaf0; font-size: 13px; background: transparent;
+                color: #374151; font-size: 13px; background: transparent;
             }
             QMessageBox QPushButton {
-                background-color: rgba(255,255,255,0.06);
-                border: 1px solid rgba(255,255,255,0.14);
-                border-radius: 8px; color: rgba(255,255,255,0.80);
+                background-color: #FFFFFF;
+                border: 1px solid #E5E7EF;
+                border-radius: 8px; color: #374151;
                 font-size: 12px; font-weight: 600;
                 padding: 8px 24px; min-width: 80px;
             }
             QMessageBox QPushButton:hover {
-                background-color: rgba(255,255,255,0.12);
+                background-color: #F3F4F8;
             }
             QMessageBox QPushButton[text="Sign Out"] {
-                background-color: rgba(255,91,91,0.15);
-                border-color: rgba(255,91,91,0.40);
-                color: #ff5b5b;
+                background-color: rgba(220, 38, 38, 0.15);
+                border-color: rgba(220, 38, 38, 0.4);
+                color: #DC2626;
             }
             QMessageBox QPushButton[text="Sign Out"]:hover {
-                background-color: rgba(255,91,91,0.28);
+                background-color: rgba(220, 38, 38, 0.28);
             }
         """)
 

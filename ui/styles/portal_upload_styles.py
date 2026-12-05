@@ -71,7 +71,7 @@ def build_portal_upload_stylesheet(accent: str) -> str:
                 background-color: {accent};
                 border: none;
                 border-radius: 8px;
-                color: white;
+                color: #111827;
                 font-size: 12px;
                 font-weight: 600;
                 padding: 10px 20px;
@@ -184,11 +184,11 @@ def build_portal_upload_stylesheet(accent: str) -> str:
                 background-color: #F3F4F8;
             }}
             QMessageBox QPushButton[default="true"] {{
-                background-color: #ff5b5b;
+                background-color: #DC2626;
                 border: none;
                 color: white;
             }}
             QMessageBox QPushButton[default="true"]:hover {{
-                background-color: rgba(255,91,91,0.85);
+                background-color: rgba(220, 38, 38, 0.85);
             }}
         """

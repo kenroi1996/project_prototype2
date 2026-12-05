@@ -1030,52 +1030,52 @@ class CleanDataWindow(QDialog):
     def _apply_styles(self):
         accent = self._accent
         self.setStyleSheet(f"""
-            * {{ font-family: 'Segoe UI'; color: white; }}
+            * {{ font-family: 'Segoe UI'; color: #111827; }}
 
             #cleanCard {{
-                background-color: #13172a;
-                border: 1px solid rgba(255,255,255,0.10);
+                background-color: #FFFFFF;
+                border: 1px solid #E5E7EF;
                 border-radius: 16px;
             }}
             #cleanTitleBar, #cleanQualityBar, #cleanFooter {{
                 background: transparent;
             }}
             #cleanTitle {{
-                color: #e8eaf0;
+                color: #374151;
                 font-size: 16px;
                 font-weight: bold;
                 background: transparent;
             }}
             #cleanSubtitle {{
-                color: rgba(255,255,255,0.4);
+                color: #6B7280;
                 font-size: 12px;
                 background: transparent;
             }}
             #cleanCloseBtn {{
-                background: rgba(255,255,255,0.05);
-                border: 1px solid rgba(255,255,255,0.10);
+                background: #FFFFFF;
+                border: 1px solid #E5E7EF;
                 border-radius: 8px;
-                color: rgba(255,255,255,0.5);
+                color: #4B5563;
                 font-size: 13px;
                 padding: 0;
             }}
             #cleanCloseBtn:hover {{
-                background: rgba(255,255,255,0.12);
-                color: white;
+                background: #F3F4F8;
+                color: #111827;
             }}
 
             /* Quality bar */
             #cleanQualityBar {{
-                background: rgba(0,0,0,0.12);
-                border-bottom: 1px solid rgba(255,255,255,0.05);
+                background: #FFFFFF;
+                border-bottom: 1px solid #E5E7EF;
             }}
             #cleanQCard {{
-                background-color: rgba(255,255,255,0.04);
-                border: 1px solid rgba(255,255,255,0.07);
+                background-color: #FFFFFF;
+                border: 1px solid #E5E7EF;
                 border-radius: 10px;
             }}
             #cleanQualityLabel {{
-                color: rgba(255,255,255,0.35);
+                color: #6B7280;
                 font-size: 10px;
                 font-weight: bold;
                 letter-spacing: 1px;
@@ -1084,13 +1084,13 @@ class CleanDataWindow(QDialog):
 
             /* Splitter */
             #cleanSplitter::handle {{
-                background: rgba(255,255,255,0.07);
+                background: #FFFFFF;
                 width: 1px;
             }}
 
             /* Left panel */
             #cleanLeftPanel {{
-                background: rgba(0,0,0,0.15);
+                background: #FFFFFF;
                 border: none;
             }}
             #cleanLeftScroll, #cleanLeftInner {{
@@ -1098,7 +1098,7 @@ class CleanDataWindow(QDialog):
                 border: none;
             }}
             #cleanSectionHeader {{
-                color: rgba(255,255,255,0.32);
+                color: #6B7280;
                 font-size: 10px;
                 font-weight: bold;
                 letter-spacing: 1.2px;
@@ -1107,104 +1107,104 @@ class CleanDataWindow(QDialog):
 
             /* Issues card */
             #cleanIssuesCard {{
-                background-color: rgba(255,255,255,0.03);
-                border: 1px solid rgba(255,255,255,0.08);
+                background-color: #FFFFFF;
+                border: 1px solid #E5E7EF;
                 border-radius: 10px;
             }}
             #cleanIssueLabel {{
-                color: rgba(255,255,255,0.65);
+                color: #374151;
                 font-size: 12px;
                 background: transparent;
             }}
 
             /* Config */
             #cleanConfigLabel {{
-                color: rgba(255,255,255,0.45);
+                color: #6B7280;
                 font-size: 11px;
                 background: transparent;
                 min-width: 90px;
             }}
             #cleanCombo {{
-                background-color: rgba(255,255,255,0.06);
-                border: 1px solid rgba(255,255,255,0.12);
+                background-color: #FFFFFF;
+                border: 1px solid #E5E7EF;
                 border-radius: 8px;
-                color: rgba(255,255,255,0.85);
+                color: #111827;
                 font-size: 12px;
                 padding: 7px 12px;
             }}
             #cleanCombo::drop-down {{ border: none; width: 20px; }}
             #cleanCombo QAbstractItemView {{
-                background-color: #1a1d2e;
-                color: white;
-                border: 1px solid rgba(255,255,255,0.12);
-                selection-background-color: rgba(79,140,255,0.25);
+                background-color: #FFFFFF;
+                color: #111827;
+                border: 1px solid #E5E7EF;
+                selection-background-color: rgba(79, 70, 229, 0.25);
             }}
 
             /* Action buttons */
             #cleanActionBtn {{
-                background-color: rgba(255,255,255,0.03);
-                border: 1px solid rgba(255,255,255,0.09);
+                background-color: #FFFFFF;
+                border: 1px solid #E5E7EF;
                 border-radius: 8px;
-                color: rgba(255,255,255,0.72);
+                color: #374151;
                 font-size: 12px;
                 padding: 8px 12px;
                 text-align: left;
             }}
             #cleanActionBtn:hover {{
-                background-color: rgba(79,140,255,0.12);
-                border-color: rgba(79,140,255,0.35);
-                color: white;
+                background-color: rgba(79, 70, 229, 0.12);
+                border-color: rgba(79, 70, 229, 0.35);
+                color: #111827;
             }}
 
             /* Undo / Reset */
             #cleanUndoBtn {{
-                background-color: rgba(245,179,53,0.08);
-                border: 1px solid rgba(245,179,53,0.25);
+                background-color: rgba(217, 119, 6, 0.08);
+                border: 1px solid rgba(217, 119, 6, 0.25);
                 border-radius: 8px;
-                color: #f5b335;
+                color: #D97706;
                 font-size: 12px;
                 padding: 8px 12px;
             }}
-            #cleanUndoBtn:hover {{ background-color: rgba(245,179,53,0.18); }}
+            #cleanUndoBtn:hover {{ background-color: rgba(217, 119, 6, 0.18); }}
             #cleanResetBtn {{
-                background-color: rgba(255,91,91,0.08);
-                border: 1px solid rgba(255,91,91,0.25);
+                background-color: rgba(220, 38, 38, 0.08);
+                border: 1px solid rgba(220, 38, 38, 0.25);
                 border-radius: 8px;
-                color: #ff5b5b;
+                color: #DC2626;
                 font-size: 12px;
                 padding: 8px 12px;
             }}
-            #cleanResetBtn:hover {{ background-color: rgba(255,91,91,0.18); }}
+            #cleanResetBtn:hover {{ background-color: rgba(220, 38, 38, 0.18); }}
 
             /* Center panel */
             #cleanCenterPanel {{ background: transparent; border: none; }}
             #cleanSummaryCard {{
-                background-color: rgba(255,255,255,0.03);
-                border: 1px solid rgba(255,255,255,0.07);
+                background-color: #FFFFFF;
+                border: 1px solid #E5E7EF;
                 border-radius: 10px;
             }}
             #cleanSummaryLabel {{
-                color: rgba(255,255,255,0.38);
+                color: #6B7280;
                 font-size: 10px;
                 font-weight: bold;
                 letter-spacing: 0.5px;
                 background: transparent;
             }}
             #cleanSummaryValue {{
-                color: #e8eaf0;
+                color: #374151;
                 font-size: 15px;
                 font-weight: bold;
                 background: transparent;
             }}
             #cleanTableLabel {{
-                color: rgba(255,255,255,0.32);
+                color: #6B7280;
                 font-size: 10px;
                 font-weight: bold;
                 letter-spacing: 1px;
                 background: transparent;
             }}
             #cleanMutedLabel {{
-                color: rgba(255,255,255,0.35);
+                color: #6B7280;
                 font-size: 11px;
                 background: transparent;
             }}
@@ -1214,36 +1214,36 @@ class CleanDataWindow(QDialog):
                 background-color: transparent;
                 border: none;
                 gridline-color: transparent;
-                color: rgba(255,255,255,0.80);
+                color: #374151;
                 font-size: 12px;
-                alternate-background-color: rgba(255,255,255,0.025);
-                selection-background-color: rgba(79,140,255,0.18);
-                selection-color: white;
+                alternate-background-color: #FFFFFF;
+                selection-background-color: rgba(79, 70, 229, 0.18);
+                selection-color: #111827;
             }}
             #cleanTable QHeaderView::section {{
-                background-color: rgba(255,255,255,0.05);
-                color: rgba(255,255,255,0.45);
+                background-color: #FFFFFF;
+                color: #6B7280;
                 font-size: 11px;
                 font-weight: bold;
                 border: none;
-                border-right: 1px solid rgba(255,255,255,0.06);
+                border-right: 1px solid #E5E7EF;
                 padding: 8px 10px;
             }}
             #cleanTable QScrollBar:vertical {{
                 background: transparent; width: 8px;
             }}
             #cleanTable QScrollBar::handle:vertical {{
-                background: rgba(255,255,255,0.15);
+                background: #E8EAF4;
                 border-radius: 4px; min-height: 30px;
             }}
             #cleanTable QScrollBar::handle:vertical:hover {{
-                background: rgba(255,255,255,0.28);
+                background: #E8EAF4;
             }}
             #cleanTable QScrollBar:horizontal {{
                 background: transparent; height: 8px;
             }}
             #cleanTable QScrollBar::handle:horizontal {{
-                background: rgba(255,255,255,0.15); border-radius: 4px;
+                background: #E8EAF4; border-radius: 4px;
             }}
             #cleanTable QScrollBar::add-line:vertical,
             #cleanTable QScrollBar::sub-line:vertical,
@@ -1254,21 +1254,21 @@ class CleanDataWindow(QDialog):
 
             /* Right panel */
             #cleanRightPanel {{
-                background: rgba(0,0,0,0.12);
+                background: #FFFFFF;
                 border: none;
-                border-left: 1px solid rgba(255,255,255,0.06);
+                border-left: 1px solid #E5E7EF;
             }}
             #cleanLog {{
-                background-color: rgba(0,0,0,0.25);
-                border: 1px solid rgba(255,255,255,0.07);
+                background-color: #FFFFFF;
+                border: 1px solid #E5E7EF;
                 border-radius: 8px;
-                color: #b8bcc8;
+                color: #374151;
                 font-family: 'Consolas', 'Courier New', monospace;
                 font-size: 12px;
                 padding: 8px;
             }}
             #cleanStatusReady {{
-                color: #34d399;
+                color: #16A34A;
                 font-size: 13px;
                 font-weight: 600;
                 background: transparent;
@@ -1276,102 +1276,102 @@ class CleanDataWindow(QDialog):
 
             /* Footer */
             #cleanFooterNote {{
-                color: rgba(255,255,255,0.32);
+                color: #6B7280;
                 font-size: 12px;
                 background: transparent;
             }}
             #cleanCancelBtn {{
                 background-color: transparent;
-                border: 1px solid rgba(255,255,255,0.12);
+                border: 1px solid #E5E7EF;
                 border-radius: 8px;
-                color: rgba(255,255,255,0.55);
+                color: #4B5563;
                 font-size: 12px;
                 padding: 9px 20px;
             }}
             #cleanCancelBtn:hover {{
-                background-color: rgba(255,255,255,0.06);
-                color: white;
+                background-color: #FFFFFF;
+                color: #111827;
             }}
             #cleanSaveBtn {{
-                background-color: rgba(52,211,153,0.10);
-                border: 1px solid rgba(52,211,153,0.35);
+                background-color: rgba(22, 163, 74, 0.1);
+                border: 1px solid rgba(22, 163, 74, 0.35);
                 border-radius: 8px;
-                color: #34d399;
+                color: #16A34A;
                 font-size: 12px;
                 font-weight: 600;
                 padding: 9px 20px;
             }}
-            #cleanSaveBtn:hover {{ background-color: rgba(52,211,153,0.20); }}
+            #cleanSaveBtn:hover {{ background-color: rgba(22, 163, 74, 0.2); }}
             #cleanApplyBtn {{
                 background-color: {accent};
                 border: none;
                 border-radius: 8px;
-                color: white;
+                color: #111827;
                 font-size: 12px;
                 font-weight: 600;
                 padding: 9px 28px;
             }}
-            #cleanApplyBtn:hover {{ background-color: rgba(79,140,255,0.85); }}
+            #cleanApplyBtn:hover {{ background-color: rgba(79, 70, 229, 0.85); }}
 
             /* Global scrollbars */
             QScrollBar:vertical {{
                 background: transparent; width: 8px;
             }}
             QScrollBar::handle:vertical {{
-                background: rgba(255,255,255,0.10);
+                background: #F3F4F8;
                 border-radius: 4px; min-height: 30px;
             }}
             QScrollBar::handle:vertical:hover {{
-                background: rgba(255,255,255,0.20);
+                background: #E8EAF4;
             }}
             QScrollBar::add-line:vertical,
             QScrollBar::sub-line:vertical {{ height: 0; }}
                /* View buttons in issues panel */
             #cleanViewBtn {{
-                background-color: rgba(79,140,255,0.10);
-                border: 1px solid rgba(79,140,255,0.25);
+                background-color: rgba(79, 70, 229, 0.1);
+                border: 1px solid rgba(79, 70, 229, 0.25);
                 border-radius: 6px;
-                color: #6eb5ff;
+                color: #4F46E5;
                 font-size: 10px;
                 font-weight: 600;
                 padding: 2px 8px;
                 min-height: 22px;
             }}
             #cleanViewBtn:hover {{
-                background-color: rgba(79,140,255,0.20);
-                border-color: rgba(79,140,255,0.40);
+                background-color: rgba(79, 70, 229, 0.2);
+                border-color: rgba(79, 70, 229, 0.4);
             }}
             #cleanViewBtn:disabled {{
                 background-color: transparent;
-                border-color: rgba(255,255,255,0.06);
-                color: rgba(255,255,255,0.20);
+                border-color: #E5E7EF;
+                color: #9CA3AF;
             }}
 
             /* Show All button */
             #cleanShowAllBtn {{
-                background-color: rgba(255,255,255,0.04);
-                border: 1px solid rgba(255,255,255,0.10);
+                background-color: #FFFFFF;
+                border: 1px solid #E5E7EF;
                 border-radius: 8px;
-                color: rgba(255,255,255,0.60);
+                color: #4B5563;
                 font-size: 11px;
                 padding: 6px 12px;
             }}
             #cleanShowAllBtn:hover {{
-                background-color: rgba(255,255,255,0.08);
-                color: white;
+                background-color: #F3F4F8;
+                color: #111827;
             }}
 
             /* Filter frame */
             #cleanFilterFrame {{
-                background-color: rgba(255,255,255,0.02);
-                border: 1px solid rgba(255,255,255,0.06);
+                background-color: #FFFFFF;
+                border: 1px solid #E5E7EF;
                 border-radius: 8px;
             }}
             #cleanFilterList {{
-                background-color: rgba(255,255,255,0.04);
-                border: 1px solid rgba(255,255,255,0.10);
+                background-color: #FFFFFF;
+                border: 1px solid #E5E7EF;
                 border-radius: 8px;
-                color: rgba(255,255,255,0.80);
+                color: #374151;
                 font-size: 12px;
                 padding: 4px;
             }}
@@ -1380,22 +1380,22 @@ class CleanDataWindow(QDialog):
                 border-radius: 4px;
             }}
             #cleanFilterList::item:hover {{
-                background-color: rgba(79,140,255,0.10);
+                background-color: rgba(79, 70, 229, 0.1);
             }}
             #cleanFilterList::item:selected {{
-                background-color: rgba(79,140,255,0.20);
-                color: white;
+                background-color: rgba(79, 70, 229, 0.2);
+                color: #111827;
             }}
             #cleanSmallBtn {{
-                background-color: rgba(255,255,255,0.05);
-                border: 1px solid rgba(255,255,255,0.10);
+                background-color: #FFFFFF;
+                border: 1px solid #E5E7EF;
                 border-radius: 6px;
-                color: rgba(255,255,255,0.55);
+                color: #4B5563;
                 font-size: 11px;
                 padding: 4px 10px;
             }}
             #cleanSmallBtn:hover {{
-                background-color: rgba(255,255,255,0.10);
-                color: white;
+                background-color: #F3F4F8;
+                color: #111827;
             }}
         """)

@@ -133,14 +133,14 @@ def _update_chip(btn: QPushButton, accent: str):
     else:
         btn.setStyleSheet("""
             QPushButton#rptChip {
-                background:rgba(255,255,255,0.05);
-                border:1px solid rgba(255,255,255,0.12);
-                border-radius:6px; color:rgba(255,255,255,0.40);
+                background:#FFFFFF;
+                border:1px solid #E5E7EF;
+                border-radius:6px; color:#6B7280;
                 font-size:11px; font-weight:600; padding:0 12px;
             }
             QPushButton#rptChip:hover {
-                background:rgba(255,255,255,0.10);
-                color:rgba(255,255,255,0.70);
+                background:#F3F4F8;
+                color:#374151;
             }
         """)
 
@@ -538,28 +538,28 @@ class ReportCustomizationDialog(QDialog):
 
             /* Close button */
             QPushButton#rptCloseBtn {{
-                background:rgba(255,255,255,0.05);
-                border:1px solid rgba(255,255,255,0.10);
+                background:#FFFFFF;
+                border:1px solid #E5E7EF;
                 border-radius:7px;
-                color:rgba(255,255,255,0.35);
+                color:#6B7280;
                 font-size:13px; font-weight:bold;
             }}
             QPushButton#rptCloseBtn:hover {{
-                background:rgba(255,91,91,0.15);
-                border-color:rgba(255,91,91,0.35);
-                color:#ff5b5b;
+                background:rgba(220, 38, 38, 0.15);
+                border-color:rgba(220, 38, 38, 0.35);
+                color:#DC2626;
             }}
 
             /* Tabs */
             QTabWidget#rptTabs::pane {{
-                background:rgba(255,255,255,0.02);
-                border:1px solid rgba(255,255,255,0.07);
+                background:#FFFFFF;
+                border:1px solid #E5E7EF;
                 border-radius:10px;
                 padding:12px;
             }}
             QTabBar::tab {{
                 background:transparent;
-                color:rgba(255,255,255,0.40);
+                color:#6B7280;
                 font-size:12px; font-weight:600;
                 padding:8px 20px;
                 border:none;
@@ -570,26 +570,26 @@ class ReportCustomizationDialog(QDialog):
                 border-bottom:2px solid {_ACCENT};
             }}
             QTabBar::tab:hover:!selected {{
-                color:rgba(255,255,255,0.70);
+                color:#374151;
             }}
 
             /* Title input */
             QLineEdit#rptTitleInput {{
-                background:rgba(255,255,255,0.05);
-                border:1px solid rgba(255,255,255,0.12);
+                background:#FFFFFF;
+                border:1px solid #E5E7EF;
                 border-radius:8px;
                 color:{_TEXT};
                 font-size:12px;
                 padding:0 12px;
             }}
             QLineEdit#rptTitleInput:focus {{
-                border-color:rgba(79,140,255,0.45);
+                border-color:rgba(79, 70, 229, 0.45);
             }}
 
             /* Combo */
             QComboBox#rptCombo {{
-                background:rgba(255,255,255,0.06);
-                border:1px solid rgba(255,255,255,0.12);
+                background:#FFFFFF;
+                border:1px solid #E5E7EF;
                 border-radius:7px;
                 color:{_TEXT};
                 font-size:12px;
@@ -597,43 +597,43 @@ class ReportCustomizationDialog(QDialog):
                 min-height:30px;
             }}
             QComboBox#rptCombo:hover {{
-                border-color:rgba(79,140,255,0.40);
+                border-color:rgba(79, 70, 229, 0.4);
             }}
             QComboBox#rptCombo::drop-down {{ border:none; width:16px; }}
             QComboBox#rptCombo QAbstractItemView {{
-                background:#1a1f35; color:{_TEXT};
-                selection-background-color:rgba(79,140,255,0.18);
+                background:#FFFFFF; color:{_TEXT};
+                selection-background-color:rgba(79, 70, 229, 0.18);
             }}
 
             /* Footer buttons */
             QPushButton#rptResetBtn {{
-                background:rgba(255,255,255,0.04);
-                border:1px solid rgba(255,255,255,0.10);
+                background:#FFFFFF;
+                border:1px solid #E5E7EF;
                 border-radius:8px;
-                color:rgba(255,255,255,0.45);
+                color:#6B7280;
                 font-size:12px; padding:0 16px;
             }}
             QPushButton#rptResetBtn:hover {{
-                background:rgba(255,255,255,0.09);
-                color:rgba(255,255,255,0.75);
+                background:#F3F4F8;
+                color:#374151;
             }}
             QPushButton#rptCancelBtn {{
-                background:rgba(255,255,255,0.05);
-                border:1px solid rgba(255,255,255,0.12);
+                background:#FFFFFF;
+                border:1px solid #E5E7EF;
                 border-radius:8px;
-                color:rgba(255,255,255,0.60);
+                color:#4B5563;
                 font-size:12px; font-weight:600; padding:0 20px;
             }}
             QPushButton#rptCancelBtn:hover {{
-                background:rgba(255,255,255,0.10);
+                background:#F3F4F8;
             }}
             QPushButton#rptExportBtn {{
                 background:{_ACCENT};
                 border:none; border-radius:8px;
-                color:white; font-size:12px;
+                color:#111827; font-size:12px;
                 font-weight:700; padding:0 24px;
             }}
             QPushButton#rptExportBtn:hover {{
-                background:rgba(79,140,255,0.85);
+                background:rgba(79, 70, 229, 0.85);
             }}
         """)

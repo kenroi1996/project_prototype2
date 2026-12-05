@@ -144,13 +144,13 @@ def _ghost_btn(text: str) -> QPushButton:
     b.setStyleSheet("""
         QPushButton {
             background-color: transparent;
-            border: 1px solid rgba(255,255,255,0.12);
-            border-radius: 7px; color: rgba(255,255,255,0.65);
+            border: 1px solid #E5E7EF;
+            border-radius: 7px; color: #374151;
             font-size: 11px; padding: 0 12px;
         }
         QPushButton:hover {
-            background-color: rgba(255,255,255,0.06);
-            color: #e8eaf0;
+            background-color: #FFFFFF;
+            color: #374151;
         }
     """)
     return b
@@ -162,15 +162,15 @@ def _danger_btn(text: str) -> QPushButton:
     b.setCursor(Qt.CursorShape.PointingHandCursor)
     b.setStyleSheet("""
         QPushButton {
-            background-color: rgba(255,91,91,0.10);
-            border: 1px solid rgba(255,91,91,0.30);
-            border-radius: 7px; color: #ff5b5b;
+            background-color: rgba(220, 38, 38, 0.1);
+            border: 1px solid rgba(220, 38, 38, 0.3);
+            border-radius: 7px; color: #DC2626;
             font-size: 11px; padding: 0 12px;
         }
-        QPushButton:hover { background-color: rgba(255,91,91,0.20); }
+        QPushButton:hover { background-color: rgba(220, 38, 38, 0.2); }
         QPushButton:disabled {
-            color: rgba(255,91,91,0.30);
-            border-color: rgba(255,91,91,0.12);
+            color: rgba(220, 38, 38, 0.3);
+            border-color: rgba(220, 38, 38, 0.12);
         }
     """)
     return b

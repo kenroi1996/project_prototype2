@@ -779,35 +779,35 @@ class DatasetPreviewDialog(QDialog):
         accent = self._accent
         self.setStyleSheet(f"""
             #previewCard {{
-                background-color: #13172a;
-                border: 1px solid rgba(255, 255, 255, 0.10);
+                background-color: #FFFFFF;
+                border: 1px solid #E5E7EF;
                 border-radius: 16px;
             }}
             #previewTitleBar {{
                 background: transparent;
             }}
             #previewTitle {{
-                color: #e8eaf0;
+                color: #374151;
                 font-size: 16px;
                 font-weight: bold;
                 background: transparent;
             }}
             #previewSubtitle {{
-                color: rgba(255,255,255,0.4);
+                color: #6B7280;
                 font-size: 12px;
                 background: transparent;
             }}
             #previewCloseBtn {{
-                background: rgba(255,255,255,0.05);
-                border: 1px solid rgba(255,255,255,0.10);
+                background: #FFFFFF;
+                border: 1px solid #E5E7EF;
                 border-radius: 8px;
-                color: rgba(255,255,255,0.5);
+                color: #4B5563;
                 font-size: 13px;
                 padding: 0;
             }}
             #previewCloseBtn:hover {{
-                background: rgba(255,255,255,0.12);
-                color: white;
+                background: #F3F4F8;
+                color: #111827;
             }}
             #previewStatsBar {{
                 background: transparent;
@@ -816,7 +816,7 @@ class DatasetPreviewDialog(QDialog):
                 background: transparent;
             }}
             #previewTableLabel {{
-                color: rgba(255,255,255,0.35);
+                color: #6B7280;
                 font-size: 10px;
                 font-weight: bold;
                 letter-spacing: 1px;
@@ -826,19 +826,19 @@ class DatasetPreviewDialog(QDialog):
                 background-color: transparent;
                 border: none;
                 gridline-color: transparent;
-                color: rgba(255,255,255,0.80);
+                color: #374151;
                 font-size: 12px;
-                alternate-background-color: rgba(255,255,255,0.025);
-                selection-background-color: rgba(79,140,255,0.18);
-                selection-color: white;
+                alternate-background-color: #FFFFFF;
+                selection-background-color: rgba(79, 70, 229, 0.18);
+                selection-color: #111827;
             }}
             #previewTable QHeaderView::section {{
-                background-color: rgba(255,255,255,0.05);
-                color: rgba(255,255,255,0.5);
+                background-color: #FFFFFF;
+                color: #4B5563;
                 font-size: 11px;
                 font-weight: bold;
                 border: none;
-                border-right: 1px solid rgba(255,255,255,0.06);
+                border-right: 1px solid #E5E7EF;
                 padding: 8px 10px;
             }}
             #previewTable QHeaderView::section:last {{
@@ -849,19 +849,19 @@ class DatasetPreviewDialog(QDialog):
                 width: 8px;
             }}
             #previewTable QScrollBar::handle:vertical {{
-                background: rgba(255,255,255,0.15);
+                background: #E8EAF4;
                 border-radius: 4px;
                 min-height: 30px;
             }}
             #previewTable QScrollBar::handle:vertical:hover {{
-                background: rgba(255,255,255,0.28);
+                background: #E8EAF4;
             }}
             #previewTable QScrollBar:horizontal {{
                 background: transparent;
                 height: 8px;
             }}
             #previewTable QScrollBar::handle:horizontal {{
-                background: rgba(255,255,255,0.15);
+                background: #E8EAF4;
                 border-radius: 4px;
             }}
             #previewTable QScrollBar::add-line:vertical,
@@ -874,48 +874,48 @@ class DatasetPreviewDialog(QDialog):
                 background: transparent;
             }}
             #previewFooterNote {{
-                color: rgba(255,255,255,0.35);
+                color: #6B7280;
                 font-size: 12px;
                 background: transparent;
             }}
             #previewCleanBtn {{
-                background-color: rgba(245,179,53,0.10);
-                border: 1px solid rgba(245,179,53,0.35);
+                background-color: rgba(217, 119, 6, 0.1);
+                border: 1px solid rgba(217, 119, 6, 0.35);
                 border-radius: 8px;
-                color: #f5b335;
+                color: #D97706;
                 font-size: 12px;
                 font-weight: 600;
                 padding: 8px 18px;
             }}
             #previewCleanBtn:hover {{
-                background-color: rgba(245,179,53,0.20);
+                background-color: rgba(217, 119, 6, 0.2);
             }}
             #previewCancelBtn {{
                 background-color: transparent;
-                border: 1px solid rgba(255,255,255,0.12);
+                border: 1px solid #E5E7EF;
                 border-radius: 8px;
-                color: rgba(255,255,255,0.55);
+                color: #4B5563;
                 font-size: 12px;
                 padding: 8px 18px;
             }}
             #previewCancelBtn:hover {{
-                background-color: rgba(255,255,255,0.06);
-                color: white;
+                background-color: #FFFFFF;
+                color: #111827;
             }}
             #previewContinueBtn {{
                 background-color: {accent};
                 border: none;
                 border-radius: 8px;
-                color: white;
+                color: #111827;
                 font-size: 12px;
                 font-weight: 600;
                 padding: 8px 22px;
             }}
             #previewContinueBtn:hover {{
-                background-color: rgba(79,140,255,0.85);
+                background-color: rgba(79, 70, 229, 0.85);
             }}
             #previewContinueBtn:disabled {{
-                background-color: rgba(255,255,255,0.08);
-                color: rgba(255,255,255,0.25);
+                background-color: #F3F4F8;
+                color: #9CA3AF;
             }}
         """)

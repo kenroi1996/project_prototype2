@@ -160,7 +160,7 @@ class PortalDatasetDialog(QDialog):
                 background-color: {a};
                 border: none;
                 border-radius: 8px;
-                color: white;
+                color: #111827;
                 font-size: 12px;
                 font-weight: 600;
                 padding: 10px 22px;

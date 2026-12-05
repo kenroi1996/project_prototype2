@@ -491,12 +491,13 @@ class DashboardPage(PredictionMixin, QWidget):
         score = pred.get("score", 0)
 
         card = QFrame()
+        card.setObjectName("miniAlertCard")
         card.setStyleSheet(f"""
-            QFrame {{
-                background-color: #FFFFFF;
+            QFrame#miniAlertCard {{
+                background-color: #F9FAFC;
+                border: 1px solid #EEF0F5;
                 border-left: 3px solid {color};
-                border-radius: 6px;
-                margin-bottom: 2px;
+                border-radius: 10px;
             }}
         """)
         lo = QHBoxLayout(card)
@@ -575,11 +576,11 @@ class DashboardPage(PredictionMixin, QWidget):
             prog_btn.setToolTip(f"Click to filter alerts to {prog}")
             prog_btn.setStyleSheet("""
                 QPushButton {
-                    color:rgba(255,255,255,0.75); font-size:11px;
+                    color:#374151; font-size:11px;
                     text-align:left; background:transparent; border:none; padding:3px 4px;
                 }
                 QPushButton:hover {
-                    color:#4f8cff; background:rgba(79,140,255,0.06); border-radius:4px;
+                    color:#4F46E5; background:rgba(79, 70, 229, 0.06); border-radius:4px;
                 }
             """)
             prog_btn.clicked.connect(
@@ -810,7 +811,7 @@ class DashboardPage(PredictionMixin, QWidget):
             w["bar"].setValue(pct)
             w["bar"].setStyleSheet(f"""
                 QProgressBar {{
-                    background-color:rgba(255,255,255,0.08);
+                    background-color:#F3F4F8;
                     border-radius:3px; border:none;
                 }}
                 QProgressBar::chunk {{
@@ -893,21 +894,36 @@ class DashboardPage(PredictionMixin, QWidget):
     def _clear_layout(self, layout) -> None:
         while layout.count():
             item = layout.takeAt(0)
-            if item.widget():
-                item.widget().deleteLater()
+            w = item.widget()
+            if w:
+                # hide and detach first: deleteLater alone leaves the old
+                # widget drawing over the new content until it is processed
+                w.hide()
+                w.setParent(None)
+                w.deleteLater()
 
     def _clear_host(self, host: QFrame) -> None:
         """Clear a QFrame that acts as a chart host."""
         while host.layout().count():
             item = host.layout().takeAt(0)
-            if item.widget():
-                item.widget().deleteLater()
+            w = item.widget()
+            if w:
+                # hide and detach first: deleteLater alone leaves the old
+                # widget drawing over the new content until it is processed
+                w.hide()
+                w.setParent(None)
+                w.deleteLater()
 
     def _clear_grid(self, grid: QGridLayout) -> None:
         while grid.count():
             item = grid.takeAt(0)
-            if item.widget():
-                item.widget().deleteLater()
+            w = item.widget()
+            if w:
+                # hide and detach first: deleteLater alone leaves the old
+                # widget drawing over the new content until it is processed
+                w.hide()
+                w.setParent(None)
+                w.deleteLater()
 
     # ── Prediction status ─────────────────────────────────────────────────────
 
@@ -965,12 +981,13 @@ class DashboardPage(PredictionMixin, QWidget):
         text_col = QVBoxLayout()
         text_col.setSpacing(4)
 
-        lbl_header = QLabel("DASHBOARD")
+        lbl_header = QLabel("Dashboard")
         lbl_header.setObjectName("header")
 
         lbl_sub = QLabel("")
         lbl_sub.setObjectName("subHeader")
 
+        lbl_sub.setText("Your overview of first-year students at risk this term.")
         self._last_run_lbl = QLabel("Last prediction run: Not yet run")
         self._last_run_lbl.setObjectName("subHeader")
 
@@ -1001,13 +1018,13 @@ class DashboardPage(PredictionMixin, QWidget):
         self._filter_clear_btn = QPushButton("✕  Clear filters")
         self._filter_clear_btn.setStyleSheet("""
             QPushButton {
-                background:rgba(255,255,255,0.05);
-                border:1px solid rgba(255,255,255,0.12);
-                border-radius:6px; color:rgba(255,255,255,0.55);
+                background:#FFFFFF;
+                border:1px solid #E5E7EF;
+                border-radius:6px; color:#4B5563;
                 font-size:11px; padding:4px 12px;
             }
             QPushButton:hover {
-                background:rgba(255,255,255,0.09); color:#e8eaf0;
+                background:#F3F4F8; color:#374151;
             }
         """)
         self._filter_clear_btn.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -1056,18 +1073,18 @@ class DashboardPage(PredictionMixin, QWidget):
         self._refresh_btn.setFixedWidth(100)
         self._refresh_btn.setStyleSheet("""
             QPushButton#refreshButton {
-                background-color:rgba(255,255,255,0.05);
-                border:1px solid rgba(255,255,255,0.12);
-                border-radius:6px; color:rgba(255,255,255,0.65);
+                background-color:#FFFFFF;
+                border:1px solid #E5E7EF;
+                border-radius:6px; color:#374151;
                 font-size:12px; padding:5px 10px;
             }
             QPushButton#refreshButton:hover {
-                background-color:rgba(79,140,255,0.12);
-                border-color:rgba(79,140,255,0.35); color:#4f8cff;
+                background-color:rgba(79, 70, 229, 0.12);
+                border-color:rgba(79, 70, 229, 0.35); color:#4F46E5;
             }
             QPushButton#refreshButton:disabled {
-                color:rgba(255,255,255,0.25);
-                border-color:rgba(255,255,255,0.06);
+                color:#9CA3AF;
+                border-color:#E5E7EF;
             }
         """)
         self._refresh_btn.clicked.connect(self._refresh_svc.refresh)
@@ -1077,7 +1094,7 @@ class DashboardPage(PredictionMixin, QWidget):
         run_button.setCursor(Qt.CursorShape.PointingHandCursor)
         run_button.setIcon(QIcon("assets/icons/play.svg"))
         run_button.clicked.connect(self.on_run_prediction)
-        run_button.setFixedWidth(120)
+        run_button.setMinimumWidth(142)
         from services.auth_service import AuthService
         if (AuthService.current_role() or "").strip().lower() == "counselor":
             run_button.hide()
@@ -1099,8 +1116,8 @@ class DashboardPage(PredictionMixin, QWidget):
         bar.setObjectName("dashTermBar")
         bar.setStyleSheet("""
             QFrame#dashTermBar {
-                background-color: rgba(255,255,255,0.03);
-                border: 1px solid rgba(255,255,255,0.07);
+                background-color: #FFFFFF;
+                border: 1px solid #E5E7EF;
                 border-radius: 8px;
             }
         """)
@@ -1117,20 +1134,20 @@ class DashboardPage(PredictionMixin, QWidget):
         # Shared combo style
         _combo_style = """
             QComboBox#dashTermCombo {
-                background: rgba(255,255,255,0.06);
-                border: 1px solid rgba(255,255,255,0.12);
-                border-radius: 6px; color: #e8eaf0;
+                background: #FFFFFF;
+                border: 1px solid #E5E7EF;
+                border-radius: 6px; color: #374151;
                 font-size: 12px; padding: 4px 10px; min-height: 28px;
             }
             QComboBox#dashTermCombo:hover {
-                border-color: rgba(79,140,255,0.35);
+                border-color: rgba(79, 70, 229, 0.35);
             }
             QComboBox#dashTermCombo::drop-down { border: none; width: 16px; }
             QComboBox#dashTermCombo QAbstractItemView {
-                background: #1a1f35;
-                border: 1px solid rgba(255,255,255,0.12);
-                color: #e8eaf0;
-                selection-background-color: rgba(79,140,255,0.18);
+                background: #FFFFFF;
+                border: 1px solid #E5E7EF;
+                color: #374151;
+                selection-background-color: rgba(79, 70, 229, 0.18);
             }
         """
 
@@ -1155,19 +1172,19 @@ class DashboardPage(PredictionMixin, QWidget):
         self._term_load_btn.setEnabled(False)
         self._term_load_btn.setStyleSheet("""
             QPushButton#termLoadBtn {
-                background: rgba(79,140,255,0.15);
-                border: 1px solid rgba(79,140,255,0.30);
-                border-radius: 6px; color: #4f8cff;
+                background: rgba(79, 70, 229, 0.15);
+                border: 1px solid rgba(79, 70, 229, 0.3);
+                border-radius: 6px; color: #4F46E5;
                 font-size: 12px; font-weight: 600; padding: 0 16px;
             }
             QPushButton#termLoadBtn:hover {
-                background: rgba(79,140,255,0.28);
-                border-color: rgba(79,140,255,0.55);
+                background: rgba(79, 70, 229, 0.28);
+                border-color: rgba(79, 70, 229, 0.55);
             }
             QPushButton#termLoadBtn:disabled {
-                background: rgba(255,255,255,0.04);
-                border-color: rgba(255,255,255,0.08);
-                color: rgba(255,255,255,0.20);
+                background: #FFFFFF;
+                border-color: #E5E7EF;
+                color: #9CA3AF;
             }
         """)
         self._term_load_btn.clicked.connect(self._on_term_load_clicked)
@@ -1499,8 +1516,8 @@ class DashboardPage(PredictionMixin, QWidget):
             pcard.setObjectName("coveragePortalCard")
             pcard.setStyleSheet("""
                 QFrame#coveragePortalCard {
-                    background-color:rgba(255,255,255,0.03);
-                    border:1px solid rgba(255,255,255,0.08);
+                    background-color:#FFFFFF;
+                    border:1px solid #E5E7EF;
                     border-radius:10px;
                 }
             """)
@@ -1542,11 +1559,11 @@ class DashboardPage(PredictionMixin, QWidget):
             bar.setFixedHeight(5)
             bar.setStyleSheet("""
                 QProgressBar {
-                    background-color:rgba(255,255,255,0.08);
+                    background-color:#F3F4F8;
                     border-radius:3px; border:none;
                 }
                 QProgressBar::chunk {
-                    background-color:rgba(255,255,255,0.2); border-radius:3px;
+                    background-color:#E8EAF4; border-radius:3px;
                 }
             """)
             plo.addWidget(bar)
@@ -1574,14 +1591,7 @@ class DashboardPage(PredictionMixin, QWidget):
     def _analytics_panel(min_height: int = 0, accent: str = "#4F46E5") -> QFrame:
         panel = QFrame()
         panel.setObjectName("analyticsPanel")
-        panel.setStyleSheet(f"#analyticsPanel {{ border-top: 4px solid {accent}; }}")
-
-        shadow = QGraphicsDropShadowEffect()
-        shadow.setBlurRadius(26)
-        shadow.setXOffset(0)
-        shadow.setYOffset(6)
-        shadow.setColor(QColor(17, 24, 39, 32))
-        panel.setGraphicsEffect(shadow)
+        # Light theme: white card with a thin border (styled in theme.qss)
 
         if min_height:
             panel.setMinimumHeight(min_height)
