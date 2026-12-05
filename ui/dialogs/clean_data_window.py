@@ -1,5 +1,6 @@
 import copy
 
+from ui.components.card_header import CardHeader
 from PyQt6.QtWidgets import (
     QDialog,
     QWidget,
@@ -229,14 +230,11 @@ class CleanDataWindow(QDialog):
         prog_col = QVBoxLayout()
         prog_col.setSpacing(4)
 
-        prog_header = QHBoxLayout()
-        prog_lbl = QLabel("DATA QUALITY SCORE")
-        prog_lbl.setObjectName("pipelineCardTitle")
+        prog_header = CardHeader("DATA QUALITY SCORE")
         self._quality_pct = QLabel("—%")
-        self._quality_pct.setObjectName("cleanQualityPct")
-        prog_header.addWidget(prog_lbl)
-        prog_header.addStretch()
-        prog_header.addWidget(self._quality_pct)
+        self._quality_pct.setStyleSheet(
+            "color:#FFFFFF; font-size:15px; font-weight:700; background:transparent;")
+        prog_header.add_widget(self._quality_pct)
 
         self._quality_bar = QProgressBar()
         self._quality_bar.setObjectName("cleanQualityProgress")
@@ -244,7 +242,7 @@ class CleanDataWindow(QDialog):
         self._quality_bar.setTextVisible(False)
         self._quality_bar.setRange(0, 100)
 
-        prog_col.addLayout(prog_header)
+        prog_col.addWidget(prog_header)
         prog_col.addWidget(self._quality_bar)
 
         prog_wrap = QWidget()
@@ -431,17 +429,11 @@ class CleanDataWindow(QDialog):
         layout.addWidget(summary_card)
 
         # Table label
-        tbl_header_row = QHBoxLayout()
-        tbl_lbl = QLabel("DATASET PREVIEW")
-        tbl_lbl.setObjectName("pipelineCardTitle")
-
+        tbl_header_row = CardHeader("DATASET PREVIEW")
         self._row_count_lbl = QLabel("")
-        self._row_count_lbl.setObjectName("cleanMutedLabel")
-
-        tbl_header_row.addWidget(tbl_lbl)
-        tbl_header_row.addStretch()
-        tbl_header_row.addWidget(self._row_count_lbl)
-        layout.addLayout(tbl_header_row)
+        self._row_count_lbl.setObjectName("cardHeaderHint")
+        tbl_header_row.add_widget(self._row_count_lbl)
+        layout.addWidget(tbl_header_row)
 
         # Table
         self._table = QTableWidget()
@@ -727,8 +719,9 @@ class CleanDataWindow(QDialog):
                 border-radius: 4px;
             }}
         """)
+        # on the blue header bar: always white (the bar below carries the colour)
         self._quality_pct.setStyleSheet(
-            f"color: {color}; font-size: 13px; font-weight: bold; background: transparent;"
+            "color: #FFFFFF; font-size: 15px; font-weight: bold; background: transparent;"
         )
 
         # Refresh quality cards

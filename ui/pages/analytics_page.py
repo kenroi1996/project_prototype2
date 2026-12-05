@@ -16,6 +16,7 @@ from PyQt6.QtCharts import (
 
 from services.analytics_service import AnalyticsLoader, AnalyticsTermLoader
 from services.data_store import DataStore
+from ui.components.card_header import CardHeader
 from ui.components.municipality_risk_map import (
     MunicipalityRiskMap,
     distance_from_campus_km,    # Option 3 — precompute distance per row
@@ -126,19 +127,8 @@ def _panel(min_height: int = 0, accent: str = "#4F46E5") -> QFrame:
     lo.setSpacing(10)
     return f
 
-def _panel_header(title: str, hint: str = "") -> QHBoxLayout:
-    row = QHBoxLayout()
-    row.setSpacing(10)
-    lbl = QLabel(title)
-    lbl.setObjectName("cardTitle")
-    row.addWidget(lbl)
-    row.addStretch()
-    if hint:
-        h = QLabel(hint)
-        h.setStyleSheet(
-            "color:#9CA3AF; font-size:10px; background:transparent;")
-        row.addWidget(h)
-    return row
+def _panel_header(title: str, hint: str = "") -> CardHeader:
+    return CardHeader(title, hint)
 
 
 def _empty_label(text: str) -> QLabel:
@@ -559,7 +549,7 @@ class AnalyticsPage(QWidget):
         row1 = QHBoxLayout(); row1.setSpacing(16)
 
         self._factor_panel = _panel(min_height=280)
-        self._factor_panel.layout().addLayout(
+        self._factor_panel.layout().addWidget(
             _panel_header("Primary Risk Factor Frequency",
                           hint="Count of students per top factor"))
         self._factor_host = QFrame()
@@ -569,7 +559,7 @@ class AnalyticsPage(QWidget):
         row1.addWidget(self._factor_panel, 3)
 
         self._map_panel = _panel(min_height=420)
-        self._map_panel.layout().addLayout(
+        self._map_panel.layout().addWidget(
             _panel_header("Student Origin Risk Map",
                           hint="High-risk concentration by home municipality"))
         self._risk_map = MunicipalityRiskMap()
@@ -580,7 +570,7 @@ class AnalyticsPage(QWidget):
 
         # ── Municipality risk rate list (full-width below row 1) ──────
         self._muni_panel = _panel(min_height=200)
-        self._muni_panel.layout().addLayout(
+        self._muni_panel.layout().addWidget(
             _panel_header(
                 "Municipality Risk Rate",
                 hint="At-risk % · Distance from CTU  (≥5 students shown)"))
@@ -594,7 +584,7 @@ class AnalyticsPage(QWidget):
         row2 = QHBoxLayout(); row2.setSpacing(16)
 
         self._hs_panel = _panel(min_height=260)
-        self._hs_panel.layout().addLayout(
+        self._hs_panel.layout().addWidget(
             _panel_header("HS Type vs Risk", hint="Public vs Private high school"))
         self._hs_host = QFrame()
         self._hs_host.setStyleSheet("background:transparent;")
@@ -603,7 +593,7 @@ class AnalyticsPage(QWidget):
         row2.addWidget(self._hs_panel, 1)
 
         self._income_panel = _panel(min_height=260)
-        self._income_panel.layout().addLayout(
+        self._income_panel.layout().addWidget(
             _panel_header("Income Bracket vs Risk",
                           hint="At-risk rate per family income band"))
         self._income_host = QFrame()
@@ -621,7 +611,7 @@ class AnalyticsPage(QWidget):
         row3 = QHBoxLayout(); row3.setSpacing(16)
 
         self._term_panel = _panel(min_height=260)
-        self._term_panel.layout().addLayout(
+        self._term_panel.layout().addWidget(
             _panel_header("Semester Comparison",
                           hint="High / Moderate / Low count per term"))
         self._term_host = QFrame()
@@ -631,7 +621,7 @@ class AnalyticsPage(QWidget):
         row3.addWidget(self._term_panel, 1)
 
         self._strand_panel = _panel(min_height=260)
-        self._strand_panel.layout().addLayout(
+        self._strand_panel.layout().addWidget(
             _panel_header("SHS Strand vs Risk",
                           hint="Biggest slice = most risk"))
         self._strand_host = QFrame()
@@ -647,7 +637,7 @@ class AnalyticsPage(QWidget):
         # for Municipality Risk Rate — gives the coverage percentage
         # room to breathe instead of being squeezed into a narrow column.
         self._cov_panel = _panel(min_height=200)
-        self._cov_panel.layout().addLayout(
+        self._cov_panel.layout().addWidget(
             _panel_header("Intervention Coverage",
                           hint="Most recent term with predictions"))
         self._cov_host_lo = QVBoxLayout()

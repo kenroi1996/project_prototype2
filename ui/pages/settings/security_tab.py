@@ -90,13 +90,11 @@ class _SecurityTab(QWidget):
         root.addWidget(pw_card)
 
         audit_card, audit_lo = _card()
-        audit_header = QHBoxLayout()
-        audit_header.addWidget(_section_title("LOGIN AUDIT LOG"))
-        audit_header.addStretch()
+        audit_header = _section_title("LOGIN AUDIT LOG")
         refresh_btn = _ghost_btn("↻  Refresh")
         refresh_btn.clicked.connect(self._load_audit)
-        audit_header.addWidget(refresh_btn)
-        audit_lo.addLayout(audit_header)
+        audit_header.add_widget(refresh_btn)
+        audit_lo.addWidget(audit_header)
 
         self._audit_table = QTableWidget()
         self._audit_table.setObjectName("settingsTable")

@@ -163,14 +163,11 @@ class _ActivityLogsTab(QWidget):
         root.addWidget(self._batch_frame)
 
         log_card, log_lo = _card()
-        log_hdr = QHBoxLayout()
-        log_hdr.addWidget(_section_title("ACTIVITY LOGS  (latest 500)"))
-        log_hdr.addStretch()
+        log_hdr = _section_title("Activity Logs  (latest 500)")
         self._count_lbl = QLabel("")
-        self._count_lbl.setStyleSheet(
-            "color:#6B7280; font-size:11px; background:transparent;")
-        log_hdr.addWidget(self._count_lbl)
-        log_lo.addLayout(log_hdr)
+        self._count_lbl.setObjectName("cardHeaderHint")
+        log_hdr.add_widget(self._count_lbl)
+        log_lo.addWidget(log_hdr)
 
         self._table = QTableWidget()
         self._table.setObjectName("settingsTable")

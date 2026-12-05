@@ -1,6 +1,7 @@
 from pathlib import Path
 from typing import Optional
 
+from ui.components.card_header import CardHeader
 from PyQt6.QtWidgets import (
     QWidget,
     QLabel,
@@ -1021,8 +1022,7 @@ class PortalUploadPage(QWidget):
         upload_layout.setContentsMargins(24, 20, 24, 20)
         upload_layout.setSpacing(16)
 
-        upload_title = QLabel("UPLOAD DATA")
-        upload_title.setObjectName("portalCardTitle")
+        upload_title = CardHeader("UPLOAD DATA")
         upload_layout.addWidget(upload_title)
 
         upload_zone = QFrame()
@@ -1100,8 +1100,7 @@ class PortalUploadPage(QWidget):
         pipeline_layout.setContentsMargins(24, 20, 24, 20)
         pipeline_layout.setSpacing(12)
 
-        pipeline_title = QLabel("ACTIVITY LOG")
-        pipeline_title.setObjectName("portalCardTitle")
+        pipeline_title = CardHeader("ACTIVITY LOG")
         pipeline_layout.addWidget(pipeline_title)
 
         self._pipeline_log = QTextEdit()
@@ -1133,8 +1132,7 @@ class PortalUploadPage(QWidget):
         self._history_layout.setContentsMargins(24, 20, 24, 12)
         self._history_layout.setSpacing(0)
 
-        history_title = QLabel("UPLOAD HISTORY")
-        history_title.setObjectName("portalCardTitle")
+        history_title = CardHeader("UPLOAD HISTORY")
         self._history_layout.addWidget(history_title)
         self._history_layout.addSpacing(12)
 

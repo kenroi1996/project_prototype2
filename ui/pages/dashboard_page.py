@@ -14,6 +14,7 @@ from PyQt6.QtCharts import (
     QBarCategoryAxis, QValueAxis, QSplineSeries,
 )
 
+from ui.components.card_header import CardHeader
 from ui.components.metric_card import MetricCard
 from ui.components.chart_widgets import (
     RiskDistributionChart,
@@ -840,8 +841,10 @@ class DashboardPage(PredictionMixin, QWidget):
         )
         self._coverage_summary_lbl.setText(
             f"{ready}/4 portals uploaded  ·  {total_r:,} total records")
+        # sits on the blue header bar, so it stays white
         self._coverage_summary_lbl.setStyleSheet(
-            f"color:{color}; font-size:12px; background:transparent;")
+            "color:#FFFFFF; font-size:12px; background:transparent;"
+            + (" font-weight:700;" if ready == 4 else ""))
 
     # ── Empty states ──────────────────────────────────────────────────────────
 
@@ -1238,27 +1241,16 @@ class DashboardPage(PredictionMixin, QWidget):
         outer.setContentsMargins(24, 18, 24, 18)
         outer.setSpacing(8)
 
-        header = QHBoxLayout()
-        header.setSpacing(8)
-        title = QLabel("AI Advisor (LLM)")
-        title.setObjectName("cardTitle")
-        self._llm_dot = QLabel("●")
-        self._llm_state = QLabel("Checking…")
+        header = CardHeader("AI Advisor (LLM)")
+        self._llm_dot, self._llm_state = header.add_status("Checking…")
         self._llm_refresh = QPushButton("↻")
         self._llm_refresh.setFixedSize(26, 26)
         self._llm_refresh.setToolTip("Check again")
         self._llm_refresh.setCursor(Qt.CursorShape.PointingHandCursor)
-        self._llm_refresh.setStyleSheet(
-            "QPushButton { background:transparent; border:1px solid #E5E7EF; "
-            "border-radius:8px; color:#4B5563; font-size:13px; padding:0; }"
-            "QPushButton:hover { background:#F3F4F8; }")
         self._llm_refresh.clicked.connect(self._check_llm)
-        header.addWidget(title)
-        header.addStretch()
-        header.addWidget(self._llm_dot)
-        header.addWidget(self._llm_state)
-        header.addWidget(self._llm_refresh)
-        outer.addLayout(header)
+        header.add_widget(self._llm_refresh, "padding: 0; font-size: 13px;")
+        outer.addWidget(header)
+        outer.addSpacing(4)
 
         def row(label):
             lo = QHBoxLayout()
@@ -1318,17 +1310,10 @@ class DashboardPage(PredictionMixin, QWidget):
         outer.setContentsMargins(24, 18, 24, 18)
         outer.setSpacing(10)
 
-        header = QHBoxLayout()
-        header.setSpacing(10)
-        title = QLabel("Model Status")
-        title.setObjectName("cardTitle")
-        self._model_status_dot = QLabel("●")
-        self._model_status_text = QLabel("Idle")
-        header.addWidget(title)
-        header.addStretch()
-        header.addWidget(self._model_status_dot)
-        header.addWidget(self._model_status_text)
-        outer.addLayout(header)
+        header = CardHeader("Model Status")
+        self._model_status_dot, self._model_status_text = header.add_status("Idle")
+        outer.addWidget(header)
+        outer.addSpacing(4)
 
         self._model_term_lbl = QLabel("")
         self._model_term_lbl.setObjectName("analyticsText")
@@ -1433,7 +1418,7 @@ class DashboardPage(PredictionMixin, QWidget):
         # Donut chart
         dist_panel  = self._analytics_panel()
         dist_layout = dist_panel.layout()
-        dist_layout.addLayout(
+        dist_layout.addWidget(
             self._panel_header("Risk Distribution", hint="Click a slice to filter"))
 
         self._risk_distribution_chart = RiskDistributionChart()
@@ -1444,7 +1429,7 @@ class DashboardPage(PredictionMixin, QWidget):
         # Bar chart
         bar_panel  = self._analytics_panel()
         bar_layout = bar_panel.layout()
-        bar_layout.addLayout(
+        bar_layout.addWidget(
             self._panel_header("Risk by College", hint="Click a bar to filter"))
 
         self._risk_analytics_chart = RiskAnalyticsChart()
@@ -1464,7 +1449,7 @@ class DashboardPage(PredictionMixin, QWidget):
         # SHAP panel
         shap_panel  = self._analytics_panel()
         shap_layout = shap_panel.layout()
-        shap_layout.addLayout(
+        shap_layout.addWidget(
             self._panel_header("Risk Drivers — This Cohort",
                                hint="Click a factor to filter"))
 
@@ -1484,7 +1469,7 @@ class DashboardPage(PredictionMixin, QWidget):
         # Alerts panel
         alerts_panel  = self._analytics_panel()
         alerts_layout = alerts_panel.layout()
-        alerts_layout.addLayout(self._panel_header("At-Risk Alerts"))
+        alerts_layout.addWidget(self._panel_header("At-Risk Alerts"))
 
         alerts_sub = QLabel("Top at-risk students. Updates as you filter the charts.")
         alerts_sub.setWordWrap(True)
@@ -1509,7 +1494,7 @@ class DashboardPage(PredictionMixin, QWidget):
         # Trend
         trend_panel = self._analytics_panel(min_height=280)
         trend_layout = trend_panel.layout()
-        trend_layout.addLayout(
+        trend_layout.addWidget(
             self._panel_header(
                 "Risk Trend",
                 hint="Semester-over-semester at-risk count",
@@ -1526,7 +1511,7 @@ class DashboardPage(PredictionMixin, QWidget):
         # Heatmap
         heatmap_panel  = self._analytics_panel(min_height=280)
         heatmap_layout = heatmap_panel.layout()
-        heatmap_layout.addLayout(
+        heatmap_layout.addWidget(
             self._panel_header(
                 "Program Risk Breakdown",
                 hint="Click a program to filter alerts",
@@ -1574,17 +1559,11 @@ class DashboardPage(PredictionMixin, QWidget):
         outer.setContentsMargins(25, 20, 25, 20)
         outer.setSpacing(14)
 
-        title_row = QHBoxLayout()
-        cov_title = QLabel("Data Source Coverage")
-        cov_title.setObjectName("cardTitle")
-        title_row.addWidget(cov_title)
-        title_row.addStretch()
-
+        title_row = CardHeader("Data Source Coverage")
         self._coverage_summary_lbl = QLabel("0/4 portals uploaded  ·  0 total records")
-        self._coverage_summary_lbl.setStyleSheet(
-            "color:#6B7280; font-size:12px; background:transparent;")
-        title_row.addWidget(self._coverage_summary_lbl)
-        outer.addLayout(title_row)
+        self._coverage_summary_lbl.setObjectName("cardHeaderHint")
+        title_row.add_widget(self._coverage_summary_lbl)
+        outer.addWidget(title_row)
 
         portal_meta = [
             ("mis",       "MIS",       "Academic Records"),
@@ -1686,18 +1665,8 @@ class DashboardPage(PredictionMixin, QWidget):
         return panel
 
     @staticmethod
-    def _panel_header(title: str, hint: str = "") -> QHBoxLayout:
-        row = QHBoxLayout()
-        lbl = QLabel(title)
-        lbl.setObjectName("cardTitle")
-        row.addWidget(lbl)
-        row.addStretch()
-        if hint:
-            h = QLabel(hint)
-            h.setStyleSheet(
-                "color:#9CA3AF; font-size:10px; background:transparent;")
-            row.addWidget(h)
-        return row
+    def _panel_header(title: str, hint: str = "") -> CardHeader:
+        return CardHeader(title, hint)
 
     # ── Close event ───────────────────────────────────────────────────────────
 

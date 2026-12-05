@@ -9,6 +9,7 @@ Extracted verbatim from ui/pages/settings_page.py — no logic changes.
 from __future__ import annotations
 
 from PyQt6.QtCore import Qt
+from ui.components.card_header import CardHeader
 from PyQt6.QtWidgets import (
     QWidget, QLabel, QPushButton, QVBoxLayout, QHBoxLayout,
     QFrame, QLineEdit, QComboBox,
@@ -35,13 +36,9 @@ _DEFAULT_SEM         = "1"
 
 # ── Shared UI helpers ─────────────────────────────────────────────────────────
 
-def _section_title(text: str) -> QLabel:
-    lbl = QLabel(text)
-    lbl.setStyleSheet(
-        "color: #6B7280; font-size: 10px; font-weight: bold; "
-        "letter-spacing: 1.2px; background: transparent;"
-    )
-    return lbl
+def _section_title(text: str) -> CardHeader:
+    """Blue card title bar (white text)."""
+    return CardHeader(text)
 
 
 def _card(layout_cls=QVBoxLayout) -> tuple[QFrame, QVBoxLayout | QHBoxLayout]:

@@ -101,14 +101,12 @@ class _UserManagementTab(QWidget):
 
         # ── User list card ─────────────────────────────────────────────
         list_card, list_lo = _card()
-        list_header = QHBoxLayout()
-        list_header.addWidget(_section_title("ALL USERS"))
-        list_header.addStretch()
+        list_header = _section_title("ALL USERS")
         refresh_btn = _ghost_btn("↻  Refresh")
         refresh_btn.clicked.connect(self.load_users)
-        list_header.addWidget(refresh_btn)
+        list_header.add_widget(refresh_btn)
 
-        list_lo.insertLayout(0, list_header)
+        list_lo.insertWidget(0, list_header)
 
         self._table = QTableWidget()
         self._table.setObjectName("settingsTable")

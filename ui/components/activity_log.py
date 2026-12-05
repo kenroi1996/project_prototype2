@@ -1,3 +1,4 @@
+from ui.components.card_header import CardHeader
 from PyQt6.QtWidgets import (
     QFrame,
     QLabel,
@@ -62,23 +63,12 @@ class ActivityLogPanel(QFrame):
         outer.setSpacing(14)
 
         # ── Header row ─────────────────────────────────────────────
-        header = QHBoxLayout()
-        header.setSpacing(10)
-
-        title = QLabel("Recent Activity")
-        title.setObjectName("cardTitle")
-
-        live_dot = QLabel("●")
-        live_dot.setObjectName("activityLiveDot")
-
-        live_text = QLabel("Live")
-        live_text.setObjectName("activityLiveText")
-
-        header.addWidget(title)
-        header.addStretch()
-        header.addWidget(live_dot)
-        header.addWidget(live_text)
-        outer.addLayout(header)
+        header = CardHeader("Recent Activity")
+        live_dot, live_text = header.add_status("Live")
+        live_dot.setStyleSheet("color:#16A34A; font-size:10px; background:transparent;")
+        live_text.setStyleSheet(
+            "color:#16A34A; font-size:11px; font-weight:600; background:transparent;")
+        outer.addWidget(header)
 
         # ── Scrollable list ────────────────────────────────────────
         self._scroll = QScrollArea()
