@@ -17,7 +17,8 @@ from services.data_store import DataStore
 # =====================================
 
 class _ActivityRow(QFrame):
-    """A single activity entry: accent dot · message · timestamp."""
+    """A single activity entry: message · timestamp (plain black text,
+    separated by a thin divider; no dots or icons)."""
 
     def __init__(self, entry: dict, parent=None):
         super().__init__(parent)
@@ -26,17 +27,6 @@ class _ActivityRow(QFrame):
         layout = QHBoxLayout(self)
         layout.setContentsMargins(14, 10, 14, 10)
         layout.setSpacing(12)
-
-        # Colored status dot
-        dot = QLabel("●")
-        dot.setObjectName("activityDot")
-        dot.setStyleSheet(f"#activityDot {{ color: {entry.get('color', '#4F46E5')}; font-size: 12px; }}")
-        dot.setFixedWidth(14)
-
-        # Icon glyph
-        icon = QLabel(entry.get("icon", "•"))
-        icon.setObjectName("activityIcon")
-        icon.setFixedWidth(20)
 
         # Message
         message = QLabel(entry.get("message", ""))
@@ -48,8 +38,6 @@ class _ActivityRow(QFrame):
         time.setObjectName("activityTime")
         time.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
 
-        layout.addWidget(dot)
-        layout.addWidget(icon)
         layout.addWidget(message, 1)
         layout.addWidget(time)
 

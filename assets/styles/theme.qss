@@ -273,7 +273,7 @@
             }
             #activityMessage {
                 font-size: 13px;
-                color: #4F46E5;
+                color: #111827;
             }
             #activityTime {
                 font-size: 12px;
@@ -1324,3 +1324,8 @@ QFrame[frameShape="5"] { background: #E5E7EF; border: none; max-width: 1px; min-
     background: transparent; border: none; border-radius: 8px; padding: 6px;
 }
 #sidebar QToolButton#navLogout:hover { background: rgba(255, 255, 255, 0.16); }
+
+/* Recent Activity: plain black text, thin dividers instead of dots/icons */
+#activityRow { background: transparent; border: none; border-bottom: 1px solid #EEF0F5; border-radius: 0; }
+#activityMessage { color: #111827; font-size: 13px; background: transparent; }
+#activityTime { color: #111827; font-size: 12px; background: transparent; }

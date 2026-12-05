@@ -1224,7 +1224,92 @@ class DashboardPage(PredictionMixin, QWidget):
         row.setSpacing(20)
         row.addWidget(self._activity_log_widget(), 2)
         row.addWidget(self._build_model_status_card(), 1)
+        row.addWidget(self._build_llm_card(), 1)
         return row
+
+    # ── AI advisor (LLM) card ─────────────────────────────────────────────────
+
+    def _build_llm_card(self) -> QFrame:
+        """The local language model behind the AI Intervention Advisor:
+        which model, where it runs, and whether it is reachable now."""
+        card = QFrame()
+        card.setObjectName("activityCard")
+        outer = QVBoxLayout(card)
+        outer.setContentsMargins(24, 18, 24, 18)
+        outer.setSpacing(8)
+
+        header = QHBoxLayout()
+        header.setSpacing(8)
+        title = QLabel("AI Advisor (LLM)")
+        title.setObjectName("cardTitle")
+        self._llm_dot = QLabel("●")
+        self._llm_state = QLabel("Checking…")
+        self._llm_refresh = QPushButton("↻")
+        self._llm_refresh.setFixedSize(26, 26)
+        self._llm_refresh.setToolTip("Check again")
+        self._llm_refresh.setCursor(Qt.CursorShape.PointingHandCursor)
+        self._llm_refresh.setStyleSheet(
+            "QPushButton { background:transparent; border:1px solid #E5E7EF; "
+            "border-radius:8px; color:#4B5563; font-size:13px; padding:0; }"
+            "QPushButton:hover { background:#F3F4F8; }")
+        self._llm_refresh.clicked.connect(self._check_llm)
+        header.addWidget(title)
+        header.addStretch()
+        header.addWidget(self._llm_dot)
+        header.addWidget(self._llm_state)
+        header.addWidget(self._llm_refresh)
+        outer.addLayout(header)
+
+        def row(label):
+            lo = QHBoxLayout()
+            k = QLabel(label)
+            k.setStyleSheet("color:#6B7280; font-size:12px; background:transparent;")
+            v = QLabel("—")
+            v.setStyleSheet("color:#111827; font-size:12px; font-weight:600; background:transparent;")
+            v.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
+            lo.addWidget(k)
+            lo.addStretch()
+            lo.addWidget(v)
+            outer.addLayout(lo)
+            return v
+        self._llm_model_val = row("Model")
+        self._llm_runtime_val = row("Runtime")
+        self._llm_endpoint_val = row("Endpoint")
+        self._llm_use_val = row("Used for")
+        self._llm_use_val.setText("Intervention suggestions")
+        self._llm_runtime_val.setText("Ollama · runs offline")
+        outer.addStretch()
+
+        self._llm_worker = None
+        self._set_llm_state("Checking…", "#9CA3AF")
+        from PyQt6.QtCore import QTimer
+        QTimer.singleShot(300, self._check_llm)
+        return card
+
+    def _set_llm_state(self, text: str, color: str) -> None:
+        self._llm_dot.setStyleSheet(f"color:{color}; font-size:11px; background:transparent;")
+        self._llm_state.setText(text)
+        self._llm_state.setStyleSheet(
+            f"color:{color}; font-size:12px; font-weight:600; background:transparent;")
+
+    def _check_llm(self) -> None:
+        """Quick reachability check (lists installed models; does not load one)."""
+        if self._llm_worker is not None and self._llm_worker.isRunning():
+            return
+        self._llm_model_val.setText(SystemConfig.ollama_model())
+        url = SystemConfig.ollama_url().rstrip("/")
+        self._llm_endpoint_val.setText(url.replace("http://", "").replace("https://", ""))
+        self._set_llm_state("Checking…", "#9CA3AF")
+        from workers.llm_status_worker import LlmStatusWorker
+        self._llm_worker = LlmStatusWorker(url, SystemConfig.ollama_model())
+        self._llm_worker.result.connect(self._on_llm_status)
+        self._llm_worker.start()
+
+    def _on_llm_status(self, state: str, detail: str) -> None:
+        color = {"ready": "#16A34A", "missing": "#D97706"}.get(state, "#DC2626")
+        text = {"ready": "Ready", "missing": "Model not installed"}.get(state, "Offline")
+        self._set_llm_state(text, color)
+        self._llm_state.setToolTip(detail)
 
     def _build_model_status_card(self) -> QFrame:
         card = QFrame()
