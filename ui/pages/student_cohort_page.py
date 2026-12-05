@@ -289,8 +289,8 @@ class StudentCohortPage(PredictionMixin, QWidget):
         )
 
         sub = QLabel(
-            "Go to the Prediction page, upload the four portal datasets,\n"
-            "merge them, and run the pipeline to score incoming students."
+            "Go to the Prediction page, where the four offices' submissions\n"
+            "are merged and each student is scored."
         )
         sub.setAlignment(Qt.AlignmentFlag.AlignCenter)
         sub.setWordWrap(True)
@@ -304,10 +304,10 @@ class StudentCohortPage(PredictionMixin, QWidget):
         go_btn.setCursor(Qt.CursorShape.PointingHandCursor)
         go_btn.setStyleSheet("""
             QPushButton {
-                background-color: #16A34A; border: none; border-radius: 8px;
+                background-color: #4F46E5; border: none; border-radius: 10px;
                 color: white; font-size: 13px; font-weight: 700;
             }
-            QPushButton:hover { background-color: #16A34A; }
+            QPushButton:hover { background-color: #4338CA; }
         """)
         go_btn.clicked.connect(self._go_to_prediction_page)
 
@@ -352,7 +352,7 @@ class StudentCohortPage(PredictionMixin, QWidget):
             item   = self.rows_layout.takeAt(0)
             widget = item.widget()
             if widget:
-                widget.deleteLater()
+                widget.hide(); widget.deleteLater()
         self._table_rows = []
 
         if not students:
@@ -472,7 +472,7 @@ class StudentCohortPage(PredictionMixin, QWidget):
         header_text_layout = QVBoxLayout()
         header_text_layout.setSpacing(5)
 
-        header = QLabel("STUDENT COHORT EXPLORER")
+        header = QLabel("Student Cohort Explorer")
         header.setObjectName("header")
 
         self._ay_sub_lbl = QLabel(f"Academic Year {SystemConfig.academic_year()}")

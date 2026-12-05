@@ -51,11 +51,10 @@ class InterventionsPage(QWidget):
 
         hdr_row = QHBoxLayout(); tc = QVBoxLayout(); tc.setSpacing(3)
         title = QLabel("AI Intervention Advisor")
-        title.setStyleSheet(
-            "color:#374151; font-size:18px; font-weight:bold; background:transparent;")
+        title.setObjectName("header")
         sub = QLabel("Powered by Ollama  ·  " + SystemConfig.ollama_model() +
                      "  ·  Runs fully offline")
-        sub.setObjectName("intervSub"); tc.addWidget(title); tc.addWidget(sub)
+        sub.setObjectName("subHeader"); tc.addWidget(title); tc.addWidget(sub)
         hdr_row.addLayout(tc, 1)
         self._status_pill = QLabel("⚫  Ollama not checked")
         self._status_pill.setObjectName("intervStatusPill")
@@ -383,7 +382,7 @@ class InterventionsPage(QWidget):
     def _clear_batch(self):
         while self._batch_lo.count() > 1:
             item = self._batch_lo.takeAt(0)
-            if item.widget(): item.widget().deleteLater()
+            if item.widget(): item.widget().hide(); item.widget().deleteLater()
 
     def _on_cohort_summary(self):
         if not self._students: return
@@ -407,7 +406,7 @@ class InterventionsPage(QWidget):
             self._progress_lbl.setText("⚠ Could not parse cohort response."); return
         while self._co_lo.count() > 1:
             item = self._co_lo.takeAt(0)
-            if item.widget(): item.widget().deleteLater()
+            if item.widget(): item.widget().hide(); item.widget().deleteLater()
         sem_lbl = "1st Semester" if self._sem == 1 else "2nd Semester"
         term = f"{self._ay} — {sem_lbl}"
         hdr = QLabel(f"Cohort Systemic Issues  ·  {term}  ·  {len(students):,} high-risk students")

@@ -122,7 +122,7 @@ class ActivityLogPanel(QFrame):
         while self._list_layout.count():
             item = self._list_layout.takeAt(0)
             if item.widget():
-                item.widget().deleteLater()
+                item.widget().hide(); item.widget().deleteLater()
 
     def refresh(self):
         """Rebuild the feed from the DataStore (newest first)."""

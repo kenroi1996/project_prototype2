@@ -21,7 +21,7 @@ class HeaderCard(QFrame):
 
         text_col = QVBoxLayout()
         text_col.setSpacing(5)
-        title = QLabel("PREDICTION CENTER")
+        title = QLabel("Prediction Center")
         title.setObjectName("header")
         sub = QLabel(
             "Merge the four offices' submissions and score each "

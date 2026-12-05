@@ -244,21 +244,23 @@ class _DeleteTermWorker(QThread):
 
 def _stat_tile(value: str, label: str,
                accent: str = "#374151") -> tuple[QFrame, QLabel]:
+    """Stat card in the Dashboard's style: grey label on top, large number.
+    Risk tiles keep their colour as a small dot before the label."""
     tile = QFrame()
     tile.setObjectName("histStatTile")
     layout = QVBoxLayout(tile)
-    layout.setContentsMargins(20, 16, 20, 16)
+    layout.setContentsMargins(18, 14, 18, 14)
     layout.setSpacing(4)
+    dot = "" if accent in ("#374151", "#4F46E5") else f'<span style="color:{accent}">●</span>&nbsp; '
+    lbl = QLabel(dot + label)
+    lbl.setTextFormat(Qt.TextFormat.RichText)
+    lbl.setStyleSheet(
+        "color:#4B5563; font-size:12px; font-weight:600; background:transparent;")
     val_lbl = QLabel(value)
     val_lbl.setStyleSheet(
-        f"color:{accent}; font-size:22px; font-weight:bold; background:transparent;"
-    )
-    lbl = QLabel(label)
-    lbl.setStyleSheet(
-        "color:#6B7280; font-size:11px; background:transparent;"
-    )
-    layout.addWidget(val_lbl)
+        "color:#111827; font-size:26px; font-weight:700; background:transparent;")
     layout.addWidget(lbl)
+    layout.addWidget(val_lbl)
     return tile, val_lbl
 
 
@@ -343,9 +345,9 @@ class PredictionHistoryPage(QWidget):
         title_col.setSpacing(4)
 
         title = QLabel("Prediction History")
-        title.setObjectName("histTitle")
+        title.setObjectName("header")
         sub = QLabel("Browse and restore past prediction runs from the database")
-        sub.setObjectName("histSubtitle")
+        sub.setObjectName("subHeader")
         title_col.addWidget(title)
         title_col.addWidget(sub)
         title_row.addLayout(title_col, 1)

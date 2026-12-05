@@ -541,14 +541,14 @@ class CleanDataWindow(QDialog):
         while self._issues_layout.count():
             item = self._issues_layout.takeAt(0)
             if item.widget():
-                item.widget().deleteLater()
+                item.widget().hide(); item.widget().deleteLater()
 
         # Clear filter buttons
         layout = self._filter_frame.layout()
         while layout.count():
             item = layout.takeAt(0)
             if item.widget():
-                item.widget().deleteLater()
+                item.widget().hide(); item.widget().deleteLater()
 
         issues = compute_issues(self._headers, self._rows)
 
@@ -735,7 +735,7 @@ class CleanDataWindow(QDialog):
         while self._qcard_layout.count():
             item = self._qcard_layout.takeAt(0)
             if item.widget():
-                item.widget().deleteLater()
+                item.widget().hide(); item.widget().deleteLater()
 
         issues = compute_issues(self._headers, self._rows)
         removed = len(self._orig_rows) - len(self._rows)
@@ -756,7 +756,7 @@ class CleanDataWindow(QDialog):
         while self._summary_grid.count():
             item = self._summary_grid.takeAt(0)
             if item.widget():
-                item.widget().deleteLater()
+                item.widget().hide(); item.widget().deleteLater()
 
         data = [
             ("Original Rows", f"{len(self._orig_rows):,}"),

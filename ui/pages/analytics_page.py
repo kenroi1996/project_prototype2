@@ -44,7 +44,7 @@ def _make_shadow(blur: int = 26, y_offset: int = 6, alpha: int = 90) -> QGraphic
     shadow.setBlurRadius(blur)
     shadow.setXOffset(0)
     shadow.setYOffset(y_offset)
-    shadow.setColor(QColor(0, 0, 0, alpha))
+    shadow.setColor(QColor(17, 24, 39, max(8, alpha // 7)))   # light theme: a faint shadow
     return shadow
 
 
@@ -77,17 +77,6 @@ class _SummaryCard(QFrame):
         outer.setContentsMargins(0, 0, 0, 0)
         outer.setSpacing(0)
 
-        # Colored top accent strip — gives each KPI card a strong color
-        # identity at a glance, consistent with the accent used in its
-        # value text below.
-        strip = QFrame()
-        strip.setFixedHeight(3)
-        strip.setStyleSheet(
-            f"background:{accent}; border-top-left-radius:12px; "
-            f"border-top-right-radius:12px;"
-        )
-        outer.addWidget(strip)
-
         body = QWidget()
         body.setStyleSheet("background:transparent;")
         lo = QVBoxLayout(body)
@@ -97,13 +86,12 @@ class _SummaryCard(QFrame):
         self._title_lbl = QLabel(title)
         self._title_lbl.setWordWrap(True)
         self._title_lbl.setStyleSheet(
-            "color:#6B7280; font-size:11px; "
-            "font-weight:600; letter-spacing:0.5px; background:transparent;")
+            "color:#4B5563; font-size:12px; font-weight:600; background:transparent;")
         lo.addWidget(self._title_lbl)
 
         self._value_lbl = QLabel("—")
         self._value_lbl.setStyleSheet(
-            f"color:{accent}; font-size:30px; font-weight:800; background:transparent;")
+            "color:#111827; font-size:30px; font-weight:700; background:transparent;")
 
         self._sub_lbl = QLabel("")
         self._sub_lbl.setWordWrap(True)
@@ -130,8 +118,7 @@ class _SummaryCard(QFrame):
 def _panel(min_height: int = 0, accent: str = "#4F46E5") -> QFrame:
     f = QFrame()
     f.setObjectName("analyticsPanel")
-    f.setStyleSheet(f"#analyticsPanel {{ border-top: 4px solid {accent}; }}")
-    f.setGraphicsEffect(_make_shadow())
+    # Light theme: white card with a thin border (theme.qss), no top bar
     if min_height:
         f.setMinimumHeight(min_height)
     lo = QVBoxLayout(f)
@@ -171,14 +158,14 @@ def _clear_host(host: QFrame):
         w = item.widget()
         if w:
             w.hide()
-            w.deleteLater()
+            w.hide(); w.deleteLater()
 
 
 def _clear_layout(lo):
     while lo.count():
         item = lo.takeAt(0)
         if item.widget():
-            item.widget().deleteLater()
+            item.widget().hide(); item.widget().deleteLater()
 
 
 def _base_chart() -> QChart:
@@ -358,7 +345,7 @@ class AnalyticsPage(QWidget):
         hdr.setSpacing(14)
 
         tc  = QVBoxLayout(); tc.setSpacing(3)
-        t1  = QLabel("ANALYTICS")
+        t1  = QLabel("Analytics")
         t1.setObjectName("header")
         t2  = QLabel("Student profile insights · Risk factor breakdown · Intervention coverage")
         t2.setObjectName("subHeader")

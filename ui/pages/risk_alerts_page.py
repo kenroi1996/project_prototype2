@@ -53,7 +53,7 @@ class RiskAlertsPage(PredictionMixin, QWidget):
                 while self.cards_layout.count():
                     item = self.cards_layout.takeAt(0)
                     if item.widget():
-                        item.widget().deleteLater()
+                        item.widget().hide(); item.widget().deleteLater()
                 self._alert_cards.clear()
                 self._empty_state.setVisible(True)
                 self._live_content.setVisible(False)
@@ -76,7 +76,7 @@ class RiskAlertsPage(PredictionMixin, QWidget):
         while self.cards_layout.count():
             item = self.cards_layout.takeAt(0)
             if item.widget():
-                item.widget().deleteLater()
+                item.widget().hide(); item.widget().deleteLater()
         self._alert_cards.clear()
 
         students = []
@@ -381,7 +381,7 @@ class RiskAlertsPage(PredictionMixin, QWidget):
 
         text_col = QVBoxLayout()
         text_col.setSpacing(5)
-        title = QLabel("RISK ALERTS")
+        title = QLabel("Risk Alerts")
         title.setObjectName("header")
         self._ay_sub_lbl = QLabel(f"Academic Year {SystemConfig.academic_year()}")
         self._ay_sub_lbl.setObjectName("subHeader")

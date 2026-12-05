@@ -1271,3 +1271,11 @@ QMessageBox QLabel { color: #111827; }
 }
 #refreshButton:hover { background-color: #1F2937; }
 #refreshButton:disabled { background-color: #E5E7EF; color: #9CA3AF; }
+#histStatTile {
+    background-color: #FFFFFF;
+    border: 1px solid #E5E7EF;
+    border-radius: 14px;
+}
+/* Divider lines (HLine / VLine) */
+QFrame[frameShape="4"] { background: #E5E7EF; border: none; max-height: 1px; min-height: 1px; }
+QFrame[frameShape="5"] { background: #E5E7EF; border: none; max-width: 1px; min-width: 1px; }

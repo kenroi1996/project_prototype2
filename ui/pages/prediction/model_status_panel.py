@@ -57,7 +57,7 @@ class ModelStatusPanel(QFrame):
         while self._chips_layout.count():
             item = self._chips_layout.takeAt(0)
             if item.widget():
-                item.widget().deleteLater()
+                item.widget().hide(); item.widget().deleteLater()
 
         if not model or not store.model_ready:
             self._dot.setStyleSheet(

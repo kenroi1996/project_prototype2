@@ -269,7 +269,7 @@ class PortalUploadPage(QWidget):
         while self._history_layout.count() > 2:  # title + spacing
             item = self._history_layout.takeAt(2)
             if item.widget():
-                item.widget().deleteLater()
+                item.widget().hide(); item.widget().deleteLater()
         
         if not self._upload_history:
             empty = QLabel("No uploads yet")

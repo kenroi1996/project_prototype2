@@ -572,13 +572,13 @@ class StudentProfilePanel(QFrame):
         while layout.count():
             item = layout.takeAt(0)
             if item.widget():
-                item.widget().deleteLater()
+                item.widget().hide(); item.widget().deleteLater()
 
     def _clear_grid(self, grid: QGridLayout):
         while grid.count():
             item = grid.takeAt(0)
             if item.widget():
-                item.widget().deleteLater()
+                item.widget().hide(); item.widget().deleteLater()
 
     def _create_shap_row(self, label_text: str, percentage) -> QWidget:
         row = QWidget()
@@ -988,7 +988,7 @@ class StudentProfileDrawer(QWidget):
         self._backdrop = QFrame(self)
         self._backdrop.setObjectName("profileBackdrop")
         self._backdrop.setStyleSheet(
-            "#profileBackdrop { background-color: #FFFFFF; }")
+            "#profileBackdrop { background-color: rgba(17, 24, 39, 0.28); }")   # dims the page behind
         self._backdrop.installEventFilter(self)
 
         self._panel = StudentProfilePanel(self)

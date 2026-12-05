@@ -362,7 +362,7 @@ class DatasetPreviewDialog(QDialog):
             item = layout.takeAt(0)
             widget = item.widget()
             if widget is not None:
-                widget.deleteLater()
+                widget.hide(); widget.deleteLater()
             else:
                 sub = item.layout()
                 if sub is not None:
@@ -666,7 +666,7 @@ class DatasetPreviewDialog(QDialog):
             while layout.count():
                 item = layout.takeAt(0)
                 if item.widget():
-                    item.widget().deleteLater()
+                    item.widget().hide(); item.widget().deleteLater()
 
             missing_accent = "#DC2626" if self._missing > 0 else "#16A34A"
             dupes_accent = "#D97706" if self._dupes > 0 else "#16A34A"
