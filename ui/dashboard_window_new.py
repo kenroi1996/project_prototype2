@@ -167,183 +167,35 @@ class DashboardWindow(AnimatedBackground):
         content_h_layout.setStretch(0, 0)
         content_h_layout.setStretch(1, 1)
 
-        # ── Sidebar ───────────────────────────────────────────────────
-        self.sidebar = QFrame()
-        self.sidebar.setFixedWidth(260)
-        self.sidebar.setObjectName("sidebar")
-        self.sidebar.setSizePolicy(
-            QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Expanding
-        )
-        self.sidebar.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
-
-        shadow = QGraphicsDropShadowEffect()
-        shadow.setBlurRadius(40)
-        shadow.setXOffset(0)
-        shadow.setYOffset(10)
-        shadow.setColor(QColor(17, 24, 39, 42))
-        self.sidebar.setGraphicsEffect(shadow)
-
-        sidebar_outer = QVBoxLayout(self.sidebar)
-        sidebar_outer.setContentsMargins(20, 20, 20, 20)
-        sidebar_outer.setSpacing(12)
-
-        # Logo
-        title_layout = QHBoxLayout()
-        logo_label = QLabel()
-        pixmap = QPixmap("assets/images/Cebu_Technological_University_Logo-removebg-preview.png")
-        logo_label.setPixmap(
-            pixmap.scaled(32, 32, Qt.AspectRatioMode.KeepAspectRatio)
-        )
-        title = QLabel("EarlyAlert")
-        title.setObjectName("systemTitle")
-        subtitle = QLabel("Student Risk System")
-        subtitle.setObjectName("subtitle")
-        line = QFrame()
-        line.setFrameShape(QFrame.Shape.HLine)
-
-        title_layout.addWidget(logo_label)
-        title_layout.addSpacing(5)
-        title_layout.addWidget(title)
-        title_layout.addStretch()
-
-        sidebar_outer.addLayout(title_layout)
-        sidebar_outer.addWidget(subtitle)
-        sidebar_outer.addSpacing(6)
-        sidebar_outer.addWidget(line)
-
-        # Scrollable nav
-        sidebar_scroll = QScrollArea()
-        sidebar_scroll.setObjectName("sidebarScroll")
-        sidebar_scroll.setWidgetResizable(True)
-        sidebar_scroll.setFrameShape(QFrame.Shape.NoFrame)
-        sidebar_scroll.setHorizontalScrollBarPolicy(
-            Qt.ScrollBarPolicy.ScrollBarAlwaysOff
-        )
-        sidebar_scroll.setVerticalScrollBarPolicy(
-            Qt.ScrollBarPolicy.ScrollBarAsNeeded
-        )
-
-        nav_content = QWidget()
-        nav_content.setObjectName("sidebarNavContent")
-        sidebar_layout = QVBoxLayout(nav_content)
-        sidebar_layout.setContentsMargins(0, 10, 4, 10)
-        sidebar_layout.setSpacing(12)
-
-         # ── OVERVIEW ─────────────────────────────────────────────────
-        sidebar_layout.addWidget(self._section_label("OVERVIEW SECTION"))
-
-        for text, icon, key in [
-            ("Dashboard",      "assets/icons/dashboard.svg",       "Dashboard"),
-            ("Data Analytics", "assets/icons/analytics.svg",       "Data Analytics"),
-            ("Risk Alerts",    "assets/icons/risk-alerts.svg",     "Risk Alerts"),
-            ("Student Cohort", "assets/icons/student-cohorts.svg", "Student Cohort"),
-        ]:
-            idx = _PAGE_IDX[key]
-            btn = self.create_nav_button(text, icon)
-            self.nav_buttons[key] = btn
-            btn.clicked.connect(
-                lambda _, i=idx, k=key: self.on_nav_button_clicked(k, i)
-            )
-            sidebar_layout.addWidget(btn)
-
-        sidebar_layout.addSpacing(5)
-
-        # ── DATA PREPARATION ──────────────────────────────────────────
-        # The model is built outside the app and only loaded here, so this
-        # section no longer contains a Model Training page.
-        # MIS, SAO and Registrar upload from their own office portals, so
-        # the only upload page here is Guidance's own.
-        sidebar_layout.addWidget(self._section_label("DATA PREPARATION"))
-
-        for text, icon, key in [
-            ("Guidance Upload",       "assets/icons/guidance-portal.svg", "Guidance Upload"),
-            ("Data Submissions",      "assets/icons/activity-logs.svg",   "Data Submissions"),
-        ]:
-            idx = _PAGE_IDX[key]
-            btn = self.create_nav_button(text, icon)
-            self.nav_buttons[key] = btn
-            btn.clicked.connect(
-                lambda _, i=idx, k=key: self.on_nav_button_clicked(k, i)
-            )
-            sidebar_layout.addWidget(btn)
-
-        sidebar_layout.addSpacing(10)
-
-        # ── PREDICTION ────────────────────────────────────────────────
-        sidebar_layout.addWidget(self._section_label("PREDICTION"))
-
-        for text, icon, key in [
-            ("Model Administration", "assets/icons/check.svg",           "Model Administration"),
-            ("Prediction",         "assets/icons/play.svg",              "Prediction"),
-            ("Prediction History", "assets/icons/prediction-history.svg","Prediction History"),
-        ]:
-            idx = _PAGE_IDX[key]
-            btn = self.create_nav_button(text, icon)
-            self.nav_buttons[key] = btn
-            btn.clicked.connect(
-                lambda _, i=idx, k=key: self.on_nav_button_clicked(k, i)
-            )
-            sidebar_layout.addWidget(btn)
-
-        sidebar_layout.addSpacing(10)
-
-        # ── STUDENT SUPPORT ───────────────────────────────────────────
-        # The Guidance admin also acts as the counselor (no separate
-        # counselor account is needed), so interventions live here too.
-        sidebar_layout.addWidget(self._section_label("STUDENT SUPPORT"))
-        btn = self.create_nav_button("Interventions", "assets/icons/interventions.svg")
-        self.nav_buttons["Interventions"] = btn
-        btn.clicked.connect(
-            lambda _: self.on_nav_button_clicked(
-                "Interventions", _PAGE_IDX["Interventions"])
-        )
-        sidebar_layout.addWidget(btn)
-
-        # ── ADMINISTRATION (admin-only) ──────────────────────────────
-        from services.auth_service import AuthService as _AS
-        if _AS.current_role() == "admin":
-            sidebar_layout.addSpacing(10)
-            sidebar_layout.addWidget(self._section_label("ADMINISTRATION"))
-            idx  = _PAGE_IDX["Settings"]
-            key  = "Settings"
-            btn  = self.create_nav_button("Settings", "assets/icons/settings-gear.svg")
-            self.nav_buttons[key] = btn
-            btn.clicked.connect(
-                lambda _, i=idx, k=key: self.on_nav_button_clicked(k, i)
-            )
-            sidebar_layout.addWidget(btn)
-
-        sidebar_layout.addStretch()
-        sidebar_scroll.setWidget(nav_content)
-        sidebar_outer.addWidget(sidebar_scroll, 1)
-
-        # ── Admin card ────────────────────────────────────────────────
-        admin_card = QFrame()
-        admin_card.setObjectName("adminCard")
-        admin_layout = QVBoxLayout()
-        line2 = QFrame()
-        line2.setFrameShape(QFrame.Shape.HLine)
-
+        # ── Sidebar (shared NavSidebar: one icon set, user card) ───────
+        from ui.components.nav_sidebar import NavSidebar
         from services.auth_service import AuthService
-        _user = AuthService.current_user() or {}
-        admin_name = QLabel(_user.get("full_name", "—"))
-        admin_name.setObjectName("adminName")
         from services import roles as _roles
-        admin_role = QLabel(_roles.label(_user.get("role")))
-        admin_role.setObjectName("adminRole")
-
-        logout_btn = QPushButton("Sign Out")
-        logout_btn.setObjectName("logoutBtn")
-        logout_btn.setCursor(Qt.CursorShape.PointingHandCursor)
-        logout_btn.setFixedHeight(30)
-        logout_btn.clicked.connect(self._on_logout)
-
-        admin_layout.addWidget(logout_btn)
-        admin_layout.addWidget(line2)
-        admin_layout.addWidget(admin_name)
-        admin_layout.addWidget(admin_role)
-        admin_card.setLayout(admin_layout)
-        sidebar_outer.addWidget(admin_card)
+        self.sidebar = NavSidebar("Student Risk System")
+        nav = self.sidebar
+        nav.add_section("Overview")
+        nav.add_item("Dashboard",            "Dashboard",            "dashboard")
+        nav.add_item("Data Analytics",       "Data Analytics",       "analytics")
+        nav.add_item("Risk Alerts",          "Risk Alerts",          "alerts")
+        nav.add_item("Student Cohort",       "Student Cohort",       "cohort")
+        nav.add_section("Data")
+        nav.add_item("Guidance Upload",      "Guidance Upload",      "upload")
+        nav.add_item("Data Submissions",     "Data Submissions",     "submissions")
+        nav.add_section("Prediction")
+        nav.add_item("Model Administration", "Model Administration", "model")
+        nav.add_item("Prediction",           "Prediction",           "prediction")
+        nav.add_item("Prediction History",   "Prediction History",   "history")
+        nav.add_section("Student Support")
+        nav.add_item("Interventions",        "Interventions",        "interventions")
+        if AuthService.is_admin():
+            nav.add_section("Administration")
+            nav.add_item("Settings",         "Settings",             "settings")
+        nav.finish()
+        nav.item_clicked.connect(lambda k: self.on_nav_button_clicked(k, _PAGE_IDX[k]))
+        self.nav_buttons = nav.buttons
+        _user = AuthService.current_user() or {}
+        nav.set_user(_user.get("full_name") or _user.get("username") or "User",
+                     _roles.label(_user.get("role")), self._on_logout)
 
         # ── Content area ──────────────────────────────────────────────
         self.content_area = QFrame()

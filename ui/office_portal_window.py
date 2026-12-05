@@ -12,9 +12,8 @@ from __future__ import annotations
 import sys
 
 from PyQt6.QtCore import Qt
-from PyQt6.QtGui import QColor, QIcon, QPixmap
 from PyQt6.QtWidgets import (
-    QFrame, QGraphicsDropShadowEffect, QHBoxLayout, QLabel, QMessageBox,
+    QFrame, QHBoxLayout, QMessageBox,
     QPushButton, QScrollArea, QSizePolicy, QStackedWidget, QVBoxLayout,
     QWidget,
 )
@@ -49,8 +48,6 @@ class OfficePortalWindow(_Bg):
         root = QVBoxLayout(self)
         root.setContentsMargins(0, 0, 0, 0)
         root.setSpacing(0)
-        root.addWidget(self._build_top_bar())
-
         body = QHBoxLayout()
         body.setContentsMargins(20, 20, 20, 20)
         body.setSpacing(20)
@@ -80,101 +77,22 @@ class OfficePortalWindow(_Bg):
 
         self._go("Upload Data")
 
-    def _build_top_bar(self) -> QFrame:
-        bar = QFrame()
-        bar.setObjectName("officeTopBar")
-        bar.setFixedHeight(52)
-        lo = QHBoxLayout(bar)
-        lo.setContentsMargins(24, 0, 24, 0)
-        lo.setSpacing(14)
-
-        px = QPixmap(
-            "assets/images/Cebu_Technological_University_Logo-removebg-preview.png")
-        logo = QLabel()
-        if not px.isNull():
-            logo.setPixmap(px.scaled(
-                26, 26, Qt.AspectRatioMode.KeepAspectRatio,
-                Qt.TransformationMode.SmoothTransformation))
-        logo.setFixedWidth(30)
-
-        name = QLabel("EarlyAlert")
-        name.setObjectName("officeSysName")
-        pill = QLabel(_roles.label(self._role))
-        pill.setObjectName("officeRolePill")
-        pill.setFixedHeight(22)
-        pill.setAlignment(Qt.AlignmentFlag.AlignCenter)
-
-        lo.addWidget(logo)
-        lo.addWidget(name)
-        lo.addWidget(pill)
-        lo.addStretch()
-
-        user = AuthService.current_user() or {}
-        user_lbl = QLabel(user.get("full_name", "—"))
-        user_lbl.setObjectName("officeUserLbl")
-        logout_btn = QPushButton("Sign Out")
-        logout_btn.setObjectName("logoutBtn")
-        logout_btn.setFixedHeight(28)
-        logout_btn.setCursor(Qt.CursorShape.PointingHandCursor)
-        logout_btn.clicked.connect(self._on_logout)
-        lo.addWidget(user_lbl)
-        lo.addSpacing(8)
-        lo.addWidget(logout_btn)
-        return bar
-
     def _build_sidebar(self) -> QFrame:
-        sidebar = QFrame()
-        sidebar.setObjectName("sidebar")
-        sidebar.setFixedWidth(260)
-        sidebar.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
-        shadow = QGraphicsDropShadowEffect()
-        shadow.setBlurRadius(40)
-        shadow.setYOffset(10)
-        shadow.setColor(QColor(17, 24, 39, 42))
-        sidebar.setGraphicsEffect(shadow)
-
-        lo = QVBoxLayout(sidebar)
-        lo.setContentsMargins(16, 16, 16, 16)
-        lo.setSpacing(10)
-
-        title = QLabel(f"{_roles.label(self._role)} Portal")
-        title.setObjectName("systemTitle")
-        title.setStyleSheet("#systemTitle { font-size:16px; font-weight:bold; color: #FFFFFF; }")
-        office = QLabel(_roles.office_for(self._role) or "")
-        office.setObjectName("officeName")
-        office.setWordWrap(True)
-        line = QFrame()
-        line.setFrameShape(QFrame.Shape.HLine)
-        lo.addWidget(title)
-        lo.addWidget(office)
-        lo.addWidget(line)
-
-        for section, text, icon, key in (
-            ("DATA", "Upload Data", f"assets/icons/{self._role}-portal.svg",
-             "Upload Data"),
-            ("ACCOUNT", "Settings", "assets/icons/settings-gear.svg", "Settings"),
-        ):
-            lo.addSpacing(6)
-            sec = QLabel(section)
-            sec.setObjectName("sectionLabel")
-            lo.addWidget(sec)
-            btn = QPushButton(text)
-            btn.setCheckable(True)
-            btn.setFixedHeight(35)
-            btn.setIcon(QIcon(icon))
-            btn.clicked.connect(lambda _, k=key: self._go(k))
-            self.nav_buttons[key] = btn
-            lo.addWidget(btn)
-
-        lo.addStretch()
-        note = QLabel(
-            "You can upload and manage only your office's data. "
-            "The Guidance office combines all offices' data and runs "
-            "the risk prediction.")
-        note.setObjectName("officeNote")
-        note.setWordWrap(True)
-        lo.addWidget(note)
-        return sidebar
+        """Same NavSidebar as the Guidance admin window, with this office's
+        two pages and its user card (sign-out is in the card)."""
+        from ui.components.nav_sidebar import NavSidebar
+        nav = NavSidebar(_roles.office_for(self._role) or f"{_roles.label(self._role)} Portal")
+        nav.add_section("Data")
+        nav.add_item("Upload Data", "Upload Data", "upload")
+        nav.add_section("Account")
+        nav.add_item("Settings", "Settings", "settings")
+        nav.finish()
+        nav.item_clicked.connect(self._go)
+        self.nav_buttons = nav.buttons
+        user = AuthService.current_user() or {}
+        nav.set_user(user.get("full_name") or user.get("username") or "User",
+                     _roles.label(self._role), self._on_logout)
+        return nav
 
     @staticmethod
     def _scrollable(page: QWidget) -> QWidget:

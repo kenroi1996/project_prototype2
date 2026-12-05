@@ -1287,3 +1287,40 @@ QFrame[frameShape="5"] { background: #E5E7EF; border: none; max-width: 1px; min-
 }
 #secondaryButton:hover { background-color: #F3F4F8; }
 #secondaryButton:disabled { color: #9CA3AF; }
+
+/* ══ Navigation sidebar (NavSidebar) ════════════════════════════════ */
+#sidebar #navBrand    { color: #FFFFFF; font-size: 19px; font-weight: 700; background: transparent; }
+#sidebar #navBrandSub { color: rgba(255, 255, 255, 0.72); font-size: 11.5px; background: transparent; }
+#sidebar #navScroll, #sidebar #navMenu { background: transparent; border: none; }
+#sidebar #navSection {
+    color: rgba(255, 255, 255, 0.55);
+    font-size: 10.5px; font-weight: 700; letter-spacing: 0.8px;
+    padding: 6px 12px 4px 12px; background: transparent;
+}
+#sidebar QPushButton#navItem {
+    background: transparent;
+    color: rgba(255, 255, 255, 0.92);
+    border: none;
+    border-radius: 10px;
+    padding: 0 12px;
+    text-align: left;
+    font-size: 13.5px;
+    font-weight: 500;
+}
+#sidebar QPushButton#navItem:hover   { background: rgba(255, 255, 255, 0.10); color: #FFFFFF; }
+#sidebar QPushButton#navItem:checked { background: rgba(255, 255, 255, 0.20); color: #FFFFFF; font-weight: 600; }
+#sidebar #navUserCard {
+    background: rgba(255, 255, 255, 0.10);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 12px;
+}
+#sidebar #navAvatar {
+    background: #FFFFFF; color: #4F46E5;
+    border-radius: 18px; font-size: 13px; font-weight: 700;
+}
+#sidebar #navUserName { color: #FFFFFF; font-size: 13px; font-weight: 600; background: transparent; }
+#sidebar #navUserRole { color: rgba(255, 255, 255, 0.70); font-size: 11px; background: transparent; }
+#sidebar QToolButton#navLogout {
+    background: transparent; border: none; border-radius: 8px; padding: 6px;
+}
+#sidebar QToolButton#navLogout:hover { background: rgba(255, 255, 255, 0.16); }
