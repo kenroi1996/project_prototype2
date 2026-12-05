@@ -2,7 +2,7 @@
 Model Registry table
 ====================
 The public.model_registry table holds every model bundle the Guidance admin
-registers in Model Administration (see services/model_bundle.py, which
+the MIS Office registers in Model Bundles (see services/model_bundle.py, which
 registers, checks and activates them, and services/bundle_predictor.py,
 which loads the active one for scoring).
 
@@ -19,17 +19,9 @@ class ModelRegistry:
 
     @classmethod
     def ensure_schema(cls, db_conn) -> None:
-        with db_conn.cursor() as cur:
-            cur.execute(
-                "CREATE TABLE IF NOT EXISTS public.model_registry ("
-                "model_id SERIAL PRIMARY KEY, model_name VARCHAR(100) NOT NULL, "
-                "model_type VARCHAR(50) NOT NULL, "
-                "created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP, "
-                "is_active BOOLEAN DEFAULT FALSE, metadata JSONB)"
-            )
-            cur.execute("ALTER TABLE public.model_registry "
-                        "ADD COLUMN IF NOT EXISTS model_blob BYTEA")
-        db_conn.commit()
+        """The table is created with the rest of the schema
+        (database/schema.py); nothing to do here."""
+        return None
 
     @staticmethod
     def _make_json_safe(obj: Any) -> Any:

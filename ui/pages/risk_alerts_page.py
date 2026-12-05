@@ -41,12 +41,9 @@ class RiskAlertsPage(PredictionMixin, QWidget):
         if key in ("predictions", "all"):
             result = DataStore.get().predictions
             if result and getattr(result, "success", False):
-                from services.auth_service import AuthService
-                role   = (AuthService.current_role() or "").strip().lower()
-                source = getattr(result, "_source", "admin")
-                if (role == "counselor" and source == "counselor") or \
-                (role != "counselor" and source != "counselor"):
-                    self._apply_predictions(result)
+                # Counselors share the Guidance window, so every
+                # Guidance account sees the same predictions.
+                self._apply_predictions(result)
             else:
                 # ── Predictions cleared — reset to empty state ────────────
                 self._has_predictions = False
@@ -350,9 +347,6 @@ class RiskAlertsPage(PredictionMixin, QWidget):
         run_btn.setFixedWidth(180)
         run_btn.setFixedHeight(38)
         run_btn.clicked.connect(self.on_run_prediction)
-        from services.auth_service import AuthService
-        if (AuthService.current_role() or "").strip().lower() == "counselor":
-            run_btn.hide()
 
         col.addWidget(icon)
         col.addWidget(title)

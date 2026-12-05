@@ -18,7 +18,7 @@ from PyQt6.QtWidgets import (
 # ── Constants ─────────────────────────────────────────────────────────────────
 from services import roles as _roles_mod
 
-# Roles offered when creating an account (never the Guidance admin).
+# Roles the MIS Office can give when creating an account (every role).
 _ROLES = list(_roles_mod.ASSIGNABLE_ROLES)
 _ROLE_LABELS = dict(_roles_mod.ROLE_LABELS)
 _ROLE_COLORS = {
@@ -122,7 +122,7 @@ def _primary_btn(text: str, color: str = "#4F46E5") -> QPushButton:
         QPushButton {{
             background-color: {color};
             border: none; border-radius: 8px;
-            color: #111827; font-size: 12px; font-weight: 600;
+            color: #FFFFFF; font-size: 12px; font-weight: 600;
             padding: 0 20px;
         }}
         QPushButton:hover {{ background-color: {hover}; }}

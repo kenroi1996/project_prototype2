@@ -18,15 +18,12 @@ class _UserLoader(QThread):
         try:
             with conn.cursor() as cur:
                 cur.execute("""
-                    ALTER TABLE public.users
-                    ADD COLUMN IF NOT EXISTS last_login TIMESTAMP
-                """)
-                conn.commit()
-                cur.execute("""
-                    SELECT user_id, username, full_name, email,
-                           role, office, is_active, created_at, last_login
-                    FROM   public.users
-                    ORDER  BY created_at ASC
+                    SELECT u.user_id, u.username, u.full_name, u.email,
+                           r.role_name, u.office, u.is_active, u.created_at,
+                           u.last_login
+                    FROM   public.users u
+                    JOIN   public.roles r ON r.role_id = u.role_id
+                    ORDER  BY u.created_at ASC
                 """)
                 rows = [dict(zip(
                     ["user_id","username","full_name","email",
@@ -40,9 +37,10 @@ class _UserLoader(QThread):
 
 class _UserDeleter(QThread):
     """
-    Permanently removes a user account and all their activity log entries.
-    Refuses unless the caller is the Guidance admin, and never deletes
-    the Guidance admin account.
+    Permanently removes a user account. Their activity log entries and
+    interventions are kept, no longer linked to the account.
+    Refuses unless the caller is the MIS Office, and never deletes the
+    caller's own account.
     """
     finished = pyqtSignal()
     error    = pyqtSignal(str)
@@ -63,40 +61,10 @@ class _UserDeleter(QThread):
             return
         try:
             with conn.cursor() as cur:
-                # Resolve username first (needed for activity_log lookup)
-                cur.execute(
-                    "SELECT username FROM public.users WHERE user_id = %s",
-                    (self._user_id,),
-                )
-                row = cur.fetchone()
-                if not row:
-                    raise ValueError(
-                        "User not found — may have already been deleted.")
-                username = row[0]
-
-                # ── Null out FK references so the DELETE can proceed ──
-                # interventions.counselor_id → users.user_id
-                cur.execute(
-                    """
-                    UPDATE public.interventions
-                    SET    counselor_id = NULL
-                    WHERE  counselor_id = %s
-                    """,
-                    (self._user_id,),
-                )
-
-                # Add further FK nullifications here if other tables
-                # reference users.user_id in the future, e.g.:
-                #   UPDATE public.some_table SET user_id = NULL
-                #   WHERE user_id = %s
-
-                # ── Remove activity log rows by username ──────────────
-                cur.execute(
-                    "DELETE FROM public.activity_log WHERE user_name = %s",
-                    (username,),
-                )
-
-                # ── Delete the user row ───────────────────────────────
+                # The account's interventions and activity log entries are
+                # kept: their counselor_id / user_id become NULL through
+                # the foreign keys (ON DELETE SET NULL), so the audit
+                # trail survives (NFR2).
                 cur.execute(
                     "DELETE FROM public.users WHERE user_id = %s",
                     (self._user_id,),
@@ -125,18 +93,8 @@ class _ConfigLoader(QThread):
             self.error.emit("No DB connection.")
             return
         try:
-            with conn.cursor() as cur:
-                cur.execute("""
-                    CREATE TABLE IF NOT EXISTS public.system_config (
-                        key        VARCHAR(100) PRIMARY KEY,
-                        value      TEXT,
-                        updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-                        updated_by VARCHAR(100)
-                    )
-                """)
-                conn.commit()
-                cur.execute("SELECT key, value FROM public.system_config")
-                cfg = {r[0]: r[1] for r in cur.fetchall()}
+            from services.system_config import SystemConfig
+            cfg = SystemConfig.snapshot(conn)
             self.finished.emit(cfg)
         except Exception as e:
             self.error.emit(str(e))
@@ -157,14 +115,18 @@ class _AuditLoader(QThread):
             return
         try:
             with conn.cursor() as cur:
+                # This account's sign-ins, plus failed attempts made with
+                # its username (those have no user_id).
                 cur.execute("""
-                    SELECT log_timestamp, action, description, status
-                    FROM   public.activity_log
-                    WHERE  user_name = %s
-                      AND  action IN ('LOGIN', 'LOGIN_FAILED', 'LOGOUT')
-                    ORDER  BY log_timestamp DESC
+                    SELECT a.log_timestamp, a.action, a.description, a.status
+                    FROM   public.activity_log a
+                    LEFT JOIN public.users u ON u.user_id = a.user_id
+                    WHERE  a.action IN ('LOGIN', 'LOGIN_FAILED', 'LOGOUT')
+                      AND  (u.username = %s
+                            OR (a.user_id IS NULL AND a.entity_id = %s))
+                    ORDER  BY a.log_timestamp DESC
                     LIMIT  20
-                """, (self._username,))
+                """, (self._username, self._username))
                 rows = cur.fetchall()
             self.finished.emit(rows)
         except Exception as e:
@@ -189,8 +151,8 @@ class _AllActivityLoader(QThread):
             clauses = []
             params  = []
             if f.get("username"):
-                clauses.append("al.user_name ILIKE %s")
-                params.append(f"%{f['username']}%")
+                clauses.append("(u.username ILIKE %s OR u.full_name ILIKE %s)")
+                params += [f"%{f['username']}%"] * 2
             if f.get("action"):
                 clauses.append("al.action = %s")
                 params.append(f["action"])
@@ -205,9 +167,11 @@ class _AllActivityLoader(QThread):
                 params.append(f["date_to"] + " 23:59:59")
             where = ("WHERE " + " AND ".join(clauses)) if clauses else ""
             sql = f"""
-                SELECT log_id, log_timestamp, user_name, action,
-                       description, status
+                SELECT al.log_id, al.log_timestamp,
+                       COALESCE(u.full_name, al.entity_id) AS user_name,
+                       al.action, al.description, al.status
                 FROM   public.activity_log al
+                LEFT JOIN public.users u ON u.user_id = al.user_id
                 {where}
                 ORDER  BY al.log_timestamp DESC
                 LIMIT  500
@@ -248,8 +212,10 @@ class _ActivityLogCleaner(QThread):
                     clauses = []
                     params  = []
                     if f.get("username"):
-                        clauses.append("user_name ILIKE %s")
-                        params.append(f"%{f['username']}%")
+                        clauses.append(
+                            "user_id IN (SELECT user_id FROM public.users "
+                            "WHERE username ILIKE %s OR full_name ILIKE %s)")
+                        params += [f"%{f['username']}%"] * 2
                     if f.get("action"):
                         clauses.append("action = %s")
                         params.append(f["action"])

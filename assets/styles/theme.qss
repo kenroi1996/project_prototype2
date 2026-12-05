@@ -553,8 +553,9 @@
             }
             #trainConfigCombo QAbstractItemView {
                 background-color: #FFFFFF;
-                color: white;
+                color: #111827;
                 selection-background-color: #4F46E5;
+                selection-color: #FFFFFF;
             }
             #trainProgressTitle {
                 color: #111827;
@@ -743,8 +744,9 @@
             }
             #cohortFilterCombo QAbstractItemView {
                 background-color: #FFFFFF;
-                color: white;
+                color: #111827;
                 selection-background-color: #4F46E5;
+                selection-color: #FFFFFF;
                 border: 1px solid #E5E7EF;
             }
             #cohortTableContainer {
@@ -1079,8 +1081,9 @@
                 #predTermCombo::drop-down { border: none; width: 20px; }
                 #predTermCombo QAbstractItemView {
                     background-color: #FFFFFF;
-                    color: white;
+                    color: #111827;
                     selection-background-color: #4F46E5;
+                    selection-color: #FFFFFF;
                     border: 1px solid #E5E7EF;
                 }
                 #predTermPreview {
@@ -1305,10 +1308,10 @@ QFrame[frameShape="5"] { background: #E5E7EF; border: none; max-width: 1px; min-
     padding: 0 12px;
     text-align: left;
     font-size: 13.5px;
-    font-weight: 500;
+    font-weight: 700;
 }
 #sidebar QPushButton#navItem:hover   { background: rgba(255, 255, 255, 0.10); color: #FFFFFF; }
-#sidebar QPushButton#navItem:checked { background: rgba(255, 255, 255, 0.20); color: #FFFFFF; font-weight: 600; }
+#sidebar QPushButton#navItem:checked { background: rgba(255, 255, 255, 0.20); color: #FFFFFF; font-weight: 700; }
 #sidebar #navUserCard {
     background: rgba(255, 255, 255, 0.10);
     border: 1px solid rgba(255, 255, 255, 0.14);

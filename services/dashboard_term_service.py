@@ -18,7 +18,7 @@ Usage (from DashboardPage):
 
 Per-student risk-factor breakdown
 ----------------------------------
-fact_student_academic_risk.shap_factors_json holds each student's exact
+fact_prediction_result.shap_factors_json holds each student's exact
 per-student breakdown as saved by RiskPersistenceService (a JSON-encoded
 list of [feature_name, human_label, formatted_value, pct] tuples). When
 present, it's used verbatim so every student shows their own real
@@ -31,6 +31,8 @@ import json
 
 from PyQt6.QtCore import QObject, QThread, pyqtSignal
 
+from services import warehouse_sql as W
+
 from services.data_store import DataStore
 from services.prediction_engine import RISK_LOW_LABEL
 
@@ -42,7 +44,7 @@ from services.prediction_engine import RISK_LOW_LABEL
 class _TermListWorker(QThread):
     """
     Queries distinct (academic_year, semester) pairs that have rows in
-    fact_student_academic_risk, ordered most-recent first.
+    fact_prediction_result, ordered most-recent first.
     """
     finished = pyqtSignal(list)   # list of (ay_str, sem_int)
     error    = pyqtSignal(str)
@@ -56,7 +58,7 @@ class _TermListWorker(QThread):
             with conn.cursor() as cur:
                 cur.execute("""
                     SELECT DISTINCT t.academic_year, t.semester
-                    FROM   public.fact_student_academic_risk fsr
+                    FROM   public.fact_prediction_result fsr
                     JOIN   public.dim_academic_term t
                            ON t.term_key = fsr.term_key
                     ORDER  BY t.academic_year DESC, t.semester DESC
@@ -84,17 +86,20 @@ class _TermDataWorker(QThread):
             ds.student_id,
             ds.first_name,
             ds.last_name,
-            COALESCE(dp.program_name, 'Unknown')         AS program,
-            COALESCE(dp.college,      '—')               AS college,
+            COALESCE({W.PROGRAM_NAME}, 'Unknown')       AS program,
+            COALESCE({W.COLLEGE_NAME}, '—')              AS college,
+            dd.department_name                           AS department,
+            sec.section_name                             AS sec_code,
             COALESCE(rl.risk_label,   '{RISK_LOW_LABEL}')        AS risk_label,
+            fsr.risk_level_id,
             fsr.predicted_risk_score,
             fsr.predicted_at,
             fsr.primary_factor,
             fsr.shap_factors_json,
             -- fact columns (pre-enrollment academic)
             fsr.year_level,
-            fsr.entrance_exam_score,
-            fsr.high_school_gpa,
+            {W.ENTRANCE_EXAM}                            AS entrance_exam_score,
+            {W.HS_GPA}                                   AS high_school_gpa,
             -- dim_student demographic / background
             ds.sex_code,
             ds.civil_status,
@@ -107,13 +112,14 @@ class _TermDataWorker(QThread):
             ds.graduation_honors,
             ds.scholarship_type,
             ds.religion
-        FROM  public.fact_student_academic_risk fsr
+        FROM  {W.FACT} fsr
         JOIN  public.dim_academic_term  t
               ON t.term_key       = fsr.term_key
         JOIN  public.dim_student        ds
               ON ds.student_key   = fsr.student_key
-        LEFT JOIN public.dim_program    dp
-              ON dp.program_key   = fsr.program_key
+        {W.PROGRAM_JOINS}
+        {W.SECTION_JOIN}
+        {W.STAGING_JOINS}
         LEFT JOIN public.dim_risk_level rl
               ON rl.risk_level_id = fsr.risk_level_id
         WHERE t.academic_year = %s
@@ -171,8 +177,9 @@ class _TermDataWorker(QThread):
 
     @staticmethod
     def _category_from_score(score_pct: float) -> str:
-        if score_pct >= 50: return "high_risk"
-        if score_pct >= 25: return "moderate_risk"
+        from services.system_config import SystemConfig
+        if score_pct >= SystemConfig.risk_high_threshold():     return "high_risk"
+        if score_pct >= SystemConfig.risk_moderate_threshold(): return "moderate_risk"
         return "low_risk"
 
     @staticmethod
@@ -213,9 +220,12 @@ class _TermDataWorker(QThread):
             score_raw  = r.get("predicted_risk_score")
             score_dec  = float(score_raw) if score_raw is not None else 0.0
             score      = round(score_dec * 100, 1)
-            # Derive category from the raw decimal score — authoritative,
-            # avoids stale/mismatched risk_label values in dim_risk_level.
-            cat        = self._category_from_score(score)
+            # The level saved with the prediction (from dim_risk_level, set
+            # with the cut-offs in force when it was scored) is used, so the
+            # dashboard matches Risk Alerts and the history. The old fixed
+            # 50 / 25 split ignored the configured cut-offs.
+            cat        = (self._category(r["risk_label"]) if r.get("risk_level_id")
+                          else self._category_from_score(score))
 
             # ── Per-student breakdown, with fallback for pre-migration rows ──
             student_shap = self._parse_shap_json(r.get("shap_factors_json"))
@@ -242,6 +252,8 @@ class _TermDataWorker(QThread):
                 "student_id":   str(r.get("student_id", "—")),
                 "program":      r.get("program", "—"),
                 "college":      r.get("college", "—"),
+                "department":   r.get("department") or "",
+                "sec_code":     r.get("sec_code") or "",
                 "score":        score,
                 "category":     cat,
                 "label":        r.get("risk_label", "—"),
@@ -415,24 +427,31 @@ class DashboardTermService(QObject):
         self._list_worker = None
         if worker is not None:
             worker.deleteLater()
+        self._emit_idle_if_done()
 
     def _clear_data_worker(self) -> None:
         worker = self._data_worker
         self._data_worker = None
         if worker is not None:
             worker.deleteLater()
-        self.busy_changed.emit(False)
+        self._emit_idle_if_done()
+
+    def _emit_idle_if_done(self) -> None:
+        # Leave "busy" only once neither the term list nor term data is
+        # still loading. Previously a successful term-list load never sent
+        # busy=False, so the Load Term button stayed stuck on "Loading…".
+        if self._list_worker is None and self._data_worker is None:
+            self.busy_changed.emit(False)
 
     # ------------------------------------------------------------------
     # Private slots
     # ------------------------------------------------------------------
 
     def _on_terms_received(self, terms: list) -> None:
-        # List worker done — data worker may still start; don't emit False yet
+        # busy=False is sent from _clear_list_worker, which runs right after.
         self.terms_loaded.emit(terms)
 
     def _on_terms_error(self, message: str) -> None:
-        self.busy_changed.emit(False)
         self.terms_error.emit(message)
 
     def _on_data_received(self, result) -> None:

@@ -10,6 +10,7 @@ from PyQt6.QtCore import Qt, QThread, pyqtSignal
 from PyQt6.QtGui import QColor, QFont
 
 from services.data_store import DataStore
+from services import warehouse_sql as W
 from services.prediction_engine import RISK_HIGH_LABEL, RISK_MODERATE_LABEL, RISK_LOW_LABEL
 from ui.styles.risk_colors import RISK_HIGH_HEX, RISK_MODERATE_HEX, RISK_LOW_HEX
 
@@ -54,22 +55,22 @@ class _HistoryLoader(QThread):
             ds.student_id,
             ds.first_name,
             ds.last_name,
-            COALESCE(dp.program_name, 'Unknown')          AS program,
-            COALESCE(dp.college,      '—')                AS college,
+            COALESCE({W.PROGRAM_NAME}, 'Unknown')        AS program,
+            COALESCE({W.COLLEGE_NAME}, '—')               AS college,
             COALESCE(rl.risk_label,   '{RISK_LOW_LABEL}')         AS risk_label,
             fsr.predicted_risk_score,
             fsr.prediction_confidence,
-            fsr.entrance_exam_score,
-            fsr.high_school_gpa,
+            {W.ENTRANCE_EXAM}                             AS entrance_exam_score,
+            {W.HS_GPA}                                    AS high_school_gpa,
             fsr.predicted_at,
             t.academic_year || ' — Sem ' || t.semester::text AS term_label
-        FROM  public.fact_student_academic_risk fsr
+        FROM  {W.FACT} fsr
         JOIN  public.dim_academic_term  t
               ON t.term_key       = fsr.term_key
         JOIN  public.dim_student        ds
               ON ds.student_key   = fsr.student_key
-        LEFT JOIN public.dim_program    dp
-              ON dp.program_key   = fsr.program_key
+        {W.PROGRAM_JOINS}
+        {W.STAGING_JOINS}
         LEFT JOIN public.dim_risk_level rl
               ON rl.risk_level_id = fsr.risk_level_id
         WHERE t.academic_year = %s
@@ -125,7 +126,7 @@ class _TermLoader(QThread):
             with conn.cursor() as cur:
                 cur.execute("""
                     SELECT DISTINCT t.academic_year, t.semester
-                    FROM   public.fact_student_academic_risk fsr
+                    FROM   public.fact_prediction_result fsr
                     JOIN   public.dim_academic_term t ON t.term_key = fsr.term_key
                     ORDER  BY t.academic_year DESC, t.semester DESC
                 """)
@@ -136,9 +137,9 @@ class _TermLoader(QThread):
 
 class _DeleteTermWorker(QThread):
     """
-    Deletes all fact_student_academic_risk rows for a given term, then
+    Deletes all fact_prediction_result rows for a given term, then
     also deletes any dim_student rows that become fully orphaned as a
-    result — i.e. students who have NO remaining fact_student_academic_risk
+    result — i.e. students who have NO remaining fact_prediction_result
     rows left in ANY term after this deletion. Also deletes every
     LLM-generated intervention record logged against this term.
 
@@ -154,13 +155,10 @@ class _DeleteTermWorker(QThread):
     so a crash between steps can't leave the database in a half-deleted
     state.
 
-    INTERVENTIONS: unlike fact_student_academic_risk, public.interventions
-    stores academic_year/semester directly on each row rather than through
-    a term_key foreign key (see InterventionsService — it filters the same
-    way). That means no orphan-check is needed here: every intervention
-    row matching this term's (academic_year, semester) was generated from
-    predictions in this term, and gets removed unconditionally alongside
-    them, in the same transaction as the fact/student deletes above.
+    INTERVENTIONS: every intervention with this term's term_key is
+    removed first (they point at the predictions being deleted), in the
+    same transaction as the fact/student deletes. A student is removed
+    only when no prediction and no intervention refers to them any more.
     """
     finished = pyqtSignal(int, int, int)
     # (fact rows deleted, dim_student rows deleted, interventions deleted)
@@ -178,10 +176,22 @@ class _DeleteTermWorker(QThread):
             return
         try:
             with conn.cursor() as cur:
+                # Step 0: this term's interventions (they point at the
+                # predictions deleted next).
+                cur.execute("""
+                    DELETE FROM public.interventions
+                    WHERE term_key IN (
+                        SELECT term_key FROM public.dim_academic_term
+                        WHERE  academic_year = %s AND semester = %s
+                    )
+                    RETURNING intervention_id
+                """, (self._ay, self._sem))
+                interventions_deleted = cur.rowcount
+
                 # Step 1: delete this term's fact rows, capturing which
                 # students were affected.
                 cur.execute("""
-                    DELETE FROM public.fact_student_academic_risk
+                    DELETE FROM public.fact_prediction_result
                     WHERE term_key IN (
                         SELECT term_key
                         FROM   public.dim_academic_term
@@ -207,26 +217,18 @@ class _DeleteTermWorker(QThread):
                         WHERE student_key = ANY(%s)
                           AND NOT EXISTS (
                               SELECT 1
-                              FROM   public.fact_student_academic_risk fsr
+                              FROM   public.fact_prediction_result fsr
                               WHERE  fsr.student_key = dim_student.student_key
+                          )
+                          AND NOT EXISTS (
+                              SELECT 1
+                              FROM   public.interventions i
+                              WHERE  i.student_key = dim_student.student_key
                           )
                         RETURNING student_key
                     """, (affected_keys,))
                     students_deleted = cur.rowcount
 
-                # Step 3: delete this term's LLM-generated interventions.
-                # No join/orphan-check needed — academic_year/semester are
-                # stored directly on public.interventions (see
-                # InterventionsService's own search queries, which filter
-                # the same way), so every row matching this term belongs
-                # to it unconditionally.
-                cur.execute("""
-                    DELETE FROM public.interventions
-                    WHERE academic_year = %s
-                      AND semester      = %s
-                    RETURNING intervention_id
-                """, (self._ay, self._sem))
-                interventions_deleted = cur.rowcount
 
             conn.commit()
             self.finished.emit(facts_deleted, students_deleted, interventions_deleted)
@@ -443,11 +445,6 @@ class PredictionHistoryPage(QWidget):
             "from the database.")
         self._delete_btn.clicked.connect(self._on_delete_term)
 
-        # Hide delete button for counselors — admin only action
-        from services.auth_service import AuthService
-        _role = (AuthService.current_role() or "").strip().lower()
-        if _role == "counselor":
-            self._delete_btn.hide()
 
         search_row.addWidget(self._search)
         search_row.addWidget(self._result_count_lbl)
@@ -1122,7 +1119,7 @@ class PredictionHistoryPage(QWidget):
             QPushButton#histExportBtn {
                 background-color: rgba(22, 163, 74, 0.12);
                 border: 1px solid rgba(22, 163, 74, 0.35);
-                border-radius:8px; color:#16A34A;
+                border-radius:8px; color:#15803D;
                 font-size:12px; font-weight:600; padding:0 16px;
             }
             QPushButton#histExportBtn:hover { background-color: rgba(22, 163, 74, 0.22); }

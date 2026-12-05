@@ -1,5 +1,5 @@
-
 from __future__ import annotations
+from services import warehouse_sql as W
 from PyQt6.QtCore import QThread, pyqtSignal
 from services.data_store import DataStore
 
@@ -19,7 +19,7 @@ class AnalyticsLoader(QThread):
     ay          : str   academic year  ("2023-2024" or "" for all)
     sem         : int   semester       (1, 2, or 0 for all)
     risk_level  : str   "" | "high" | "moderate" | "low"
-    college     : str   "" | exact dim_program.college value
+    college     : str   "" | exact college name (dim_college)
     program     : str   "" | exact dim_program.program_name value
     """
     finished = pyqtSignal(dict)
@@ -70,10 +70,10 @@ class AnalyticsLoader(QThread):
             params.extend(vals)
 
         if self._college:
-            clauses.append("dp.college = %s")
+            clauses.append(f"{W.COLLEGE_NAME} = %s")
             params.append(self._college)
         if self._program:
-            clauses.append("dp.program_name = %s")
+            clauses.append(f"{W.PROGRAM_NAME} = %s")
             params.append(self._program)
         if self._gender:
             clauses.append("ds.sex_code = %s")
@@ -95,10 +95,7 @@ class AnalyticsLoader(QThread):
     # dim_student inline (they need it for municipality/hs_type/income
     # themselves) — _DS_JOIN is only added to queries 1 and 6, which
     # otherwise have no reason to touch dim_student at all.
-    _DP_JOIN = """
-        LEFT JOIN public.dim_program dp
-               ON dp.program_key = fsr.program_key
-    """
+    _DP_JOIN = W.PROGRAM_JOINS   # program -> department -> college
     _RL_JOIN = """
         LEFT JOIN public.dim_risk_level rl
                ON rl.risk_level_id = fsr.risk_level_id
@@ -107,6 +104,33 @@ class AnalyticsLoader(QThread):
         JOIN public.dim_student ds
              ON ds.student_key = fsr.student_key
     """
+
+    def _group_risk(self, cur, group_expr: str, where: str, params: list,
+                    staging: bool = False) -> list[dict]:
+        """High / Moderate / Low counts per value of group_expr, largest
+        group first, with the page's term and filters applied."""
+        cur.execute(f"""
+            SELECT {group_expr} AS grp,
+                   COUNT(*) AS total,
+                   COUNT(*) FILTER (WHERE rl.risk_label ILIKE '%%high%%') AS high,
+                   COUNT(*) FILTER (WHERE rl.risk_label ILIKE '%%moderate%%'
+                                       OR rl.risk_label ILIKE '%%medium%%') AS moderate
+            FROM  public.fact_prediction_result fsr
+            {self._term_join()}
+            {self._DS_JOIN}
+            {self._DP_JOIN}
+            {self._RL_JOIN}
+            {W.STAGING_JOINS if staging else ""}
+            {where}
+            GROUP BY 1
+            ORDER BY total DESC
+        """, params)
+        return [
+            {"label": r[0], "total": int(r[1]), "high": int(r[2]),
+             "moderate": int(r[3]), "low": max(0, int(r[1]) - int(r[2]) - int(r[3])),
+             "rate": round((r[2] + r[3]) / max(r[1], 1) * 100, 1)}
+            for r in cur.fetchall()
+        ]
 
     # ── main ──────────────────────────────────────────────────────────
 
@@ -121,30 +145,30 @@ class AnalyticsLoader(QThread):
 
             with conn.cursor() as cur:
 
-                # ── 1. Primary factor frequency ───────────────────────
-                # Didn't previously join dim_student / dim_program /
-                # dim_risk_level at all — added here (unused in SELECT,
-                # only referenced by {where} when a filter is active) so
-                # this chart respects the same Gender / Risk Level /
-                # College / Program filters as the rest of the page.
-                cur.execute(f"""
-                    SELECT
-                        COALESCE(fsr.primary_factor, 'Unknown') AS factor,
-                        COUNT(*)                                 AS cnt
-                    FROM  public.fact_student_academic_risk fsr
-                    {self._term_join()}
-                    {self._DS_JOIN}
-                    {self._DP_JOIN}
-                    {self._RL_JOIN}
-                    {where}
-                    GROUP BY fsr.primary_factor
-                    ORDER BY cnt DESC
-                    LIMIT 10
-                """, params)
-                result["primary_factor_freq"] = [
-                    {"factor": r[0], "count": int(r[1])}
-                    for r in cur.fetchall()
-                ]
+                # ── 1. Gender, Program and Device vs risk ─────────────
+                # Same High / Moderate / Low counts per group, for the
+                # three breakdown charts that replace the old factor,
+                # HS-type and strand charts.
+                result["gender_risk"] = self._group_risk(
+                    cur, "COALESCE(NULLIF(TRIM(ds.sex_code), ''), 'Unknown')",
+                    where, params)
+                result["program_risk"] = self._group_risk(
+                    cur, f"COALESCE({W.PROGRAM_NAME}, 'Unknown')", where, params)
+                # Dedicated device: the Guidance upload's Yes/No answer
+                # (also read under its other spellings in the raw file).
+                result["device_risk"] = self._group_risk(
+                    cur, """
+                    CASE LOWER(TRIM(COALESCE(
+                            sg.row_data->>'dedicated_device',
+                            sg.row_data->'_raw'->>'dedicated_device',
+                            sg.row_data->'_raw'->>'device_dedicated', '')))
+                        WHEN 'yes' THEN 'With own device'
+                        WHEN 'y'   THEN 'With own device'
+                        WHEN '1'   THEN 'With own device'
+                        WHEN 'no'  THEN 'Without own device'
+                        WHEN 'n'   THEN 'Without own device'
+                        WHEN '0'   THEN 'Without own device'
+                        ELSE 'Unknown' END""", where, params, staging=True)
 
                 # ── 2. Municipality risk rate ─────────────────────────
                 # FIX: HAVING lowered to >= 1 so small/test cohorts aren't
@@ -198,7 +222,7 @@ class AnalyticsLoader(QThread):
                             WHERE rl.risk_label ILIKE '%%moderate%%'
                                OR rl.risk_label ILIKE '%%medium%%'
                         )                                   AS moderate_risk
-                    FROM  public.fact_student_academic_risk fsr
+                    FROM  public.fact_prediction_result fsr
                     {self._term_join()}
                     JOIN  public.dim_student ds
                           ON ds.student_key = fsr.student_key
@@ -226,40 +250,6 @@ class AnalyticsLoader(QThread):
                     for r in rows
                 ]
 
-                # ── 3. HS Type vs risk ────────────────────────────────
-                cur.execute(f"""
-                    SELECT
-                        COALESCE(NULLIF(ds.hs_type, ''), 'Unknown') AS hs_type,
-                        COUNT(*)                                     AS total,
-                        COUNT(*) FILTER (
-                            WHERE rl.risk_label ILIKE '%%high%%'
-                        )                                            AS high_risk,
-                        COUNT(*) FILTER (
-                            WHERE rl.risk_label ILIKE '%%moderate%%'
-                               OR rl.risk_label ILIKE '%%medium%%'
-                        )                                            AS moderate_risk
-                    FROM  public.fact_student_academic_risk fsr
-                    {self._term_join()}
-                    JOIN  public.dim_student ds
-                          ON ds.student_key = fsr.student_key
-                    {self._RL_JOIN}
-                    {self._DP_JOIN}
-                    {where}
-                    GROUP BY ds.hs_type
-                    ORDER BY total DESC
-                """, params)
-                rows = cur.fetchall()
-                result["hs_type_risk"] = [
-                    {
-                        "hs_type":  r[0],
-                        "total":    int(r[1]),
-                        "high":     int(r[2]),
-                        "moderate": int(r[3]),
-                        "rate":     round((r[2] + r[3]) / max(r[1], 1) * 100, 1),
-                    }
-                    for r in rows
-                ]
-
                 # ── 4. Income bracket vs risk ─────────────────────────
                 _INCOME_ORDER = [
                     "Below 10k", "10k-20k", "20k-40k",
@@ -277,7 +267,7 @@ class AnalyticsLoader(QThread):
                             WHERE rl.risk_label ILIKE '%%moderate%%'
                                OR rl.risk_label ILIKE '%%medium%%'
                         )                                   AS moderate_risk
-                    FROM  public.fact_student_academic_risk fsr
+                    FROM  public.fact_prediction_result fsr
                     {self._term_join()}
                     JOIN  public.dim_student ds
                           ON ds.student_key = fsr.student_key
@@ -320,8 +310,8 @@ class AnalyticsLoader(QThread):
                         t.academic_year,
                         t.semester,
                         COUNT(DISTINCT fsr.student_key)          AS high_risk_total,
-                        COUNT(DISTINCT i.student_id)             AS intervened
-                    FROM  public.fact_student_academic_risk fsr
+                        COUNT(DISTINCT i.student_key)            AS intervened
+                    FROM  public.fact_prediction_result fsr
                     JOIN  public.dim_academic_term t
                           ON t.term_key = fsr.term_key
                     JOIN  public.dim_risk_level rl
@@ -330,9 +320,8 @@ class AnalyticsLoader(QThread):
                     JOIN  public.dim_student ds
                           ON ds.student_key = fsr.student_key
                     LEFT JOIN public.interventions i
-                          ON  i.student_id    = ds.student_id
-                         AND  i.academic_year = t.academic_year
-                         AND  i.semester      = t.semester
+                          ON  i.student_key   = fsr.student_key
+                         AND  i.term_key      = fsr.term_key
                          AND  i.mode          = 'per_student'
                     GROUP BY t.academic_year, t.semester, t.term_key
                     ORDER BY t.term_key DESC
@@ -375,7 +364,7 @@ class AnalyticsLoader(QThread):
                               AND rl.risk_label NOT ILIKE '%%medium%%'
                         )                               AS low,
                         COUNT(*)                        AS total
-                    FROM  public.fact_student_academic_risk fsr
+                    FROM  public.fact_prediction_result fsr
                     {self._term_join()}
                     {self._DS_JOIN}
                     {self._RL_JOIN}
@@ -407,11 +396,12 @@ class AnalyticsLoader(QThread):
                 # {where} filters.
                 cur.execute(f"""
                     SELECT
-                        AVG(fsr.high_school_gpa)::numeric(10,2) AS avg_gpa,
-                        COUNT(fsr.high_school_gpa)              AS n
-                    FROM  public.fact_student_academic_risk fsr
+                        AVG({W.HS_GPA})::numeric(10,2) AS avg_gpa,
+                        COUNT({W.HS_GPA})              AS n
+                    FROM  public.fact_prediction_result fsr
                     {self._term_join()}
                     {self._DS_JOIN}
+                    {W.STAGING_JOINS}
                     {self._DP_JOIN}
                     {self._RL_JOIN}
                     {where}
@@ -424,49 +414,6 @@ class AnalyticsLoader(QThread):
                     }
                 else:
                     result["avg_hs_gpa"] = {"average": None, "count": 0}
-
-                # ── 8. SHS Strand vs risk ─────────────────────────────
-                # Same shape/pattern as hs_type_risk above, grouped by
-                # shs_strand instead — classifies which strand has the
-                # most at-risk students. Ordered by combined high+
-                # moderate count (highest risk first), same convention
-                # already used for municipality_risk.
-                cur.execute(f"""
-                    SELECT
-                        COALESCE(NULLIF(ds.shs_strand, ''), 'Unknown') AS strand,
-                        COUNT(*)                                       AS total,
-                        COUNT(*) FILTER (
-                            WHERE rl.risk_label ILIKE '%%high%%'
-                        )                                               AS high_risk,
-                        COUNT(*) FILTER (
-                            WHERE rl.risk_label ILIKE '%%moderate%%'
-                               OR rl.risk_label ILIKE '%%medium%%'
-                        )                                               AS moderate_risk
-                    FROM  public.fact_student_academic_risk fsr
-                    {self._term_join()}
-                    JOIN  public.dim_student ds
-                          ON ds.student_key = fsr.student_key
-                    {self._RL_JOIN}
-                    {self._DP_JOIN}
-                    {where}
-                    GROUP BY ds.shs_strand
-                    ORDER BY (
-                        COUNT(*) FILTER (WHERE rl.risk_label ILIKE '%%high%%') +
-                        COUNT(*) FILTER (WHERE rl.risk_label ILIKE '%%moderate%%'
-                                           OR  rl.risk_label ILIKE '%%medium%%')
-                    ) DESC
-                """, params)
-                rows = cur.fetchall()
-                result["shs_strand_risk"] = [
-                    {
-                        "strand":   r[0],
-                        "total":    int(r[1]),
-                        "high":     int(r[2]),
-                        "moderate": int(r[3]),
-                        "rate":     round((r[2] + r[3]) / max(r[1], 1) * 100, 1),
-                    }
-                    for r in rows
-                ]
 
             self.finished.emit(result)
 
@@ -506,7 +453,7 @@ class AnalyticsTermLoader(QThread):
                 # Primary: terms that actually have prediction rows
                 cur.execute("""
                     SELECT DISTINCT t.academic_year, t.semester
-                    FROM   public.fact_student_academic_risk fsr
+                    FROM   public.fact_prediction_result fsr
                     JOIN   public.dim_academic_term t
                            ON t.term_key = fsr.term_key
                     ORDER  BY t.academic_year DESC, t.semester DESC
@@ -525,18 +472,16 @@ class AnalyticsTermLoader(QThread):
 
                 # Advanced filter dropdown options
                 cur.execute("""
-                    SELECT DISTINCT college
-                    FROM   public.dim_program
-                    WHERE  college IS NOT NULL AND TRIM(college) <> ''
-                    ORDER  BY college
+                    SELECT DISTINCT COALESCE(college_name, college_code)
+                    FROM   public.dim_college
+                    ORDER  BY 1
                 """)
                 colleges = [r[0] for r in cur.fetchall()]
 
                 cur.execute("""
-                    SELECT DISTINCT program_name
+                    SELECT DISTINCT COALESCE(program_name, program_code)
                     FROM   public.dim_program
-                    WHERE  program_name IS NOT NULL AND TRIM(program_name) <> ''
-                    ORDER  BY program_name
+                    ORDER  BY 1
                 """)
                 programs = [r[0] for r in cur.fetchall()]
 

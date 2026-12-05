@@ -28,8 +28,8 @@ class _OfficeDataLoader(QThread):
 
     def run(self):
         from services.auth_service import AuthService
-        if not AuthService.is_admin():
-            self.error.emit("Only the Guidance admin can load other "
+        if not AuthService.is_guidance():
+            self.error.emit("Only Guidance accounts can load other "
                             "offices' data.")
             return
         try:

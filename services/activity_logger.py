@@ -24,6 +24,7 @@ class ActivityLogger:
         status:        str            = "SUCCESS",
         error_message: Optional[str]  = None,
         metadata:      Optional[dict] = None,
+        anonymous:     bool           = False,
     ) -> bool:
         """
         Insert one row into public.activity_log.
@@ -36,26 +37,30 @@ class ActivityLogger:
         try:
             from services.auth_service import AuthService
 
-            user    = AuthService.current_user()
-            user_id     = user["user_id"]     if user else None
-            user_name   = user["full_name"]   if user else None
+            # anonymous: not tied to the signed-in account (failed sign-in
+            # attempts are made by whoever is at the keyboard).
+            user    = None if anonymous else AuthService.current_user()
+            user_id     = int(user["user_id"]) if user and user.get("user_id") else None
             session_id  = user["session_id"]  if user else None
 
+            # A savepoint so a failed log write never aborts the caller's
+            # own transaction.
             with conn.cursor() as cur:
-                cur.execute(
+                cur.execute("SAVEPOINT activity_log_write")
+                try:
+                    cur.execute(
                     """
                     INSERT INTO public.activity_log
-                        (user_id, user_name, action, entity_type, entity_id,
+                        (user_id, action, entity_type, entity_id,
                          description, old_values, new_values,
                          session_id, status, error_message, metadata)
                     VALUES
-                        (%s, %s, %s, %s, %s,
+                        (%s, %s, %s, %s,
                          %s, %s, %s,
                          %s, %s, %s, %s)
                     """,
                     (
                         user_id,
-                        user_name,
                         action.upper(),
                         entity_type.upper(),
                         str(entity_id) if entity_id is not None else None,
@@ -67,7 +72,11 @@ class ActivityLogger:
                         error_message,
                         json.dumps(metadata)  if metadata  else None,
                     ),
-                )
+                    )
+                    cur.execute("RELEASE SAVEPOINT activity_log_write")
+                except Exception:
+                    cur.execute("ROLLBACK TO SAVEPOINT activity_log_write")
+                    raise
             return True
 
         except Exception as exc:
@@ -203,10 +212,12 @@ class ActivityLogger:
             with conn.cursor() as cur:
                 cur.execute(
                     """
-                    SELECT log_id, log_timestamp, user_name, action,
-                           entity_type, entity_id, description, status
-                    FROM   public.activity_log
-                    ORDER  BY log_timestamp DESC
+                    SELECT a.log_id, a.log_timestamp, u.full_name AS user_name,
+                           a.action, a.entity_type, a.entity_id,
+                           a.description, a.status
+                    FROM   public.activity_log a
+                    LEFT JOIN public.users u ON u.user_id = a.user_id
+                    ORDER  BY a.log_timestamp DESC
                     LIMIT  %s
                     """,
                     (limit,),
@@ -223,33 +234,6 @@ class ActivityLogger:
 
     @classmethod
     def ensure_schema(cls, conn) -> None:
-        """Create activity_log table if it doesn't exist. Safe to call on startup."""
-        try:
-            with conn.cursor() as cur:
-                cur.execute("""
-                    CREATE TABLE IF NOT EXISTS public.activity_log (
-                        log_id        SERIAL PRIMARY KEY,
-                        log_timestamp TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-                        user_id       VARCHAR(50),
-                        user_name     VARCHAR(100),
-                        action        VARCHAR(50)  NOT NULL,
-                        entity_type   VARCHAR(50)  NOT NULL,
-                        entity_id     VARCHAR(50),
-                        description   TEXT,
-                        old_values    JSONB,
-                        new_values    JSONB,
-                        ip_address    INET,
-                        session_id    VARCHAR(100),
-                        status        VARCHAR(20)  DEFAULT 'SUCCESS',
-                        error_message TEXT,
-                        metadata      JSONB
-                    )
-                """)
-            conn.commit()
-            print("[ActivityLogger] activity_log table ready.")
-        except Exception as exc:
-            print(f"[ActivityLogger] Schema bootstrap error: {exc}")
-            try:
-                conn.rollback()
-            except Exception:
-                pass
+        """Kept for older callers: see database/schema.py."""
+        from database.schema import ensure_schema
+        ensure_schema(conn)

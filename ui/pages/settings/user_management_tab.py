@@ -231,14 +231,11 @@ class _UserManagementTab(QWidget):
             actions_lo.setContentsMargins(6, 2, 6, 2)
             actions_lo.setSpacing(6)
 
-            # The single Guidance admin account cannot be changed,
-            # disabled or removed from here.
-            is_guidance_admin = _roles.normalize(u["role"]) == _roles.ADMIN
-            locked = is_self or is_guidance_admin
-            locked_tip = ("The Guidance admin account cannot be changed"
-                          if is_guidance_admin else "")
+            # MIS manages every role, but not its own account here.
+            locked = is_self
+            locked_tip = ""
 
-            # Change role (among counselor and office roles only)
+            # Change role (any role)
             role_btn = _ghost_btn("Change Role")
             role_btn.setToolTip("Change role")
             role_btn.clicked.connect(

@@ -27,7 +27,7 @@ from services.data_store import DataStore
 
 class _CheckRowCountWorker(QThread):
     """
-    Runs a lightweight COUNT(*) against fact_student_academic_risk.
+    Runs a lightweight COUNT(*) against fact_prediction_result.
     Emits the row count so the service can decide what to do next.
     """
     finished = pyqtSignal(int)   # total rows still in the fact table
@@ -41,7 +41,7 @@ class _CheckRowCountWorker(QThread):
         try:
             with conn.cursor() as cur:
                 cur.execute(
-                    "SELECT COUNT(*) FROM public.fact_student_academic_risk"
+                    "SELECT COUNT(*) FROM public.fact_prediction_result"
                 )
                 total = int(cur.fetchone()[0])
             self.finished.emit(total)

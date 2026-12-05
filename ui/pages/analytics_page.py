@@ -84,11 +84,21 @@ class _SummaryCard(QFrame):
         lo.setContentsMargins(20, 14, 20, 16)
         lo.setSpacing(6)
 
+        # Title shown as a soft pill in the card's accent colour: accent text
+        # on a light tint of the same colour, so each card has its own theme
+        # while staying within the app's indigo / amber / green / purple set.
+        c = QColor(accent)
+        tint = f"rgba({c.red()}, {c.green()}, {c.blue()}, 0.12)"
         self._title_lbl = QLabel(title)
-        self._title_lbl.setWordWrap(True)
         self._title_lbl.setStyleSheet(
-            "color:#4B5563; font-size:12px; font-weight:600; background:transparent;")
-        lo.addWidget(self._title_lbl)
+            f"color:{accent}; background:{tint}; font-size:11.5px;"
+            " font-weight:700; letter-spacing:0.4px;"
+            " border-radius:10px; padding:4px 10px;")
+        title_row = QHBoxLayout()
+        title_row.setContentsMargins(0, 0, 0, 0)
+        title_row.addWidget(self._title_lbl)
+        title_row.addStretch()
+        lo.addLayout(title_row)
 
         self._value_lbl = QLabel("—")
         self._value_lbl.setStyleSheet(
@@ -337,7 +347,7 @@ class AnalyticsPage(QWidget):
         tc  = QVBoxLayout(); tc.setSpacing(3)
         t1  = QLabel("Analytics")
         t1.setObjectName("header")
-        t2  = QLabel("Student profile insights · Risk factor breakdown · Intervention coverage")
+        t2  = QLabel("Gender, program, device and income · Municipality · Trends across terms")
         t2.setObjectName("subHeader")
         tc.addWidget(t1); tc.addWidget(t2)
         hdr.addLayout(tc, 1)
@@ -538,112 +548,72 @@ class AnalyticsPage(QWidget):
         self._card_total    = _SummaryCard("TOTAL STUDENTS SCORED", "#4F46E5")
         self._card_atrisk   = _SummaryCard("AT-RISK STUDENTS",      "#D97706")
         self._card_coverage = _SummaryCard("INTERVENTION COVERAGE", "#16A34A")
-        self._card_avg_gpa  = _SummaryCard("AVG HIGH SCHOOL GPA",   "#4F46E5")
+        self._card_avg_gpa  = _SummaryCard("AVG HIGH SCHOOL GPA",   "#7C3AED")
         for c in (self._card_total, self._card_atrisk,
                   self._card_coverage, self._card_avg_gpa):
             self._metric_lo.addWidget(c, 1)
         self._content_lo.addLayout(self._metric_lo)
 
-        # ── Row 1: Factor chart + Municipality map ────────────────────
-        self._content_lo.addWidget(_section_label("RISK FACTORS & GEOGRAPHIC DISTRIBUTION"))
-        row1 = QHBoxLayout(); row1.setSpacing(16)
+        # Six charts: Gender, Program, With Device and Income Bracket
+        # (student profile), Municipality (map + rate list) and the
+        # Trends Comparison across terms.
+        def _chart_panel(title, hint, min_height=260):
+            panel = _panel(min_height=min_height)
+            panel.layout().addWidget(_panel_header(title, hint=hint))
+            host = QFrame()
+            host.setStyleSheet("background:transparent;")
+            QVBoxLayout(host).setContentsMargins(0, 0, 0, 0)
+            panel.layout().addWidget(host, 1)
+            return panel, host
 
-        self._factor_panel = _panel(min_height=280)
-        self._factor_panel.layout().addWidget(
-            _panel_header("Primary Risk Factor Frequency",
-                          hint="Count of students per top factor"))
-        self._factor_host = QFrame()
-        self._factor_host.setStyleSheet("background:transparent;")
-        QVBoxLayout(self._factor_host).setContentsMargins(0, 0, 0, 0)
-        self._factor_panel.layout().addWidget(self._factor_host, 1)
-        row1.addWidget(self._factor_panel, 3)
+        # ── Student profile ───────────────────────────────────────────
+        self._content_lo.addWidget(_section_label("STUDENT PROFILE"))
+        row_a = QHBoxLayout(); row_a.setSpacing(16)
+        self._gender_panel, self._gender_host = _chart_panel(
+            "Gender vs Risk", "High / Moderate / Low per gender")
+        self._device_panel, self._device_host = _chart_panel(
+            "With Device vs Risk", "Students with or without their own device")
+        row_a.addWidget(self._gender_panel, 1)
+        row_a.addWidget(self._device_panel, 1)
+        self._content_lo.addLayout(row_a)
 
+        row_b = QHBoxLayout(); row_b.setSpacing(16)
+        self._program_panel, self._program_host = _chart_panel(
+            "Program vs Risk", "High / Moderate / Low per program", 300)
+        self._income_panel, self._income_host = _chart_panel(
+            "Income Bracket vs Risk", "At-risk rate per family income band", 300)
+        row_b.addWidget(self._program_panel, 1)
+        row_b.addWidget(self._income_panel, 1)
+        self._content_lo.addLayout(row_b)
+
+        # ── Municipality ──────────────────────────────────────────────
+        self._content_lo.addWidget(_section_label("GEOGRAPHIC DISTRIBUTION"))
+        row_c = QHBoxLayout(); row_c.setSpacing(16)
         self._map_panel = _panel(min_height=420)
         self._map_panel.layout().addWidget(
             _panel_header("Student Origin Risk Map",
                           hint="High-risk concentration by home municipality"))
         self._risk_map = MunicipalityRiskMap()
         self._map_panel.layout().addWidget(self._risk_map, 1)
-        row1.addWidget(self._map_panel, 3)
+        row_c.addWidget(self._map_panel, 3)
 
-        self._content_lo.addLayout(row1)
-
-        # ── Municipality risk rate list (full-width below row 1) ──────
-        self._muni_panel = _panel(min_height=200)
+        self._muni_panel = _panel(min_height=420)
         self._muni_panel.layout().addWidget(
             _panel_header(
                 "Municipality Risk Rate",
-                hint="At-risk % · Distance from CTU  (≥5 students shown)"))
+                hint="At-risk % · Distance from CTU"))
         self._muni_host_lo = QVBoxLayout()
         self._muni_host_lo.setSpacing(4)
         self._muni_panel.layout().addLayout(self._muni_host_lo)
-        self._content_lo.addWidget(self._muni_panel)
+        self._muni_panel.layout().addStretch()
+        row_c.addWidget(self._muni_panel, 2)
+        self._content_lo.addLayout(row_c)
 
-        # ── Row 2: HS Type + Income ───────────────────────────────────
-        self._content_lo.addWidget(_section_label("DEMOGRAPHIC BREAKDOWN"))
-        row2 = QHBoxLayout(); row2.setSpacing(16)
-
-        self._hs_panel = _panel(min_height=260)
-        self._hs_panel.layout().addWidget(
-            _panel_header("HS Type vs Risk", hint="Public vs Private high school"))
-        self._hs_host = QFrame()
-        self._hs_host.setStyleSheet("background:transparent;")
-        QVBoxLayout(self._hs_host).setContentsMargins(0, 0, 0, 0)
-        self._hs_panel.layout().addWidget(self._hs_host, 1)
-        row2.addWidget(self._hs_panel, 1)
-
-        self._income_panel = _panel(min_height=260)
-        self._income_panel.layout().addWidget(
-            _panel_header("Income Bracket vs Risk",
-                          hint="At-risk rate per family income band"))
-        self._income_host = QFrame()
-        self._income_host.setStyleSheet("background:transparent;")
-        QVBoxLayout(self._income_host).setContentsMargins(0, 0, 0, 0)
-        self._income_panel.layout().addWidget(self._income_host, 1)
-        row2.addWidget(self._income_panel, 1)
-        self._content_lo.addLayout(row2)
-
-        # ── Row 3: Semester Comparison + SHS Strand vs Risk ────────────
-        # Strand donut now paired here (compact, 1:1 with Term
-        # Comparison) instead of sitting as its own full-width row —
-        # matches its scale better than the previous full-bleed panel.
-        self._content_lo.addWidget(_section_label("TRENDS & COMPARISONS"))
-        row3 = QHBoxLayout(); row3.setSpacing(16)
-
-        self._term_panel = _panel(min_height=260)
-        self._term_panel.layout().addWidget(
-            _panel_header("Semester Comparison",
-                          hint="High / Moderate / Low count per term"))
-        self._term_host = QFrame()
-        self._term_host.setStyleSheet("background:transparent;")
-        QVBoxLayout(self._term_host).setContentsMargins(0, 0, 0, 0)
-        self._term_panel.layout().addWidget(self._term_host, 1)
-        row3.addWidget(self._term_panel, 1)
-
-        self._strand_panel = _panel(min_height=260)
-        self._strand_panel.layout().addWidget(
-            _panel_header("SHS Strand vs Risk",
-                          hint="Biggest slice = most risk"))
-        self._strand_host = QFrame()
-        self._strand_host.setStyleSheet("background:transparent;")
-        QVBoxLayout(self._strand_host).setContentsMargins(0, 0, 0, 0)
-        self._strand_panel.layout().addWidget(self._strand_host, 1)
-        row3.addWidget(self._strand_panel, 1)
-
-        self._content_lo.addLayout(row3)
-
-        # ── Dedicated row: Intervention Coverage ───────────────────────
-        # Full-width banner, same dedicated-row treatment already used
-        # for Municipality Risk Rate — gives the coverage percentage
-        # room to breathe instead of being squeezed into a narrow column.
-        self._cov_panel = _panel(min_height=200)
-        self._cov_panel.layout().addWidget(
-            _panel_header("Intervention Coverage",
-                          hint="Most recent term with predictions"))
-        self._cov_host_lo = QVBoxLayout()
-        self._cov_host_lo.setSpacing(10)
-        self._cov_panel.layout().addLayout(self._cov_host_lo)
-        self._content_lo.addWidget(self._cov_panel)
+        # ── Trends comparison ─────────────────────────────────────────
+        self._content_lo.addWidget(_section_label("TRENDS COMPARISON"))
+        self._term_panel, self._term_host = _chart_panel(
+            "Trends Comparison", "High / Moderate / Low count per term", 280)
+        self._content_lo.addWidget(self._term_panel)
 
         self._content_lo.addStretch()
         scroll.setWidget(content)
@@ -804,7 +774,14 @@ class AnalyticsPage(QWidget):
         self._status_lbl.setText("Updated just now")
 
         self._render_summary_cards(data)
-        self._render_factor_chart(data.get("primary_factor_freq", []))
+        self._render_group_chart(self._gender_host, data.get("gender_risk", []),
+                                 "No gender data for this selection.")
+        self._render_group_chart(self._device_host, data.get("device_risk", []),
+                                 "No device data. It comes from the Guidance "
+                                 "upload's dedicated_device column.")
+        self._render_group_chart(self._program_host, data.get("program_risk", []),
+                                 "No program data for this selection.",
+                                 horizontal=True)
 
         # Merge variant municipality names (e.g. Bogo / Bogo City) and
         # attach dist_km. Both the ranked list and the map use this
@@ -814,11 +791,8 @@ class AnalyticsPage(QWidget):
         self._muni_rows_all = _normalise_muni_rows(data.get("municipality_risk", []))
         self._apply_distance_filter()
 
-        self._render_hs_type(data.get("hs_type_risk", []))
         self._render_income(data.get("income_risk", []))
-        self._render_strand_chart(data.get("shs_strand_risk", []))
         self._render_term_comparison(data.get("term_comparison", []))
-        self._render_coverage(data.get("intervention_coverage", {}))
 
     # ══════════════════════════════════════════════════════════════════
     # Advanced filters
@@ -894,55 +868,7 @@ class AnalyticsPage(QWidget):
             self._card_avg_gpa.update("—", "No HS GPA data yet")
 
     # ══════════════════════════════════════════════════════════════════
-    # Chart 1 — Primary factor frequency
-    # ══════════════════════════════════════════════════════════════════
-
-    def _render_factor_chart(self, rows: list):
-        _clear_host(self._factor_host)
-        if not rows:
-            self._factor_host.layout().addWidget(
-                _empty_label("No primary factor data found.\nRun a prediction first."))
-            return
-
-        labels  = [r["factor"].replace("_", " ").title()[:28] for r in rows]
-        counts  = [r["count"] for r in rows]
-
-        bar_set = QBarSet("")
-        bar_set.setColor(QColor("#4F46E5"))
-        for c in counts:
-            bar_set.append(c)
-        bar_set.hovered.connect(
-            lambda state, idx, lbl=labels, vals=counts:
-            QToolTip.showText(QCursor.pos(),
-                f"<b>{lbl[idx]}</b><br>{vals[idx]:,} students")
-            if state else QToolTip.hideText()
-        )
-
-        series = QHorizontalBarSeries()
-        series.append(bar_set)
-        series.setLabelsVisible(False)
-
-        chart = _base_chart()
-        chart.addSeries(series)
-
-        cat_ax = QBarCategoryAxis()
-        cat_ax.append(labels)
-        cat_ax.setLabelsColor(QColor("#6B7280"))
-        cat_ax.setLabelsFont(QFont("Segoe UI", 8))
-        cat_ax.setGridLineColor(QColor(17, 24, 39, 0))
-        chart.addAxis(cat_ax, Qt.AlignmentFlag.AlignLeft)
-        series.attachAxis(cat_ax)
-
-        val_ax = _value_axis(max(counts, default=1))
-        chart.addAxis(val_ax, Qt.AlignmentFlag.AlignBottom)
-        series.attachAxis(val_ax)
-
-        lo = self._factor_host.layout()
-        lo.setContentsMargins(0, 0, 0, 0)
-        lo.addWidget(_chart_view(chart, min_h=max(200, len(labels) * 26)))
-
-    # ══════════════════════════════════════════════════════════════════
-    # Chart 2 — Municipality risk rate list  (Option 3: + Distance col)
+    # Municipality risk rate list
     # ══════════════════════════════════════════════════════════════════
 
     def _render_municipality(self, norm_rows: list[dict]):
@@ -1072,43 +998,34 @@ class AnalyticsPage(QWidget):
         self._muni_host_lo.addWidget(scroll_host, 1)
 
     # ══════════════════════════════════════════════════════════════════
-    # Chart 3 — HS Type vs Risk
+    # Gender / With Device / Program vs risk (shared bar chart)
     # ══════════════════════════════════════════════════════════════════
 
-    def _render_hs_type(self, rows: list):
-        _clear_host(self._hs_host)
+    def _render_group_chart(self, host: QFrame, rows: list, empty_msg: str,
+                            horizontal: bool = False):
+        """High / Moderate / Low bars per group (gender, device, program)."""
+        _clear_host(host)
         if not rows:
-            self._hs_host.layout().addWidget(
-                _empty_label(
-                    "No HS type data.\n"
-                    "Ensure hs_type is populated in dim_student."))
+            host.layout().addWidget(_empty_label(empty_msg))
             return
-
-        labels = [r["hs_type"][:20] for r in rows]
-        highs  = [r["high"]     for r in rows]
-        mods   = [r["moderate"] for r in rows]
-        lows   = [
-            r.get("low", max(0, r["total"] - r["high"] - r["moderate"]))
-            for r in rows
-        ]
-
-        high_set = QBarSet("High");     high_set.setColor(QColor(RISK_HIGH_HEX))
-        mod_set  = QBarSet("Moderate"); mod_set.setColor(QColor(RISK_MODERATE_HEX))
-        low_set  = QBarSet("Low");      low_set.setColor(QColor(RISK_LOW_HEX))
-
-        for h, m, l in zip(highs, mods, lows):
-            high_set.append(h); mod_set.append(m); low_set.append(l)
-
-        for s, vals in [(high_set, highs), (mod_set, mods), (low_set, lows)]:
-            s.hovered.connect(
-                lambda state, idx, v=vals, lb=labels, n=s.label():
+        labels = [str(r["label"])[:24] for r in rows]
+        sets = []
+        for name, key, colour in (("High", "high", RISK_HIGH_HEX),
+                                  ("Moderate", "moderate", RISK_MODERATE_HEX),
+                                  ("Low", "low", RISK_LOW_HEX)):
+            bs = QBarSet(name); bs.setColor(QColor(colour))
+            vals = [r[key] for r in rows]
+            for v in vals:
+                bs.append(v)
+            bs.hovered.connect(
+                lambda state, idx, v=vals, lb=labels, n=name, tot=[r["total"] for r in rows]:
                 QToolTip.showText(QCursor.pos(),
-                    f"<b>{lb[idx]}</b><br>{n}: {v[idx]:,}")
-                if state else QToolTip.hideText()
-            )
-
-        series = QBarSeries()
-        series.append(high_set); series.append(mod_set); series.append(low_set)
+                    f"<b>{lb[idx]}</b><br>{n}: {v[idx]:,} of {tot[idx]:,}")
+                if state else QToolTip.hideText())
+            sets.append(bs)
+        series = QHorizontalBarSeries() if horizontal else QBarSeries()
+        for bs in sets:
+            series.append(bs)
 
         chart = _base_chart()
         chart.addSeries(series)
@@ -1117,23 +1034,26 @@ class AnalyticsPage(QWidget):
         chart.legend().setLabelColor(QColor("#374151"))
         chart.legend().setFont(QFont("Segoe UI", 8))
 
-        cat_ax = _category_axis(labels, angle=-20 if len(labels) > 4 else 0)
-        chart.addAxis(cat_ax, Qt.AlignmentFlag.AlignBottom)
+        max_val = max((max(r["high"], r["moderate"], r["low"]) for r in rows), default=1)
+        if horizontal:
+            cat_ax = QBarCategoryAxis(); cat_ax.append(labels)
+            cat_ax.setLabelsColor(QColor("#6B7280"))
+            cat_ax.setLabelsFont(QFont("Segoe UI", 8))
+            cat_ax.setGridLineColor(QColor(17, 24, 39, 0))
+            chart.addAxis(cat_ax, Qt.AlignmentFlag.AlignLeft)
+            val_ax = _value_axis(max(max_val, 1))
+            chart.addAxis(val_ax, Qt.AlignmentFlag.AlignBottom)
+            min_h = max(220, len(labels) * 34)
+        else:
+            cat_ax = _category_axis(labels, angle=-20 if len(labels) > 4 else 0)
+            chart.addAxis(cat_ax, Qt.AlignmentFlag.AlignBottom)
+            val_ax = _value_axis(max(max_val, 1))
+            chart.addAxis(val_ax, Qt.AlignmentFlag.AlignLeft)
+            min_h = 220
         series.attachAxis(cat_ax)
-
-        max_val = max(
-            max(highs, default=0) + max(mods, default=0) + max(lows, default=0), 1)
-        val_ax = _value_axis(max_val)
-        chart.addAxis(val_ax, Qt.AlignmentFlag.AlignLeft)
         series.attachAxis(val_ax)
-
-        lo = self._hs_host.layout()
-        lo.setContentsMargins(0, 0, 0, 0)
-        lo.addWidget(_chart_view(chart, min_h=220))
-
-    # ══════════════════════════════════════════════════════════════════
-    # Chart 4 — Income bracket vs risk
-    # ══════════════════════════════════════════════════════════════════
+        host.layout().setContentsMargins(0, 0, 0, 0)
+        host.layout().addWidget(_chart_view(chart, min_h=min_h))
 
     def _render_income(self, rows: list):
         _clear_host(self._income_host)
@@ -1193,78 +1113,7 @@ class AnalyticsPage(QWidget):
         lo.addWidget(_chart_view(chart, min_h=max(180, len(labels) * 28)))
 
     # ══════════════════════════════════════════════════════════════════
-    # Chart 4b — SHS Strand vs Risk
-    # ══════════════════════════════════════════════════════════════════
-
-    def _render_strand_chart(self, rows: list):
-        """
-        Donut chart — share of AT-RISK (high+moderate) students by SHS
-        strand. Slice size directly encodes "number of at-risk students",
-        so the biggest slice is visually the strand with the most risk —
-        matching the "classify which strand has the most risk" goal more
-        directly than a bar chart would, since it's inherently a
-        share-of-total question rather than a magnitude comparison.
-
-        Strands are ranked by absolute at-risk COUNT (not rate), since a
-        small strand with a high percentage but few students isn't what
-        "most number of risk" is asking about.
-        """
-        _clear_host(self._strand_host)
-        if not rows:
-            self._strand_host.layout().addWidget(
-                _empty_label(
-                    "No SHS strand data.\n"
-                    "Ensure shs_strand is populated in dim_student."))
-            return
-
-        at_risk_rows = [r for r in rows if (r["high"] + r["moderate"]) > 0]
-        if not at_risk_rows:
-            self._strand_host.layout().addWidget(
-                _empty_label("No at-risk students in any SHS strand for this selection."))
-            return
-
-        total_at_risk = sum(r["high"] + r["moderate"] for r in at_risk_rows)
-
-        series = QPieSeries()
-        series.setHoleSize(0.40)
-
-        palette = ["#DC2626", "#D97706", "#4F46E5", "#16A34A",
-                   "#4F46E5", "#D97706", "#0D9488", "#DB2777"]
-
-        for i, r in enumerate(at_risk_rows):
-            cnt         = r["high"] + r["moderate"]
-            pct         = round(cnt / max(total_at_risk, 1) * 100, 1)
-            strand_name = r["strand"][:12]
-
-            slice_ = series.append(f"{strand_name}  ·  {pct}%", cnt)
-            slice_.setBrush(QColor(palette[i % len(palette)]))
-            slice_.setPen(QColor("#FFFFFF"))
-            slice_.setLabelVisible(False)
-
-            slice_.hovered.connect(
-                lambda state, name=r["strand"], c=cnt, p=pct,
-                       hi=r["high"], mo=r["moderate"], tot=r["total"]:
-                QToolTip.showText(QCursor.pos(),
-                    f"<b>{name}</b><br>"
-                    f"{c:,} at-risk students ({p}% of all at-risk)"
-                    f"<br>High: {hi:,}  ·  Moderate: {mo:,}  ·  "
-                    f"Total in strand: {tot:,}")
-                if state else QToolTip.hideText()
-            )
-
-        chart = _base_chart()
-        chart.addSeries(series)
-        chart.legend().setVisible(True)
-        chart.legend().setAlignment(Qt.AlignmentFlag.AlignBottom)
-        chart.legend().setLabelColor(QColor("#374151"))
-        chart.legend().setFont(QFont("Segoe UI", 8))
-
-        lo = self._strand_host.layout()
-        lo.setContentsMargins(0, 0, 0, 0)
-        lo.addWidget(_chart_view(chart, min_h=200))
-
-    # ══════════════════════════════════════════════════════════════════
-    # Chart 5 — Term comparison
+    # Trends comparison across terms
     # ══════════════════════════════════════════════════════════════════
 
     def _render_term_comparison(self, rows: list):
@@ -1324,105 +1173,20 @@ class AnalyticsPage(QWidget):
         lo.addWidget(_chart_view(chart, min_h=220))
 
     # ══════════════════════════════════════════════════════════════════
-    # Panel 6 — Intervention coverage
-    # ══════════════════════════════════════════════════════════════════
-
-    def _render_coverage(self, cov: dict):
-        _clear_layout(self._cov_host_lo)
-
-        if not cov:
-            self._cov_host_lo.addWidget(
-                _empty_label(
-                    "No intervention data.\n"
-                    "Run batch analysis on the Interventions page."))
-            return
-
-        pct   = cov.get("coverage_pct", 0)
-        n     = cov.get("intervened", 0)
-        total = cov.get("high_risk_total", 0)
-        ay    = cov.get("term_ay", "—")
-        sem   = cov.get("term_sem", 0)
-        sem_s = "1st Semester" if sem == 1 else "2nd Semester" if sem == 2 else ""
-
-        color = (RISK_LOW_HEX if pct >= 75 else
-                 RISK_MODERATE_HEX if pct >= 40 else RISK_HIGH_HEX)
-
-        term_lbl = QLabel(f"{sem_s}  ·  AY {ay}" if sem_s else ay)
-        term_lbl.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        term_lbl.setStyleSheet(
-            "color:#6B7280; font-size:11px; background:transparent;")
-
-        # Circular accent badge behind the headline percentage, instead
-        # of plain centered text — same value, same position in the
-        # layout, just a rounder, more "dashboard-y" presentation.
-        big_pct = QLabel(f"{pct:.0f}%")
-        big_pct.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        big_pct.setFixedSize(116, 116)
-        big_pct.setStyleSheet(f"""
-            color:{color}; font-size:28px; font-weight:800;
-            background:{_hex_to_rgba(color, 0.10)};
-            border:3px solid {_hex_to_rgba(color, 0.35)};
-            border-radius:58px;
-        """)
-
-        sub = QLabel("of high-risk students received an AI intervention")
-        sub.setWordWrap(True)
-        sub.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        sub.setStyleSheet(
-            "color:#6B7280; font-size:12px; background:transparent;")
-
-        bar = QProgressBar()
-        bar.setRange(0, 100)
-        bar.setValue(int(pct))
-        bar.setFixedHeight(10)
-        bar.setTextVisible(False)
-        bar.setStyleSheet(f"""
-            QProgressBar {{
-                background:#F3F4F8;
-                border-radius:5px; border:none;
-            }}
-            QProgressBar::chunk {{
-                background:{color}; border-radius:5px;
-            }}
-        """)
-
-        detail = QLabel(f"{n:,} intervened  /  {total:,} high-risk")
-        detail.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        detail.setStyleSheet(
-            "color:#4B5563; font-size:12px; background:transparent;")
-
-        gap = total - n
-        if gap > 0:
-            gap_lbl = QLabel(f"{gap:,} students not yet analyzed")
-            gap_lbl.setAlignment(Qt.AlignmentFlag.AlignCenter)
-            gap_lbl.setStyleSheet(
-                "color:#D97706; font-size:11px; background:transparent;")
-            self._cov_host_lo.addWidget(gap_lbl)
-
-        self._cov_host_lo.addWidget(term_lbl)
-        self._cov_host_lo.addStretch()
-        self._cov_host_lo.addWidget(big_pct, 0, Qt.AlignmentFlag.AlignHCenter)
-        self._cov_host_lo.addWidget(sub)
-        self._cov_host_lo.addSpacing(8)
-        self._cov_host_lo.addWidget(bar)
-        self._cov_host_lo.addWidget(detail)
-        self._cov_host_lo.addStretch()
-
-    # ══════════════════════════════════════════════════════════════════
     # Empty state
     # ══════════════════════════════════════════════════════════════════
 
     def _show_empty_all(self):
         msg = "Select a term and click Load, or wait for auto-load."
         self._muni_rows_all = []
-        for host in (self._factor_host, self._hs_host,
-                     self._income_host, self._strand_host, self._term_host):
+        for host in (self._gender_host, self._device_host, self._program_host,
+                     self._income_host, self._term_host):
             _clear_host(host)
             lo = host.layout()
             if lo:
                 lo.addWidget(_empty_label(msg))
 
-        for lo in (self._muni_host_lo, self._cov_host_lo):
+        for lo in (self._muni_host_lo,):
             _clear_layout(lo)               # ← was missing; caused widget buildup
             lo.addWidget(_empty_label(msg))
 

@@ -65,12 +65,12 @@ _PAGE_IDX = {
     "Student Cohort":       3,
     "Guidance Upload":      4,
     "Data Submissions":     5,
-    "Model Administration": 6,
-    "Prediction":           7,   # merging happens here (Office Submissions)
-    "Prediction History":   8,
-    "Interventions":        9,   # the Guidance admin is also the counselor
-    "Settings":             10  # admin only
+    "Prediction":           6,   # merging happens here (Office Submissions)
+    "Prediction History":   7,
+    "Interventions":        8,   # the Guidance admin is also the counselor
+    "Settings":             9,   # Security + System Config (risk cut-offs)
 }
+# Model Administration moved to the MIS Office window (FR7).
 
 
 class AnimatedBackground(QWidget):
@@ -182,14 +182,14 @@ class DashboardWindow(AnimatedBackground):
         nav.add_item("Guidance Upload",      "Guidance Upload",      "upload")
         nav.add_item("Data Submissions",     "Data Submissions",     "submissions")
         nav.add_section("Prediction")
-        nav.add_item("Model Administration", "Model Administration", "model")
         nav.add_item("Prediction",           "Prediction",           "prediction")
         nav.add_item("Prediction History",   "Prediction History",   "history")
         nav.add_section("Student Support")
         nav.add_item("Interventions",        "Interventions",        "interventions")
-        if AuthService.is_admin():
-            nav.add_section("Administration")
-            nav.add_item("Settings",         "Settings",             "settings")
+        # Every Guidance account (main admin and counselors) gets Settings:
+        # change own password and set the risk cut-offs (FR2, FR9).
+        nav.add_section("Administration")
+        nav.add_item("Settings",             "Settings",             "settings")
         nav.finish()
         nav.item_clicked.connect(lambda k: self.on_nav_button_clicked(k, _PAGE_IDX[k]))
         self.nav_buttons = nav.buttons
@@ -229,8 +229,6 @@ class DashboardWindow(AnimatedBackground):
         self.guidance_portal_page    = GuidancePortalPage()
         from .pages.data_submissions_page import DataSubmissionsPage
         self.data_submissions_page   = DataSubmissionsPage()
-        from .pages.model_admin_page import ModelAdminPage
-        self.model_admin_page        = ModelAdminPage()
         # Merging is done in the Prediction wizard (step 02 onwards).
         self.data_submissions_page._on_go_to_merge = (
             lambda: self.on_nav_button_clicked(
@@ -252,7 +250,6 @@ class DashboardWindow(AnimatedBackground):
             (self.student_cohort_page,     _PAGE_IDX["Student Cohort"]),
             (self.guidance_portal_page,    _PAGE_IDX["Guidance Upload"]),
             (self.data_submissions_page,   _PAGE_IDX["Data Submissions"]),
-            (self.model_admin_page,        _PAGE_IDX["Model Administration"]),
             (self.prediction_page,         _PAGE_IDX["Prediction"]),
             (self.prediction_history_page, _PAGE_IDX["Prediction History"]),
             (self.interventions_page,      _PAGE_IDX["Interventions"]),

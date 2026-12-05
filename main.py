@@ -16,6 +16,7 @@ from pathlib import Path
 from PyQt6.QtWidgets import QApplication
 from ui.pages.login_dialog import LoginDialog
 
+
 ROOT        = Path(__file__).resolve().parent
 STYLES_PATH = ROOT / "assets" / "styles" / "theme.qss"
 

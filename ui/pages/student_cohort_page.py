@@ -411,12 +411,9 @@ class StudentCohortPage(PredictionMixin, QWidget):
         if key in ("predictions", "all"):
             result = DataStore.get().predictions
             if result and getattr(result, "success", False):
-                from services.auth_service import AuthService
-                role   = (AuthService.current_role() or "").strip().lower()
-                source = getattr(result, "_source", "admin")
-                if (role == "counselor" and source == "counselor") or \
-                (role != "counselor" and source != "counselor"):
-                    self._apply_predictions(result)
+                # Counselors share the Guidance window, so every
+                # Guidance account sees the same predictions.
+                self._apply_predictions(result)
             else:
                 # ── Predictions cleared — reset to empty state ────────────
                 self._populate_table([])
@@ -511,9 +508,6 @@ class StudentCohortPage(PredictionMixin, QWidget):
         run_button.setIcon(QIcon("assets/icons/play.svg"))
         run_button.clicked.connect(self._go_to_prediction_page)
         run_button.setFixedWidth(155)
-        from services.auth_service import AuthService
-        if (AuthService.current_role() or "").strip().lower() == "counselor":
-            run_button.hide()
 
         model_layout.addWidget(model_status)
         model_layout.addWidget(self._sem_pill_lbl)

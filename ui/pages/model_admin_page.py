@@ -1,5 +1,5 @@
 """
-Model Administration Page (Guidance admin only)
+Model Administration Page (MIS Office only, FR7)
 ===============================================
 Register the prediction model built in the study notebooks, see which
 version is active, and switch between versions.
@@ -202,8 +202,8 @@ class ModelAdminPage(QWidget):
 
     def refresh(self):
         conn = DataStore.get().db_conn
-        if not AuthService.is_admin():
-            self._status.setText("Only the Guidance admin can manage the model.")
+        if not AuthService.is_mis():
+            self._status.setText("Only the MIS Office can manage the model.")
             return
         if conn is None:
             self._status.setText("Not connected to the database.")

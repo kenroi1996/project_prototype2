@@ -76,11 +76,12 @@ class _InterventionLoader(QThread):
         try:
             with conn.cursor() as cur:
                 cur.execute("""
-                    SELECT recommendations, logged_at
-                    FROM   public.interventions
-                    WHERE  student_id = %s
-                      AND  mode       = 'per_student'
-                    ORDER  BY logged_at DESC
+                    SELECT i.recommendations, i.logged_at
+                    FROM   public.interventions i
+                    JOIN   public.dim_student ds ON ds.student_key = i.student_key
+                    WHERE  ds.student_id = %s
+                      AND  i.mode        = 'per_student'
+                    ORDER  BY i.logged_at DESC
                     LIMIT  1
                 """, (self._student_id,))
                 row = cur.fetchone()
@@ -124,44 +125,49 @@ class _StudentProfileLoader(QThread):
         SELECT
             -- ── Academic (fact table — most recent term) ─────────────
             fsr.year_level,
-            fsr.entrance_exam_score,
-            fsr.high_school_gpa,
+            (g.row_data->>'entrance_exam_score')::numeric AS entrance_exam_score,
+            (r.row_data->>'hs_gpa')::numeric              AS high_school_gpa,
 
             -- ── Academic (dim_student preferred, registrar fallback) ──
-            COALESCE(NULLIF(ds.shs_strand,        ''), r.shs_strand)        AS shs_strand,
-            COALESCE(NULLIF(ds.hs_type,           ''), r.hs_type)           AS hs_type,
-            COALESCE(NULLIF(ds.graduation_honors, ''), r.graduation_honors) AS graduation_honors,
-            COALESCE(NULLIF(ds.hs_school_name,    ''), r.hs_school)         AS hs_school_name,
+            COALESCE(NULLIF(ds.shs_strand,        ''), r.row_data->>'shs_strand')        AS shs_strand,
+            COALESCE(NULLIF(ds.hs_type,           ''), r.row_data->>'hs_type')           AS hs_type,
+            COALESCE(NULLIF(ds.graduation_honors, ''), r.row_data->>'graduation_honors') AS graduation_honors,
+            COALESCE(NULLIF(ds.hs_school_name,    ''), r.row_data->>'hs_school')         AS hs_school_name,
 
-            -- ── Personal (dim_student preferred, staging fallbacks) ───
-            COALESCE(NULLIF(ds.sex_code,     ''), mis.sex_code)             AS sex_code,
-            COALESCE(NULLIF(ds.civil_status, ''), mis.civil_status)         AS civil_status,
-            COALESCE(NULLIF(ds.religion,     ''), mis.religion)             AS religion,
+            -- ── Personal (dim_student preferred, upload fallbacks) ────
+            COALESCE(NULLIF(ds.sex_code,     ''), mis.row_data->>'sex_code')     AS sex_code,
+            COALESCE(NULLIF(ds.civil_status, ''), mis.row_data->>'civil_status') AS civil_status,
+            COALESCE(NULLIF(ds.religion,     ''), mis.row_data->>'religion')     AS religion,
 
-            COALESCE(NULLIF(ds.home_municipality, ''), r.municipality)      AS home_municipality,
+            COALESCE(NULLIF(ds.home_municipality, ''), r.row_data->>'municipality') AS home_municipality,
 
             COALESCE(NULLIF(ds.family_income_bracket,    ''),
-                     g.family_income_bracket)                               AS family_income_bracket,
+                     g.row_data->>'family_income_bracket')                  AS family_income_bracket,
             COALESCE(NULLIF(ds.parent_highest_education, ''),
-                     g.parent_highest_education)                            AS parent_highest_education,
+                     g.row_data->>'parent_highest_education')               AS parent_highest_education,
 
-            COALESCE(NULLIF(ds.scholarship_type, ''), sao.scholarship_type) AS scholarship_type
+            COALESCE(NULLIF(ds.scholarship_type, ''),
+                     sao.row_data->>'scholarship_type')                     AS scholarship_type
 
         FROM  public.dim_student ds
 
-        -- most recent prediction term for year_level / scores
-        LEFT JOIN public.fact_student_academic_risk fsr
+        -- most recent prediction term for year_level
+        LEFT JOIN public.fact_prediction_result fsr
               ON  fsr.student_key = ds.student_key
 
-        -- staging fallbacks
-        LEFT JOIN public.registrar_student_profile r
-              ON  r.student_id = ds.student_id
-        LEFT JOIN public.guidance_student_profile  g
-              ON  g.student_id = ds.student_id
-        LEFT JOIN public.sao_student_profile       sao
-              ON  sao.student_id = ds.student_id
-        LEFT JOIN public.mis_students              mis
-              ON  mis.id_no = ds.student_id
+        -- the offices' uploads for that same term
+        LEFT JOIN public.stg_office_upload r
+              ON  r.office = 'registrar' AND r.term_key = fsr.term_key
+             AND  r.student_id = ds.student_id
+        LEFT JOIN public.stg_office_upload g
+              ON  g.office = 'guidance' AND g.term_key = fsr.term_key
+             AND  g.student_id = ds.student_id
+        LEFT JOIN public.stg_office_upload sao
+              ON  sao.office = 'sao' AND sao.term_key = fsr.term_key
+             AND  sao.student_id = ds.student_id
+        LEFT JOIN public.stg_office_upload mis
+              ON  mis.office = 'mis' AND mis.term_key = fsr.term_key
+             AND  mis.student_id = ds.student_id
 
         WHERE ds.student_id = %s
         ORDER BY fsr.predicted_at DESC NULLS LAST

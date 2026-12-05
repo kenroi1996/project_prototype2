@@ -147,10 +147,11 @@ class DataStore:
             with self.db_conn.cursor() as cur:
                 cur.execute(
                     """
-                    SELECT log_timestamp, user_name, action,
-                           entity_type, description, status
-                    FROM   public.activity_log
-                    ORDER  BY log_timestamp DESC
+                    SELECT a.log_timestamp, u.full_name, a.action,
+                           a.entity_type, a.description, a.status
+                    FROM   public.activity_log a
+                    LEFT JOIN public.users u ON u.user_id = a.user_id
+                    ORDER  BY a.log_timestamp DESC
                     LIMIT  %s
                     """,
                     (self._max_activities,),

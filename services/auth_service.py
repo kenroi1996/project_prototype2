@@ -50,10 +50,12 @@ class AuthService:
             with conn.cursor() as cur:
                 cur.execute(
                     """
-                    SELECT user_id, username, password_hash,
-                           full_name, email, role, office, is_active
-                    FROM   public.users
-                    WHERE  username = %s
+                    SELECT u.user_id, u.username, u.password_hash,
+                           u.full_name, u.email, r.role_name, u.office,
+                           u.is_active
+                    FROM   public.users u
+                    JOIN   public.roles r ON r.role_id = u.role_id
+                    WHERE  u.username = %s
                     """,
                     (username.strip(),),
                 )
@@ -79,12 +81,6 @@ class AuthService:
             # ── Update last_login timestamp ───────────────────────────
             try:
                 with conn.cursor() as cur:
-                    cur.execute(
-                        """
-                        ALTER TABLE public.users
-                        ADD COLUMN IF NOT EXISTS last_login TIMESTAMP
-                        """,
-                    )
                     cur.execute(
                         "UPDATE public.users SET last_login = NOW() WHERE user_id = %s",
                         (user_id,),
@@ -123,25 +119,20 @@ class AuthService:
             print(f"[AuthService] Login error: {exc}")
             return False, f"Database error during login: {exc}"
 
-    # ── Admin user management ───────────────────────────────────────────
-    # Moved here from ui/pages/settings/user_management_tab.py — data
-    # access belongs in the service layer, not in a UI page.
-
-    # Every method below refuses unless the logged-in user is the Guidance
-    # admin, and none of them can create, change, disable or delete the
-    # Guidance admin account itself. The screens hide those buttons too;
-    # these checks are the real lock.
+    # ── User account management (FR5: MIS Office) ───────────────────────
+    # Every method below refuses unless the logged-in user is an MIS
+    # Office account. MIS may create and manage accounts of every role,
+    # but never its own account here (so it cannot lock itself out by
+    # demoting, disabling or deleting itself). The screens hide those
+    # buttons too; these checks are the real lock.
 
     @staticmethod
     def create_user(conn, username: str, password_hash: str, full_name: str,
                      email: str | None, role: str, office: str | None) -> tuple[bool, str]:
         """Insert a new user account. Returns (ok, error_message)."""
-        if not AuthService.is_admin():
-            return False, "Only the Guidance admin can create accounts."
+        if not AuthService.is_mis():
+            return False, "Only the MIS Office can create accounts."
         role = _roles.normalize(role)
-        if role == _roles.ADMIN:
-            return False, ("There can be only one Guidance admin account, "
-                           "and it already exists.")
         if role not in _roles.ASSIGNABLE_ROLES:
             return False, f"Unknown role '{role}'."
         office = office or _roles.office_for(role)
@@ -150,8 +141,10 @@ class AuthService:
                 cur.execute(
                     """
                     INSERT INTO public.users
-                        (username, password_hash, full_name, email, role, office)
-                    VALUES (%s, %s, %s, %s, %s, %s)
+                        (username, password_hash, full_name, email, role_id, office)
+                    VALUES (%s, %s, %s, %s,
+                            (SELECT role_id FROM public.roles WHERE role_name = %s),
+                            %s)
                     """,
                     (username, password_hash, full_name, email, role, office),
                 )
@@ -167,20 +160,23 @@ class AuthService:
     def user_role(conn, user_id) -> Optional[str]:
         """Stored role of an account, or None if it does not exist."""
         with conn.cursor() as cur:
-            cur.execute("SELECT role FROM public.users WHERE user_id=%s",
-                        (int(user_id),))
+            cur.execute("SELECT r.role_name FROM public.users u "
+                        "JOIN public.roles r ON r.role_id = u.role_id "
+                        "WHERE u.user_id=%s", (int(user_id),))
             row = cur.fetchone()
         return _roles.normalize(row[0]) if row else None
 
     @staticmethod
     def check_can_manage(conn, user_id) -> tuple[bool, str]:
         """
-        True if the current user may change, disable or delete this
-        account: the caller must be the Guidance admin, and the target
-        must exist and must not be the Guidance admin.
+        True if the current user may change, disable, reset or delete
+        this account: the caller must be the MIS Office, and the target
+        must exist and must not be the caller's own account.
         """
-        if not AuthService.is_admin():
-            return False, "Only the Guidance admin can manage accounts."
+        if not AuthService.is_mis():
+            return False, "Only the MIS Office can manage accounts."
+        if str(user_id) == str(AuthService.current_user_id()):
+            return False, "You cannot change your own account here."
         try:
             target = AuthService.user_role(conn, user_id)
         except Exception as exc:
@@ -188,23 +184,22 @@ class AuthService:
             return False, str(exc)
         if target is None:
             return False, "User not found — may have already been deleted."
-        if target == _roles.ADMIN:
-            return False, "The Guidance admin account cannot be changed this way."
         return True, ""
 
     @staticmethod
     def set_user_role(conn, user_id: int, role: str) -> tuple[bool, str]:
         role = _roles.normalize(role)
         if role not in _roles.ASSIGNABLE_ROLES:
-            return False, ("There can be only one Guidance admin account."
-                           if role == _roles.ADMIN else f"Unknown role '{role}'.")
+            return False, f"Unknown role '{role}'."
         ok, err = AuthService.check_can_manage(conn, user_id)
         if not ok:
             return False, err
         try:
             with conn.cursor() as cur:
                 cur.execute(
-                    "UPDATE public.users SET role=%s, office=%s WHERE user_id=%s",
+                    "UPDATE public.users SET role_id = "
+                    "(SELECT role_id FROM public.roles WHERE role_name=%s), "
+                    "office=%s WHERE user_id=%s",
                     (role, _roles.office_for(role), user_id),
                 )
             conn.commit()
@@ -316,8 +311,19 @@ class AuthService:
 
     @staticmethod
     def is_admin() -> bool:
-        """True only for the single Guidance admin account."""
+        """True only for accounts with the stored role 'admin' (the main
+        Guidance admin). For Guidance features use is_guidance()."""
         return (_SESSION or {}).get("role") == _roles.ADMIN
+
+    @staticmethod
+    def is_guidance() -> bool:
+        """Guidance Admin actor: the main admin and counselors (FR8–FR14)."""
+        return _roles.is_guidance_role((_SESSION or {}).get("role"))
+
+    @staticmethod
+    def is_mis() -> bool:
+        """MIS Office: accounts, activity log, model bundles (FR5–FR7)."""
+        return _roles.is_mis_role((_SESSION or {}).get("role"))
 
     @staticmethod
     def is_office_user() -> bool:
@@ -486,6 +492,9 @@ class AuthService:
         Admin resets another user's password and sets force_password_change.
         The user will be forced to set a new password on next login.
         """
+        ok, err = AuthService.check_can_manage(conn, user_id)
+        if not ok:
+            return False, err
         if len(temp_password) < 8:
             return False, "Temporary password must be at least 8 characters."
         try:
@@ -540,69 +549,12 @@ class AuthService:
         except Exception as e:
             return False, str(e)
 
+    @staticmethod
     def ensure_schema(conn) -> None:
-        try:
-            with conn.cursor() as cur:
-                cur.execute("""
-                    CREATE TABLE IF NOT EXISTS public.users (
-                        user_id       SERIAL       PRIMARY KEY,
-                        username      VARCHAR(50)  NOT NULL UNIQUE,
-                        password_hash VARCHAR(255) NOT NULL,
-                        full_name     VARCHAR(100) NOT NULL,
-                        email         VARCHAR(150),
-                        role          VARCHAR(30)  NOT NULL DEFAULT 'admin',
-                        office        VARCHAR(100),
-                        is_active     BOOLEAN      NOT NULL DEFAULT TRUE,
-                        created_at    TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP,
-                        last_login    TIMESTAMP
-                    )
-                """)
-                cur.execute("""
-                    CREATE UNIQUE INDEX IF NOT EXISTS idx_users_username
-                        ON public.users (username)
-                """)
-                # Migration: add last_login to existing tables
-                cur.execute("""
-                    ALTER TABLE public.users
-                    ADD COLUMN IF NOT EXISTS last_login TIMESTAMP
-                """)
-                # Fill in the office for accounts that have none, from
-                # their role. Existing offices are left as they are.
-                for role, office in _roles.ROLE_OFFICES.items():
-                    cur.execute(
-                        "UPDATE public.users SET office=%s "
-                        "WHERE LOWER(role)=%s AND (office IS NULL OR office='')",
-                        (office, role),
-                    )
-            conn.commit()
-            print("[AuthService] Users table ready.")
-        except Exception as exc:
-            print(f"[AuthService] Schema bootstrap error: {exc}")
-            try:
-                conn.rollback()
-            except Exception:
-                pass
-            return
-
-        # One Guidance admin only, enforced by the database too. If more
-        # than one admin already exists the index cannot be built; the app
-        # still runs, and the warning says what to fix.
-        try:
-            with conn.cursor() as cur:
-                cur.execute("""
-                    CREATE UNIQUE INDEX IF NOT EXISTS idx_users_single_admin
-                        ON public.users ((LOWER(role)))
-                        WHERE LOWER(role) = 'admin'
-                """)
-            conn.commit()
-        except Exception as exc:
-            print("[AuthService] WARNING: more than one admin account exists. "
-                  "Only one Guidance admin is allowed; change the extra "
-                  f"accounts' role in the users table. ({exc})")
-            try:
-                conn.rollback()
-            except Exception:
-                pass
+        """Kept for older callers: the whole schema now lives in
+        database/schema.py and is created at sign-in."""
+        from database.schema import ensure_schema
+        ensure_schema(conn)
 
 
 def _log_failed_attempt(conn, username: str, reason: str) -> None:
@@ -615,6 +567,7 @@ def _log_failed_attempt(conn, username: str, reason: str) -> None:
             entity_id   = (username or "").strip()[:50],
             description = f"Failed login for '{username}': {reason}.",
             status      = "FAILURE",
+            anonymous   = True,
         )
         conn.commit()
     except Exception as exc:

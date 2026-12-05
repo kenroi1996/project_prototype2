@@ -149,27 +149,12 @@ class _SystemConfigTab(QWidget):
         if "ollama_url"             in cfg: self._ollama_url.setText(cfg["ollama_url"])
         if "ollama_model"           in cfg: self._ollama_model.setText(cfg["ollama_model"])
 
-    def _upsert_config(self, key: str, value: str):
-        conn = DataStore.get().db_conn
-        user = AuthService.current_username() or "system"
-        # Clear a failed transaction left on the shared connection by
-        # another page's query, or this save would be refused.
-        try:
-            import psycopg2.extensions as ext
-            if conn.get_transaction_status() == ext.TRANSACTION_STATUS_INERROR:
-                conn.rollback()
-        except Exception:
-            pass
-        with conn.cursor() as cur:
-            cur.execute("""
-                INSERT INTO public.system_config (key, value, updated_at, updated_by)
-                VALUES (%s, %s, NOW(), %s)
-                ON CONFLICT (key) DO UPDATE
-                    SET value=EXCLUDED.value,
-                        updated_at=NOW(),
-                        updated_by=EXCLUDED.updated_by
-            """, (key, value, user))
-        conn.commit()
+    def _save_settings(self, values: dict) -> None:
+        """Save through SystemConfig, which puts each setting where it
+        belongs (term table, risk levels, or this computer's settings
+        file), then tell the other pages."""
+        SystemConfig.save(DataStore.get().db_conn, values)
+        DataStore.get()._notify("system_config")
 
     def _save_institution(self):
         name = self._inst_name.text().strip()
@@ -179,17 +164,16 @@ class _SystemConfigTab(QWidget):
         ay  = self._def_ay.currentText()
         sem = "1" if self._def_sem.currentIndex() == 0 else "2"
         try:
-            self._upsert_config("institution_name",      name)
-            self._upsert_config("default_academic_year", ay)
-            self._upsert_config("default_semester",      sem)
-            SystemConfig.reload(DataStore.get().db_conn)
+            self._save_settings({"institution_name": name,
+                                 "default_academic_year": ay,
+                                 "default_semester": sem})
             self._set_inst_feedback("✓  Settings saved.", error=False)
         except Exception as e:
             self._set_inst_feedback(str(e), error=True)
 
     def _save_thresholds(self):
-        if not AuthService.is_admin():
-            self._set_thresh_feedback("Only the Guidance admin can change thresholds.", error=True)
+        if not AuthService.is_guidance():
+            self._set_thresh_feedback("Only Guidance accounts can change thresholds.", error=True)
             return
         high = round(self._high_spin.value(), 3)
         mod  = round(self._mod_spin.value(), 3)
@@ -199,10 +183,8 @@ class _SystemConfigTab(QWidget):
                 error=True)
             return
         try:
-            self._upsert_config("risk_high_threshold",     f"{high:.3f}")
-            self._upsert_config("risk_moderate_threshold", f"{mod:.3f}")
-            SystemConfig.set_cache("risk_high_threshold",     f"{high:.3f}")
-            SystemConfig.set_cache("risk_moderate_threshold", f"{mod:.3f}")
+            self._save_settings({"risk_high_threshold": f"{high:.3f}",
+                                 "risk_moderate_threshold": f"{mod:.3f}"})
             self._set_thresh_feedback(
                 "✓  Thresholds saved. New predictions use them; existing "
                 "results keep the levels they were given.", error=False)
@@ -233,16 +215,16 @@ class _SystemConfigTab(QWidget):
         risk_lo.addWidget(_divider())
 
         grid = QGridLayout(); grid.setHorizontalSpacing(16); grid.setVerticalSpacing(4)
-        self._high_spin = self._cutoff_spin("#DC2626")
-        self._mod_spin = self._cutoff_spin("#D97706")
+        high_field, self._high_spin = self._cutoff_field("#DC2626")
+        mod_field, self._mod_spin = self._cutoff_field("#D97706")
         self._high_spin.setValue(SystemConfig.risk_high_cutoff())
         self._mod_spin.setValue(SystemConfig.risk_moderate_cutoff())
         self._high_spin.valueChanged.connect(self._mark_rows)
         self._mod_spin.valueChanged.connect(self._mark_rows)
         grid.addWidget(_field_label("High Risk at or above"), 0, 0)
         grid.addWidget(_field_label("Moderate Risk at or above"), 0, 1)
-        grid.addWidget(self._high_spin, 1, 0)
-        grid.addWidget(self._mod_spin, 1, 1)
+        grid.addWidget(high_field, 1, 0)
+        grid.addWidget(mod_field, 1, 1)
         self._defaults_btn = _primary_btn("↺  Use model defaults", color="#4F46E5")
         self._defaults_btn.clicked.connect(self._use_model_defaults)
         grid.addWidget(self._defaults_btn, 1, 2)
@@ -298,20 +280,51 @@ class _SystemConfigTab(QWidget):
         self._load_operating_points()
 
     @staticmethod
-    def _cutoff_spin(color: str) -> QDoubleSpinBox:
+    def _cutoff_field(color: str):
+        """One threshold input: [ −  0.590  + ] inside a single border in the
+        risk level's colour. Returns (field, spin box). Type a value, or use
+        − / + to move it by 0.005."""
+        from PyQt6.QtWidgets import QAbstractSpinBox, QFrame, QPushButton
+        from PyQt6.QtCore import Qt
+        field = QFrame()
+        field.setObjectName("cutoffField")
+        field.setFixedHeight(40)
+        field.setMinimumWidth(180)
+        field.setStyleSheet(f"""
+            QFrame#cutoffField {{
+                background: #FFFFFF; border: 1.5px solid {color};
+                border-radius: 10px;
+            }}
+            QPushButton {{
+                background: transparent; border: none; border-radius: 6px;
+                color: {color}; font-size: 18px; font-weight: 700;
+                padding: 0px; margin: 0px; text-align: center;
+                min-width: 30px; max-width: 30px; min-height: 30px; max-height: 30px;
+            }}
+            QPushButton:hover {{ background: #F3F4F8; }}
+            QPushButton:pressed {{ background: #E5E7EF; }}
+            QDoubleSpinBox {{
+                background: transparent; border: none; color: #111827;
+                font-size: 15px; font-weight: 700; padding: 0;
+            }}""")
+        lo = QHBoxLayout(field)
+        lo.setContentsMargins(4, 4, 4, 4)
+        lo.setSpacing(2)
         sp = QDoubleSpinBox()
         sp.setRange(0.001, 0.999)
         sp.setDecimals(3)
-        sp.setSingleStep(0.001)
-        sp.setFixedHeight(36)
-        sp.setMinimumWidth(160)
-        sp.setStyleSheet(f"""
-            QDoubleSpinBox {{
-                background: #FFFFFF; color: #374151;
-                border: 1px solid {color}; border-radius: 8px;
-                padding: 4px 10px; font-size: 14px; font-weight: bold;
-            }}""")
-        return sp
+        sp.setSingleStep(0.005)
+        sp.setButtonSymbols(QAbstractSpinBox.ButtonSymbols.NoButtons)
+        sp.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        minus = QPushButton("−"); plus = QPushButton("+")
+        for btn, step, tip in ((minus, sp.stepDown, "Lower by 0.005"),
+                               (plus, sp.stepUp, "Raise by 0.005")):
+            btn.setCursor(Qt.CursorShape.PointingHandCursor)
+            btn.setToolTip(tip)
+            btn.setAutoRepeat(True)
+            btn.clicked.connect(step)
+        lo.addWidget(minus); lo.addWidget(sp, 1); lo.addWidget(plus)
+        return field, sp
 
     def _load_operating_points(self):
         """Fill the table from the active model's threshold table, if any."""
@@ -319,7 +332,7 @@ class _SystemConfigTab(QWidget):
         self._model_defaults = None
         conn = DataStore.get().db_conn
         act = None
-        if conn is not None and AuthService.is_admin():
+        if conn is not None and AuthService.is_guidance():
             try:
                 from services import model_bundle
                 act = model_bundle.active_version(conn)
@@ -343,8 +356,8 @@ class _SystemConfigTab(QWidget):
                 "buttons to set that cutoff.")
         else:
             self._op_note.setText(
-                "No model is active. Register one in Model Administration to see how "
-                "many students each threshold flags.")
+                "No model is active. Ask the MIS Office to register one in Model "
+                "Bundles to see how many students each threshold flags.")
         self._defaults_btn.setEnabled(self._model_defaults is not None)
         self._fill_op_table()
 
@@ -419,9 +432,7 @@ class _SystemConfigTab(QWidget):
             self._set_ollama_feedback("Model name cannot be empty.", error=True)
             return
         try:
-            self._upsert_config("ollama_url",   url)
-            self._upsert_config("ollama_model", model)
-            SystemConfig.reload(DataStore.get().db_conn)
+            self._save_settings({"ollama_url": url, "ollama_model": model})
             self._set_ollama_feedback("✓  Ollama settings saved.", error=False)
         except Exception as e:
             self._set_ollama_feedback(str(e), error=True)

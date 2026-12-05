@@ -29,7 +29,7 @@ class PredictionMixin:
     Mixin that provides confirmation dialog + loading overlay
     for any page that has a Run Prediction button.
 
-    NOTE: Persistence (saving to fact_student_academic_risk) is handled
+    NOTE: Persistence (saving to fact_prediction_result) is handled
     exclusively by _FusedPredictionWorker in prediction_page.py, which has
     access to the user-selected academic term. This mixin only handles the
     Dashboard's "Run Prediction" shortcut button — it updates the UI but
@@ -94,8 +94,8 @@ class PredictionMixin:
                 self,
                 "No Active Model",
                 "No prediction model is active.",
-                "The Guidance admin must register and activate the model bundle "
-                "in Model Administration.",
+                "Ask the MIS Office to register and activate the model bundle "
+                "in Model Bundles.",
             )
             return
 

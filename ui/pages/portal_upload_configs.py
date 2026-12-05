@@ -13,7 +13,7 @@ PORTAL_CONFIGS = {
         "file_hint": "mis_academic_records_2024.csv",
         "fields": [
             "KEYID", "SYSTEMCODE", "ID_NO", "PROGRAM", "COLLEGE",
-            "SECCODE", "YEAR", "SEX_CODE", "HOME_ADDRESS", "CIVIL_STATUS",
+            "DEPARTMENT", "SECCODE", "YEAR", "SEX_CODE", "HOME_ADDRESS", "CIVIL_STATUS",
             "RELIGION", "FINAL_AVG_GRD",
         ],
     },

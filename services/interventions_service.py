@@ -18,6 +18,36 @@ from PyQt6.QtCore import QThread, pyqtSignal, QTimer
 
 from services.data_store    import DataStore
 from services.system_config import SystemConfig
+from services import warehouse_sql as W
+
+
+# Interventions link to the student, term and prediction by key; these
+# joins give back the student ID, term and risk score/label for display.
+_I_FROM = """
+    FROM public.interventions i
+    JOIN public.dim_academic_term t ON t.term_key = i.term_key
+    LEFT JOIN public.dim_student ds ON ds.student_key = i.student_key
+    LEFT JOIN public.fact_prediction_result f ON f.prediction_id = i.prediction_id
+    LEFT JOIN public.dim_risk_level rl ON rl.risk_level_id = f.risk_level_id
+"""
+_I_COLS = """
+    i.intervention_id, ds.student_id, i.counselor_id,
+    t.academic_year, t.semester, i.mode,
+    ROUND(f.predicted_risk_score * 100, 2) AS risk_score,
+    COALESCE(rl.risk_label, CASE WHEN i.mode = 'cohort' THEN i.notes END) AS risk_label,
+    i.risk_factors, i.review_decision
+"""
+
+
+def set_review_decision(conn, intervention_id: int, decision: str | None) -> None:
+    """NFR4: record the counselor's decision on an AI suggestion
+    ('accepted', 'modified', 'rejected', or None for not yet reviewed)."""
+    if decision not in (None, "accepted", "modified", "rejected"):
+        raise ValueError(f"Unknown decision '{decision}'.")
+    with conn.cursor() as cur:
+        cur.execute("UPDATE public.interventions SET review_decision = %s "
+                    "WHERE intervention_id = %s", (decision, int(intervention_id)))
+    conn.commit()
 
 
 def get_recommendations(conn, intervention_id: int) -> list:
@@ -52,9 +82,10 @@ def get_available_terms(conn) -> list[tuple]:
     """
     with conn.cursor() as cur:
         cur.execute(
-            """SELECT DISTINCT academic_year, semester
-               FROM public.interventions
-               ORDER BY academic_year DESC, semester DESC"""
+            """SELECT DISTINCT t.academic_year, t.semester
+               FROM public.interventions i
+               JOIN public.dim_academic_term t ON t.term_key = i.term_key
+               ORDER BY t.academic_year DESC, t.semester DESC"""
         )
         return cur.fetchall()
 
@@ -325,13 +356,15 @@ class BatchWorker(QThread):
         try:
             with conn.cursor() as cur:
                 cur.execute("""
-                    SELECT recommendations
-                    FROM   public.interventions
-                    WHERE  student_id    = %s
-                      AND  academic_year = %s
-                      AND  semester      = %s
-                      AND  mode          = 'per_student'
-                    ORDER  BY logged_at DESC
+                    SELECT i.recommendations
+                    FROM   public.interventions i
+                    JOIN   public.dim_student ds ON ds.student_key = i.student_key
+                    JOIN   public.dim_academic_term t ON t.term_key = i.term_key
+                    WHERE  ds.student_id    = %s
+                      AND  t.academic_year  = %s
+                      AND  t.semester       = %s
+                      AND  i.mode           = 'per_student'
+                    ORDER  BY i.logged_at DESC
                     LIMIT  1
                 """, (student_id, self._academic_year, self._semester))
                 row = cur.fetchone()
@@ -480,25 +513,45 @@ class SaveWorker(QThread):
         try:
             from services.auth_service import AuthService
             user         = AuthService.current_user() or {}
-            counselor_id = user.get("user_id")
+            counselor_id = int(user["user_id"]) if user.get("user_id") else None
             r            = self._record
+            term_key = SystemConfig.ensure_term(
+                conn, r.get("academic_year"), int(r.get("semester") or 1))
             with conn.cursor() as cur:
+                student_key = prediction_id = None
+                if r.get("student_id"):
+                    cur.execute("SELECT student_key FROM public.dim_student "
+                                "WHERE student_id = %s", (str(r["student_id"]),))
+                    row = cur.fetchone()
+                    if row is None:
+                        raise ValueError(
+                            f"Student {r['student_id']} has no saved prediction.")
+                    student_key = row[0]
+                    cur.execute("SELECT prediction_id FROM public.fact_prediction_result "
+                                "WHERE student_key = %s AND term_key = %s",
+                                (student_key, term_key))
+                    row = cur.fetchone()
+                    prediction_id = row[0] if row else None
+                # Cohort records have no student or prediction; their
+                # summary label is kept in notes.
+                notes = r.get("notes")
+                if r.get("mode") == "cohort" and not notes:
+                    notes = r.get("risk_label")
+                # review_decision stays NULL until a counselor reviews the
+                # AI's suggestions (NFR4).
                 cur.execute("""
                     INSERT INTO public.interventions
-                        (student_id, counselor_id, academic_year, semester,
-                         mode, risk_score, risk_label, risk_factors,
-                         recommendations, logged_at)
-                    VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s::jsonb, NOW())
+                        (student_key, term_key, prediction_id, counselor_id,
+                         mode, risk_factors, recommendations, review_decision,
+                         notes, logged_at)
+                    VALUES (%s, %s, %s, %s, %s, %s, %s::jsonb, %s, %s, NOW())
                 """, (
-                    r.get("student_id"),
-                    counselor_id,
-                    r.get("academic_year"),
-                    r.get("semester"),
+                    student_key, term_key, prediction_id, counselor_id,
                     r.get("mode", "per_student"),
-                    r.get("risk_score"),
-                    r.get("risk_label"),
                     r.get("risk_factors"),
                     json.dumps(r.get("recommendations", [])),
+                    r.get("review_decision"),
+                    notes,
                 ))
             conn.commit()
             self.finished.emit()
@@ -524,7 +577,7 @@ class TermLoader(QThread):
             with conn.cursor() as cur:
                 cur.execute("""
                     SELECT DISTINCT t.academic_year, t.semester
-                    FROM   public.fact_student_academic_risk fsr
+                    FROM   public.fact_prediction_result fsr
                     JOIN   public.dim_academic_term t
                            ON t.term_key = fsr.term_key
                     ORDER  BY t.academic_year DESC, t.semester DESC
@@ -539,25 +592,25 @@ class StudentLoader(QThread):
     finished = pyqtSignal(list)
     error    = pyqtSignal(str)
 
-    _SQL = """
+    _SQL = f"""
         SELECT
             ds.student_id,
             ds.first_name,
             ds.last_name,
-            COALESCE(dp.program_name,'Unknown')         AS program,
-            COALESCE(dp.college,'—')                    AS college,
+            COALESCE({W.PROGRAM_NAME},'Unknown')        AS program,
+            COALESCE({W.COLLEGE_NAME},'—')              AS college,
             COALESCE(rl.risk_label,'High')              AS risk_label,
             fsr.predicted_risk_score,
-            fsr.entrance_exam_score,
-            fsr.high_school_gpa,
+            {W.ENTRANCE_EXAM}                           AS entrance_exam_score,
+            {W.HS_GPA}                                  AS high_school_gpa,
             fsr.primary_factor
-        FROM  public.fact_student_academic_risk fsr
+        FROM  {W.FACT} fsr
         JOIN  public.dim_academic_term t
               ON t.term_key       = fsr.term_key
         JOIN  public.dim_student ds
               ON ds.student_key   = fsr.student_key
-        LEFT JOIN public.dim_program dp
-              ON dp.program_key   = fsr.program_key
+        {W.PROGRAM_JOINS}
+        {W.STAGING_JOINS}
         LEFT JOIN public.dim_risk_level rl
               ON rl.risk_level_id = fsr.risk_level_id
         WHERE t.academic_year = %s AND t.semester = %s
@@ -609,13 +662,11 @@ class InterventionRecordLoader(QThread):
         try:
             with conn.cursor() as cur:
                 cur.execute("""
-                    SELECT intervention_id, student_id, counselor_id,
-                           academic_year, semester, mode,
-                           risk_score, risk_label, risk_factors,
-                           recommendations, notes, logged_at
-                    FROM public.interventions
-                    WHERE academic_year = %s AND semester = %s
-                    ORDER BY logged_at ASC
+                    SELECT """ + _I_COLS + """, i.recommendations, i.notes,
+                           i.logged_at
+                    """ + _I_FROM + """
+                    WHERE t.academic_year = %s AND t.semester = %s
+                    ORDER BY i.logged_at ASC
                 """, (self._ay, self._sem))
                 cols = [d[0] for d in cur.description]
                 self.finished.emit(
@@ -677,16 +728,16 @@ class LogLoader(QThread):
             params  = []
 
             if f.get("academic_year"):
-                clauses.append("i.academic_year = %s")
+                clauses.append("t.academic_year = %s")
                 params.append(f["academic_year"])
             if f.get("semester"):
-                clauses.append("i.semester = %s")
+                clauses.append("t.semester = %s")
                 params.append(int(f["semester"]))
             if f.get("mode"):
                 clauses.append("i.mode = %s")
                 params.append(f["mode"])
             if f.get("student_id"):
-                clauses.append("i.student_id ILIKE %s")
+                clauses.append("ds.student_id ILIKE %s")
                 params.append(f"%{f['student_id']}%")
             # student_name filtering was removed entirely — names are
             # encrypted at rest and never decrypted for display anywhere
@@ -702,13 +753,11 @@ class LogLoader(QThread):
 
             where = ("WHERE " + " AND ".join(clauses)) if clauses else ""
             sql = f"""
-                SELECT i.intervention_id, i.student_id,
-                    i.academic_year, i.semester, i.mode,
-                    i.risk_score, i.risk_label, i.risk_factors,
+                SELECT {_I_COLS},
                     jsonb_array_length(
                         COALESCE(i.recommendations,'[]'::jsonb)) AS rec_count,
                     i.logged_at
-                FROM public.interventions i
+                {_I_FROM}
                 {where}
                 ORDER BY i.logged_at DESC
             """

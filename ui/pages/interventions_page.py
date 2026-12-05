@@ -572,7 +572,7 @@ class InterventionsPage(QWidget):
             QPushButton#intervCohortBtn:disabled { background:#FFFFFF;
                 border-color:#E5E7EF; color:#9CA3AF; }
             QPushButton#intervExportBtn { background:rgba(22, 163, 74, 0.1);
-                border:1px solid rgba(22, 163, 74, 0.3); border-radius:8px; color:#16A34A;
+                border:1px solid rgba(22, 163, 74, 0.3); border-radius:8px; color:#15803D;
                 font-size:12px; font-weight:600; padding:0 18px; }
             QPushButton#intervExportBtn:hover { background:rgba(22, 163, 74, 0.2); }
             QPushButton#intervExportBtn:disabled { background:#FFFFFF;

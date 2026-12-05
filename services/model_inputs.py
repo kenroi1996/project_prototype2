@@ -3,8 +3,10 @@ Model Inputs
 ============
 The inputs a model bundle may ask for, and the names they may go by.
 
-The six-feature model uses first-semester grade, household income, entrance
-exam score, internet access, a dedicated device, and the TES grant. A bundle
+model_v1 used six inputs (first-semester grade, household income, entrance
+exam score, internet access, a dedicated device, the TES grant). model_v2 uses
+seven: first-semester grade, household income, the TES grant, internet access,
+a shared device, residence type and main personal concern. A bundle
 lists its inputs by the column names used in the study notebook; this table
 maps those names (case, spaces and punctuation ignored) to the input the app
 knows how to build from the merged office data.
@@ -37,7 +39,19 @@ MODEL_INPUTS: dict[str, tuple[str, tuple[str, ...]]] = {
     "tes_grant": ("TES grant", (
         "tes_grant", "tes", "has_tes", "tes_awarded", "tes_recipient",
         "has_tes_grant", "tes_scholar", "tes_scholarship", "tes_grantee")),
+    # model_v2: 1 when the student shares a device (notebook: device_availability == "Shared")
+    "device_shared": ("Shared device", (
+        "device_shared", "shared_device", "device_availability")),
+    # model_v2: categories, matched against the categories the model was trained on
+    "residence_type": ("Residence type", (
+        "residence_type", "residence", "living_arrangement")),
+    "personal_concern": ("Main personal concern", (
+        "personal_concern", "main_personal_concern")),
 }
+
+# Inputs passed to the model as text categories (one-hot encoded inside the
+# pipeline) rather than as numbers.
+CATEGORICAL_INPUTS = {"residence_type", "personal_concern"}
 
 
 def _key(name: str) -> str:

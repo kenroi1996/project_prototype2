@@ -39,11 +39,13 @@ class _AuthWorker(QThread):
                 return
 
             from services.auth_service import AuthService
-            from services.activity_logger import ActivityLogger
-            AuthService.ensure_schema(conn)
-            ActivityLogger.ensure_schema(conn)
-            from services.submission_service import SubmissionService
-            SubmissionService.ensure_schema(conn)
+            from database.schema import ensure_schema, OldSchemaError
+            try:
+                ensure_schema(conn)
+            except OldSchemaError as exc:
+                conn.close()
+                self.finished.emit(False, str(exc), None)
+                return
 
             ok, msg = AuthService.login(conn, self._username, self._password)
             self.finished.emit(ok, msg, conn if ok else None)
@@ -180,7 +182,7 @@ class _AmbientGlow(QWidget):
     Municipality Risk Map.
     """
 
-    _COLORS = ["#4F46E5", "#4F46E5", "#16A34A"]
+    _COLORS = ["#FFFFFF", "#A5B4FC", "#60A5FA"]   # soft light glows on blue
 
     def __init__(self, parent=None, radius: int = 20):
         super().__init__(parent)
@@ -215,8 +217,10 @@ class _AmbientGlow(QWidget):
         # Base panel — same dark-navy family as #loginCard, with a
         # faint diagonal shift so it isn't perfectly flat.
         base = QLinearGradient(0, 0, w, h)
-        base.setColorAt(0.0, QColor("#FFFFFF"))
-        base.setColorAt(1.0, QColor("#FFFFFF"))
+        # Blue backdrop in the sidebar's blue, deepening toward the bottom
+        # corner. The login card itself stays white.
+        base.setColorAt(0.0, QColor("#4F46E5"))
+        base.setColorAt(1.0, QColor("#3730A3"))
         p.fillRect(QRectF(0, 0, w, h), base)
 
         # Three drifting glow blobs on independent Lissajous-style paths.
@@ -236,7 +240,7 @@ class _AmbientGlow(QWidget):
             r  = min(w, h) * 0.38
 
             color = QColor(self._COLORS[i % len(self._COLORS)])
-            glow  = QColor(color); glow.setAlpha(26)   # faint indigo wash on white
+            glow  = QColor(color); glow.setAlpha(46)   # soft light glow on blue
             edge  = QColor(color); edge.setAlpha(0)
 
             grad = QRadialGradient(x, y, r)
@@ -262,7 +266,7 @@ class LoginDialog(QDialog):
         super().__init__(parent)
         self.setWindowTitle("EarlyAlert — Login")
         self.setModal(True)
-        self.setFixedSize(440, 640)              # ← was (440, 560)
+        self.setFixedSize(500, 720)   # wider blue frame around the card
         self.setWindowFlags(
             Qt.WindowType.Dialog |
             Qt.WindowType.FramelessWindowHint
@@ -279,14 +283,14 @@ class LoginDialog(QDialog):
         # the card. Not part of the layout (manual geometry) since it's
         # purely decorative and the window is fixed-size.
         self._bg = _AmbientGlow(self, radius=20)
-        self._bg.setGeometry(0, 0, 440, 640)     # ← was (0, 0, 440, 560)
+        self._bg.setGeometry(0, 0, 500, 720)
         self._bg.lower()
 
     # ── UI ────────────────────────────────────────────────────────────────────
 
     def _build_ui(self) -> None:
         outer = QVBoxLayout(self)
-        outer.setContentsMargins(20, 20, 20, 20)
+        outer.setContentsMargins(40, 40, 40, 40)
 
         card = QFrame()
         card.setObjectName("loginCard")
@@ -322,10 +326,6 @@ class LoginDialog(QDialog):
             logo.setPixmap(pixmap)
         else:
             logo.setText("🎓")   # fallback if the file is ever missing/renamed
-        logo_row.addWidget(logo)
-        layout.addLayout(logo_row)
-        layout.addSpacing(12)
-
         logo_row.addWidget(logo)
         layout.addLayout(logo_row)
         layout.addSpacing(12)
@@ -657,9 +657,10 @@ class LoginDialog(QDialog):
             #loginInput {
                 background-color: #FFFFFF;
                 border: 1px solid #E5E7EF;
-                border-radius: 8px; color: white;
+                border-radius: 8px; color: #111827;
                 font-size: 13px; padding: 10px 14px;
                 selection-background-color: #4F46E5;
+                selection-color: #FFFFFF;
             }
             #loginInput:focus {
                 border-color: #4F46E5;

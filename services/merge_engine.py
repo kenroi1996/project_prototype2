@@ -23,6 +23,7 @@ UNIFIED_FEATURE_MAP: dict[str, list[str]] = {
     "Full_Name":                 ["FULL_NAME", "full_name", "STUDENT_NAME","student_name", "NAME", "name"],
     "Program":                   ["PROGRAM", "program_code", "PROGRAM_CODE"],
     "College":                   ["COLLEGE", "college"],
+    "Department":                ["DEPARTMENT", "department"],
     "SecCode":                   ["SECCODE", "SEC_CODE"],
     "Year":                      ["YEAR", "year"],
     "Sex_code":                  ["SEX_CODE", "GENDER", "gender", "SEX"],
@@ -128,6 +129,19 @@ class MergeEngine:
         # ── Master ID set from MIS ────────────────────────────────────
         master_ids = sorted(lookups["mis"].keys())
 
+        # ── Extra columns ─────────────────────────────────────────────
+        # Columns no unified column uses (e.g. a new model input such as
+        # residence type) are carried through under their own names, so
+        # the prediction can pick whatever the active model needs.
+        known = {a for aliases in UNIFIED_FEATURE_MAP.values() for a in aliases}
+        known |= {"TES_Grantee"}
+        extras: list[str] = []
+        for key in ("mis", "sao", "guidance", "registrar"):
+            for h in portals[key]["headers"]:
+                if (h not in known and h != id_cols[key] and h not in extras
+                        and h not in UNIFIED_FEATURE_MAP):
+                    extras.append(h)
+
         # ── Merge rows ───────────────────────────────────────────────
         unified_rows        = []
         unmatched: dict     = {k: 0 for k in ("sao", "guidance", "registrar")}
@@ -165,6 +179,7 @@ class MergeEngine:
             # Build unified row in UNIFIED_COLUMNS order
             row = cls._map_to_unified(merged)
             row[0] = sid   # ensure Student_ID is always the normalized ID
+            row += [str(merged.get(c, "") or "").strip() for c in extras]
             unified_rows.append(row)
 
         report = MergeReport(
@@ -175,7 +190,7 @@ class MergeEngine:
             errors          = [],
         )
 
-        return MergeResult(UNIFIED_COLUMNS, unified_rows, report)
+        return MergeResult(UNIFIED_COLUMNS + extras, unified_rows, report)
 
     # ------------------------------------------------------------------
     # Helpers

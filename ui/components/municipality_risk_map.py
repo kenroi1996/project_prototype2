@@ -193,7 +193,7 @@ class _MapDataWorker(QThread):
                   AND rl.risk_label NOT ILIKE '%%moderate%%'
                   AND rl.risk_label NOT ILIKE '%%medium%%'
             )                                       AS low_risk
-        FROM  public.fact_student_academic_risk fsr
+        FROM  public.fact_prediction_result fsr
         JOIN  public.dim_academic_term t
               ON t.term_key       = fsr.term_key
         JOIN  public.dim_student ds

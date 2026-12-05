@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from PyQt6.QtWidgets import (
     QLabel, QPushButton, QVBoxLayout, QHBoxLayout,
-    QFrame, QScrollArea, QWidget, QDialog,
+    QFrame, QScrollArea, QWidget, QDialog, QComboBox,
 )
 from PyQt6.QtCore import Qt
 
@@ -58,7 +58,8 @@ class _InterventionDetailDialog(QDialog):
         hl.setObjectName("detailHeadline"); hl.setWordWrap(True)
         if mode != "cohort" and score:
             rc = ("#DC2626" if "high" in risk_l.lower() else
-                  "#D97706" if "medium" in risk_l.lower() else "#16A34A")
+                  "#D97706" if ("moderate" in risk_l.lower()
+                                or "medium" in risk_l.lower()) else "#16A34A")
             sl = QLabel(f"● {risk_l}  {float(score):.1f}% risk")
             sl.setStyleSheet(
                 f"color:{rc}; font-size:12px; font-weight:600; background:transparent;")
@@ -102,11 +103,51 @@ class _InterventionDetailDialog(QDialog):
                     sep.setStyleSheet("color:#9CA3AF;"); hl2.addWidget(sep)
         hl2.addStretch(); scroll.setWidget(host); root.addWidget(scroll, 1)
         root.addSpacing(12)
-        br = QHBoxLayout(); br.addStretch()
+        br = QHBoxLayout()
+        # NFR4: the AI's suggestions are advice only; the counselor records
+        # the final decision here (interventions.review_decision).
+        if self._row.get("intervention_id") is not None and self._recs:
+            dl = QLabel("Counselor decision:")
+            dl.setStyleSheet("color:#374151; font-size:12px; font-weight:600;"
+                             " background:transparent;")
+            self._decision = QComboBox()
+            self._decision.setObjectName("detailDecision")
+            for text, value in self._DECISIONS:
+                self._decision.addItem(text, value)
+            current = self._row.get("review_decision")
+            self._decision.setCurrentIndex(
+                max(0, [v for _, v in self._DECISIONS].index(current)
+                    if current in [v for _, v in self._DECISIONS] else 0))
+            self._decision.currentIndexChanged.connect(self._save_decision)
+            self._decision_msg = QLabel("")
+            self._decision_msg.setStyleSheet(
+                "color:#6B7280; font-size:11px; background:transparent;")
+            br.addWidget(dl); br.addWidget(self._decision)
+            br.addWidget(self._decision_msg)
+        br.addStretch()
         cl = QPushButton("Close"); cl.setObjectName("detailCloseBottomBtn")
         cl.setFixedHeight(34); cl.setMinimumWidth(100)
         cl.setCursor(Qt.CursorShape.PointingHandCursor); cl.clicked.connect(self.reject)
         br.addWidget(cl); root.addLayout(br)
+
+    _DECISIONS = [("Not reviewed yet", None), ("Accepted", "accepted"),
+                  ("Accepted with changes", "modified"), ("Rejected", "rejected")]
+
+    def _save_decision(self, _idx: int) -> None:
+        from services.data_store import DataStore
+        from services.interventions_service import set_review_decision
+        value = self._decision.currentData()
+        try:
+            set_review_decision(DataStore.get().db_conn,
+                                self._row["intervention_id"], value)
+            self._row["review_decision"] = value
+            self._decision_msg.setText("✓ Saved")
+        except Exception as exc:
+            try:
+                DataStore.get().db_conn.rollback()
+            except Exception:
+                pass
+            self._decision_msg.setText(f"⚠ Not saved: {exc}")
 
     def _apply_styles(self):
         self.setStyleSheet("""
@@ -119,6 +160,9 @@ class _InterventionDetailDialog(QDialog):
                 color:#6B7280; font-size:13px; font-weight:bold; }
             #detailCloseBtn:hover { background:rgba(220, 38, 38, 0.15);
                 border-color:rgba(220, 38, 38, 0.35); color:#DC2626; }
+            #detailDecision { background:#FFFFFF; color:#111827;
+                border:1px solid #E5E7EF; border-radius:8px;
+                padding:4px 10px; min-width:170px; font-size:12px; }
             #detailCloseBottomBtn { background:#FFFFFF;
                 border:1px solid #E5E7EF; border-radius:8px;
                 color:#374151; font-size:12px; font-weight:600;

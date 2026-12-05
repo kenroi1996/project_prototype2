@@ -17,7 +17,13 @@ from ui.pages.settings.activity_logs_tab import _ActivityLogsTab
 
 
 class SettingsPage(QWidget):
-    """Admin-only Settings page."""
+    """
+    Settings page. Which tabs show depends on the role (use case design):
+      - Guidance Admin (admin, counselor): Security, System Config
+        (System Config holds the risk cut-offs, FR9)
+      - MIS Office: User Management (FR5), Activity Logs (FR6), Security
+      - SAO, Registrar: Security only (FR2, change own password)
+    """
 
     _ALL_TABS = [
         ("assets/icons/dark/user-management.svg", "User Management"),
@@ -25,20 +31,21 @@ class SettingsPage(QWidget):
         ("assets/icons/dark/settings-gear.svg",    "System Config"),
         ("assets/icons/dark/activity-logs.svg",    "Activity Logs"),
     ]
-    _COUNSELOR_TABS = {"Security"}
+    _GUIDANCE_TABS = {"Security", "System Config"}
+    _MIS_TABS      = {"User Management", "Security", "Activity Logs"}
+    _OFFICE_TABS   = {"Security"}
 
     def __init__(self):
         super().__init__()
         self._tab_btns: list[QPushButton] = []
 
-        from services.auth_service import AuthService
-        role = (AuthService.current_role() or "").strip().lower()
-        # Only the Guidance admin gets every tab; everyone else
-        # (counselors and office accounts) gets Security only.
-        if role == "admin":
-            self._TABS = list(self._ALL_TABS)
+        if AuthService.is_guidance():
+            allowed = self._GUIDANCE_TABS
+        elif AuthService.is_mis():
+            allowed = self._MIS_TABS
         else:
-            self._TABS = [t for t in self._ALL_TABS if t[1] in self._COUNSELOR_TABS]
+            allowed = self._OFFICE_TABS
+        self._TABS = [t for t in self._ALL_TABS if t[1] in allowed]
 
         self._setup_ui()
         self._apply_styles()
@@ -127,6 +134,13 @@ class SettingsPage(QWidget):
 
         self._current_tab_widget: QWidget | None = None
         self._switch_tab(0)
+
+    def show_tab(self, label: str) -> None:
+        """Switch to the tab with this label, if this role has it."""
+        for i, (_, lbl) in enumerate(self._TABS):
+            if lbl == label:
+                self._switch_tab(i)
+                return
 
     def _switch_tab(self, idx: int):
         for i, btn in enumerate(self._tab_btns):

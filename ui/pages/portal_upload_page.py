@@ -18,14 +18,11 @@ from PyQt6.QtWidgets import (
 )
 from PyQt6.QtCore import Qt, QPropertyAnimation, QEasingCurve
 
-from ui.dialogs.preview_dataset import DatasetPreviewDialog
-from ui.dialogs.clean_data_window import CleanDataWindow
 from ui.dialogs.portal_dataset_dialog import PortalDatasetDialog
 from services.data_store import DataStore
 from services.system_config import SystemConfig
 from services.excel_service import read_excel_file, dataframe_to_rows, rows_to_dataframe
 from services.database_service import DatabaseService, PORTAL_SOURCE_CONFIGS
-from services.preprocessing_service import CleaningEngine, compute_issues
 
 from ui.pages.portal_upload_configs import PORTAL_CONFIGS
 from ui.styles.portal_upload_styles import build_portal_upload_stylesheet
@@ -39,6 +36,10 @@ class PortalUploadPage(QWidget):
         super().__init__()
         self._portal_key = portal_key
         self.config = PORTAL_CONFIGS[portal_key]
+        # Every office, Guidance included, uploads its file as it is: no
+        # preview or cleaning windows. Cleaning happens once, on the merged
+        # data, in the Guidance prediction step (FR10).
+        self._upload_only = True
         self._selected_file = None
         self._cleaned_headers = None
         self._cleaned_rows = None
@@ -130,9 +131,8 @@ class PortalUploadPage(QWidget):
         Add an entry to upload history.
 
         action is the display label shown in the history panel — e.g.
-        "Uploaded" (new file cleaned & saved), "Edited" (dataset opened
-        and re-saved via the Clean Data window), or "Pulled from DB"
-        (loaded from the portal's PostgreSQL table). level controls the
+        "Uploaded" (a file was loaded) or "Submitted" (saved to the
+        database). level controls the
         pill color only (success = green, anything else = amber warning),
         independent of which action produced the entry.
         """
@@ -176,7 +176,9 @@ class PortalUploadPage(QWidget):
                     (r["file_name"] or "—",
                      f"{r['submitted_at'].strftime('%b %d, %Y %I:%M %p')} · "
                      f"{r['rows_submitted']:,} rows · {r['submitter_name'] or r['submitted_by'] or '—'}",
-                     "success", self._submit_action_label())
+                     # A deletion by the Guidance Office shows as a warning.
+                     *(("warning", "Deleted") if r.get("action") == "DELETE_UPLOAD"
+                       else ("success", self._submit_action_label())))
                     for r in rows
                 ]
                 return
@@ -204,7 +206,8 @@ class PortalUploadPage(QWidget):
             if self._selected_file:
                 name = self._selected_file.replace("\\", "/").split("/")[-1]
                 row_count = len(self._cleaned_rows) if self._cleaned_rows else 0
-                self.file_label.setText(f"✓  {name}  ·  {row_count:,} rows cleaned & saved")
+                done = "loaded"
+                self.file_label.setText(f"✓  {name}  ·  {row_count:,} rows {done}")
                 self.file_label.setStyleSheet("color: #16A34A; font-size: 12px;")
                 self._save_db_btn.setEnabled(True)
 
@@ -323,7 +326,6 @@ class PortalUploadPage(QWidget):
     def _update_dataset_action_buttons(self):
         has_data = self._get_loaded_dataset() is not None
         self._view_dataset_btn.setEnabled(has_data)
-        self._edit_dataset_btn.setEnabled(has_data)
 
     def _sync_dataset_state(self, headers: list, rows: list):
         """Update in-memory state, DataStore, and portal UI labels."""
@@ -409,7 +411,7 @@ class PortalUploadPage(QWidget):
             self._pipeline_log.append(f"⚠️ Submission not logged: {err}")
 
     def _submit_action_label(self) -> str:
-        return "Saved to DB" if self._portal_key == "guidance" else "Submitted"
+        return "Submitted"
 
     def _on_view_dataset(self):
         data = self._get_loaded_dataset()
@@ -417,7 +419,7 @@ class PortalUploadPage(QWidget):
             QMessageBox.information(
                 self,
                 "No Dataset",
-                "Upload, pull from DB, or clean a file before viewing.",
+                "Upload a dataset before viewing.",
             )
             return
 
@@ -431,160 +433,6 @@ class PortalUploadPage(QWidget):
             parent=self,
         ).exec()
 
-    def _on_edit_dataset(self):
-        data = self._get_loaded_dataset()
-        if not data:
-            QMessageBox.information(
-                self,
-                "No Dataset",
-                "Upload, pull from DB, or clean a file before editing.",
-            )
-            return
-
-        headers, rows = data
-        clean = CleanDataWindow(headers, rows, self.config, parent=self)
-        if not clean.exec():
-            return
-
-        new_headers = clean.cleaned_headers
-        new_rows = clean.cleaned_rows
-
-        reply = QMessageBox.question(
-            self,
-            "Save Changes",
-            (
-                f"Apply {len(new_rows):,} cleaned rows to this portal and "
-                "update PostgreSQL?"
-            ),
-            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
-            QMessageBox.StandardButton.Yes,
-        )
-        if reply != QMessageBox.StandardButton.Yes:
-            return
-
-        processed_headers, processed_rows = self._preprocess_edited_dataset(
-            new_headers, new_rows
-        )
-        self._sync_dataset_state(processed_headers, processed_rows)
-        push_ok = self._push_dataset_to_database(processed_headers, processed_rows)
-
-        name = (
-            self._selected_file.replace("\\", "/").split("/")[-1]
-            if self._selected_file else f"{self._portal_key.upper()} dataset"
-        )
-        self._add_history_entry(
-            name, len(processed_rows),
-            level="success" if push_ok else "warning",
-            action="Edited",
-        )
-
-        QMessageBox.information(
-            self,
-            "Dataset Updated",
-            f"Saved {len(processed_rows):,} rows to memory and the database.",
-        )
-
-    def _preprocess_edited_dataset(
-        self, headers: list, rows: list
-    ) -> tuple[list, list]:
-        """
-        Route edited table values through preprocessing_service before save.
-
-        This keeps edit updates aligned with the same cleaning logic used
-        elsewhere in the app.
-        """
-        step_profiles = {
-            "mis": {
-                "mode_cols": ["PROGRAM", "COLLEGE", "SECCODE", "SEX_CODE"],
-                "mean_cols": ["YEAR", "FINAL_AVG_GRD"],
-                "required_cols": ["ID_NO"],
-            },
-            "sao": {
-                "mode_cols": [
-                    "SCHOLARSHIP_APPLICANT",
-                    "SCHOLARSHIP_TYPE",
-                    "GENDER",
-                    "MUNICIPALITY",
-                    "PROGRAM",
-                ],
-                # tes_award_no is never filled in: blank means no TES award.
-                "required_cols": ["STUDENT_ID", "idno"],
-            },
-            "guidance": {
-                # Model inputs (family_income_bracket, entrance_exam_score,
-                # internet_access, dedicated_device) are never filled in: a
-                # missing answer must stay missing so the student is listed
-                # as incomplete instead of being scored on a guess.
-                "mode_cols": [
-                    "systemcode",
-                    "parent_highest_education",
-                    "home_municipality",
-                    "program_code",
-                ],
-                "mean_cols": ["applicant_age"],
-                "required_cols": ["student_id"],
-            },
-            "registrar": {
-                "mode_cols": [
-                    "gender",
-                    "shs_strand",
-                    "hs_type",
-                    "graduation_honors",
-                    "municipality",
-                ],
-                "mean_cols": ["hs_gpa", "year_graduated", "year_enrolled"],
-                "required_cols": ["student_id"],
-            },
-        }
-
-        def _present(cols: list) -> list:
-            return [col for col in cols if col in headers]
-
-        profile = step_profiles.get(self._portal_key, {})
-        normalized_rows = [
-            ["" if cell is None else str(cell).strip() for cell in row]
-            for row in rows
-        ]
-        steps = [
-            {"op": "remove_empty_rows", "params": {}},
-            {"op": "remove_duplicates", "params": {}},
-        ]
-
-        for col in _present(profile.get("required_cols", [])):
-            steps.append(
-                {"op": "fill_missing_value", "params": {"col": col, "value": "UNKNOWN"}}
-            )
-
-        for col in _present(profile.get("mean_cols", [])):
-            steps.append({"op": "fill_missing_mean", "params": {"col": col}})
-
-        for col in _present(profile.get("mode_cols", [])):
-            steps.append({"op": "fill_missing_mode", "params": {"col": col}})
-
-        clean_headers, clean_rows = CleaningEngine.apply(
-            list(headers), normalized_rows, steps
-        )
-        issues = compute_issues(clean_headers, clean_rows)
-        self._pipeline_log.append(
-            f"🧹 Preprocessed edits: "
-            f"{issues['missing']} missing cells, "
-            f"{issues['duplicates']} duplicates, "
-            f"{issues['empty_rows']} empty rows."
-        )
-        self._pipeline_log.append(
-            "⚙️ Applied steps: "
-            + ", ".join(
-                [
-                    "remove_empty_rows",
-                    "remove_duplicates",
-                    f"fill_required={len(_present(profile.get('required_cols', [])))}",
-                    f"fill_mean={len(_present(profile.get('mean_cols', [])))}",
-                    f"fill_mode={len(_present(profile.get('mode_cols', [])))}",
-                ]
-            )
-        )
-        return clean_headers, clean_rows
-
     def _get_db_service(self):
         # No connection params here — DatabaseService() falls back to
         # config.py, which loads everything from .env. Never hardcode
@@ -594,115 +442,46 @@ class PortalUploadPage(QWidget):
     def _save_to_database(self):
         data = self._get_loaded_dataset()
         if not data:
-            QMessageBox.warning(self, "No Data", "Please clean and save a dataset first.")
+            QMessageBox.warning(self, "No Data", "Please upload a file first.")
             return
 
         headers, rows = data
+        # Summary first: nothing is saved unless the person confirms.
+        from ui.dialogs.submit_summary_dialog import SubmitSummaryDialog
+        already = 0
+        try:
+            from services.submission_service import SubmissionService
+            conn = DataStore.get().db_conn
+            if conn is not None:
+                already = SubmissionService.rows_in_term(conn, self._portal_key)
+        except Exception:
+            try:
+                DataStore.get().db_conn.rollback()
+            except Exception:
+                pass
+        src = self._selected_file or ""
+        dlg = SubmitSummaryDialog(
+            self._portal_key, self.config.get("office") or self.config["title"],
+            src.replace("\\", "/").split("/")[-1], headers, rows,
+            SystemConfig.term_label(), already, self.config["accent"], parent=self)
+        if dlg.exec() != SubmitSummaryDialog.DialogCode.Accepted:
+            return
+
         self._save_db_btn.setEnabled(False)
         try:
             if self._push_dataset_to_database(headers, rows):
                 with self._get_db_service() as db:
                     stats = db.get_stats(self._portal_key)
                 QMessageBox.information(
-                    self,
-                    "Database Saved" if self._portal_key == "guidance" else "Submitted to Guidance",
-                    f"Saved {len(rows):,} rows.\n"
-                    f"Total in table: {stats.get('total_records', '—')}"
-                    + ("" if self._portal_key == "guidance" else
-                       "\n\nThe Guidance Office can now include this data in the merge."),
+                    self, "Submitted Successfully",
+                    f"✓  {stats.get('total_records', 0):,} students are saved for "
+                    f"{SystemConfig.term_label()}.\n\n"
+                    + ("Your data now shows in Data Submissions and will be "
+                       "included in the merge." if self._portal_key == "guidance" else
+                       "The Guidance Office can now include this data in the merge."),
                 )
         finally:
             self._save_db_btn.setEnabled(True)
-
-    def _pull_from_database(self):
-        self._pull_db_btn.setEnabled(False)
-        self._pipeline_log.append(f"📥 Fetching {self._portal_key.upper()} from DB...")
-
-        try:
-            with self._get_db_service() as db:
-                stats = db.get_stats(self._portal_key)
-                if stats["total_records"] == 0:
-                    QMessageBox.information(self, "Empty", f"{stats['table']} is empty.")
-                    return
-
-                reply = QMessageBox.question(
-                    self,
-                    "Load Data",
-                    f"Load {stats['total_records']:,} records from {stats['table']}?",
-                    QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
-                )
-                if reply != QMessageBox.StandardButton.Yes:
-                    return
-
-                result = db.pull_data(self._portal_key)
-                if result["success"] and result["rows"]:
-                    self._cleaned_headers = result["headers"]
-                    self._cleaned_rows = result["rows"]
-                    self._selected_file = f"database://{result['table']}"
-
-                    DataStore.get().set_portal(
-                        self._portal_key,
-                        self._cleaned_headers,
-                        self._cleaned_rows,
-                    )
-
-                    row_count = len(self._cleaned_rows)
-                    self.file_label.setText(f"✓  DB  ·  {row_count:,} rows")
-                    self.file_label.setStyleSheet("color: #16A34A; font-size: 12px;")
-                    self._save_db_btn.setEnabled(True)
-                    self._refresh_stats_ui()
-                    self._update_dataset_action_buttons()
-
-                    self._pipeline_log.append(f"✅ Loaded {row_count:,} rows")
-
-                    self._add_history_entry(
-                        result["table"], row_count,
-                        level="success",
-                        action="Pulled from DB",
-                    )
-                else:
-                    self._pipeline_log.append("⚠️ No data returned")
-
-        except Exception as e:
-            self._pipeline_log.append(f"❌ {e}")
-            QMessageBox.critical(self, "Error", str(e))
-        finally:
-            self._pull_db_btn.setEnabled(True)
-
-    def _run_star_schema_etl(self):
-        """Run ETL after all portals are loaded."""
-        self._pipeline_log.append("🔄 Running Star Schema ETL...")
-
-        try:
-            with self._get_db_service() as db:
-                result = db.run_star_schema_etl("2024-2025", "1st")
-
-                if result["success"]:
-                    msg = (
-                        f"Merge Log Recorded!\n\n"
-                        f"run_id: {result.get('run_id', '—')}\n"
-                        f"academic_year: {result.get('academic_year', '—')}\n"
-                        f"semester: {result.get('semester', '—')}\n"
-                        f"total_students: {result.get('total_students', 0)}\n"
-                        f"coverage_pct: {result.get('coverage_pct', 0)}%\n"
-                        f"fact_student_risk updates: {result.get('facts_inserted', 0)}"
-                    )
-                    self._pipeline_log.append(msg.replace("\n", " | "))
-                    QMessageBox.information(self, "ETL Complete", msg)
-
-                    # Show star schema stats
-                    stats = db.get_star_schema_stats()
-                    for table, count in stats.items():
-                        self._pipeline_log.append(f"  {table}: {count}")
-                else:
-                    self._pipeline_log.append(f"❌ ETL failed: {result['error']}")
-                    QMessageBox.critical(self, "ETL Error", result["error"])
-
-        except Exception as e:
-            self._pipeline_log.append(f"❌ ETL error: {e}")
-            QMessageBox.critical(self, "Error", str(e))
-
-    # ── EVENT HANDLERS ──────────────────────────────────────────
 
     def _on_clear_dataset(self):
         reply = QMessageBox.question(
@@ -732,7 +511,6 @@ class PortalUploadPage(QWidget):
 
         self._refresh_stats_ui()
         self._save_db_btn.setEnabled(False)
-        self._pull_db_btn.setEnabled(True)
         self._update_dataset_action_buttons()
 
         print(f"[{self._portal_key}] Dataset cleared")
@@ -760,55 +538,102 @@ class PortalUploadPage(QWidget):
 
     def _browse_file(self):
         path, _ = QFileDialog.getOpenFileName(
-            self,
-            "Select data file",
-            "",
-            "Data Files (*.csv *.xlsx *.xls);;All Files (*)"
-        )
-        if not path:
-            return
-    
-        preview = DatasetPreviewDialog(path, self.config, parent=self)
-        if not preview.exec():
-            return
-    
-        self._open_clean_window(preview._headers, preview._rows, path)
+            self, "Select data file", "",
+            "CSV or Excel (*.csv *.xlsx *.xls);;CSV Files (*.csv);;"
+            "Excel Files (*.xlsx *.xls)")
+        if path:
+            self._upload_csv(path)
 
-    def _open_clean_window(self, headers, rows, file_path):
-        clean = CleanDataWindow(headers, rows, self.config, parent=self)
-    
-        if not clean.exec():
+    # ── Office upload (no cleaning) ──────────────────────────────
+
+    @staticmethod
+    def _read_csv(path: str) -> tuple[list, list]:
+        """Read a CSV as text. Tries UTF-8 first, then Windows-1252 (Excel's
+        default 'CSV' on Windows). Only fully empty lines are skipped, and
+        short rows are padded so every row has one cell per column; no
+        values are changed."""
+        import csv
+        last_err = None
+        for enc in ("utf-8-sig", "cp1252"):
+            try:
+                with open(path, newline="", encoding=enc) as f:
+                    reader = csv.reader(f)
+                    headers = [h.strip() for h in next(reader, [])]
+                    rows = []
+                    for row in reader:
+                        if not any(cell.strip() for cell in row):
+                            continue
+                        if len(row) < len(headers):
+                            row = row + [""] * (len(headers) - len(row))
+                        rows.append(row[:len(headers)] if headers else row)
+                return headers, rows
+            except UnicodeDecodeError as exc:
+                last_err = exc
+        raise ValueError(f"The file's text encoding could not be read ({last_err}).")
+
+    @staticmethod
+    def _read_excel(path: str) -> tuple[list, list]:
+        """Read the first sheet of an Excel file as text, the same way as a
+        CSV: blank cells stay blank and IDs keep their exact form. Only
+        fully empty rows are skipped; no values are changed."""
+        import pandas as pd
+        try:
+            df = pd.read_excel(path, dtype=str, keep_default_na=False)
+        except ImportError as exc:
+            raise ValueError(
+                "This older .xls format needs an extra package that is not "
+                "installed. Save the file as .xlsx or CSV and upload again."
+            ) from exc
+        headers = [str(c).strip() for c in df.columns]
+        rows = [list(r) for r in df.astype(str).itertuples(index=False, name=None)
+                if any(str(v).strip() for v in r)]
+        return headers, rows
+
+    def _upload_csv(self, path: str) -> None:
+        """FR3: load the office's CSV or Excel file, check its columns, keep
+        it ready to submit. The data is not cleaned or changed."""
+        from services.database_service import check_upload_columns
+        name = path.replace("\\", "/").split("/")[-1]
+        try:
+            if path.lower().endswith((".xlsx", ".xls")):
+                headers, rows = self._read_excel(path)
+            else:
+                headers, rows = self._read_csv(path)
+        except Exception as exc:
+            QMessageBox.critical(self, "Could Not Read File", f"{name}\n\n{exc}")
             return
-    
-        self._cleaned_headers = clean.cleaned_headers
-        self._cleaned_rows = clean.cleaned_rows
-        self._selected_file = file_path
-    
-        DataStore.get().set_portal(
-            self._portal_key,
-            self._cleaned_headers,
-            self._cleaned_rows,
-        )
-    
-        name = file_path.replace("\\", "/").split("/")[-1]
-        row_count = len(self._cleaned_rows)
-        self.file_label.setText(f"✓  {name}  ·  {row_count:,} rows cleaned & saved")
+        if not headers or not rows:
+            QMessageBox.warning(self, "Empty File",
+                                f"{name} has no data rows to upload.")
+            return
+
+        check = check_upload_columns(self._portal_key, headers)
+        if not check["has_id"]:
+            QMessageBox.critical(
+                self, "Required Column Missing",
+                f"{name} has no student ID column "
+                f"(expected \"{check['id_column']}\").\n\n"
+                "Every row needs the student ID so the Guidance Office can "
+                "match it with the other offices' data. Fix the file and "
+                "upload it again.")
+            return
+        # Other missing columns are not checked here: the Guidance Admin
+        # sees them at prediction time, where each student with a missing
+        # model input is listed as incomplete.
+
+        self._cleaned_headers = headers
+        self._cleaned_rows = rows
+        self._selected_file = path
+        DataStore.get().set_portal(self._portal_key, headers, rows)
+
+        self.file_label.setText(
+            f"✓  {name}  ·  {len(rows):,} row{'s' if len(rows) != 1 else ''} "
+            "ready to submit")
         self.file_label.setStyleSheet("color: #16A34A; font-size: 12px;")
-    
-        self._add_history_entry(name, row_count, level="success", action="Uploaded")
-
+        self._add_history_entry(name, len(rows), level="success", action="Uploaded")
         self._save_db_btn.setEnabled(True)
-        self._pull_db_btn.setEnabled(True)
         self._update_dataset_action_buttons()
-
         self._refresh_stats_ui()
-    
-        store = DataStore.get()
-        readiness = store.get_readiness()
-        ready = store.ready_count()
-        print(f"[DataStore] {self._portal_key} saved. "
-            f"({ready}/4 portals ready)  {readiness}")
-
 
     def _on_system_config_updated(self, key: str):
         """Update header labels when system config changes in Settings."""
@@ -891,32 +716,18 @@ class PortalUploadPage(QWidget):
         self._sem_pill_lbl.setObjectName("portalSemesterPill")
 
         self._save_db_btn = QPushButton(
-            "💾 Save to DB" if self._portal_key == "guidance" else "📤 Submit")
+            "📤 Submit")
         self._save_db_btn.setObjectName("runButton")
         self._save_db_btn.setCursor(Qt.CursorShape.PointingHandCursor)
         self._save_db_btn.clicked.connect(self._save_to_database)
         self._save_db_btn.setFixedWidth(130)
         self._save_db_btn.setEnabled(False)
 
-        self._pull_db_btn = QPushButton("📥 Pull from DB")
-        self._pull_db_btn.setObjectName("secondaryButton")
-        self._pull_db_btn.setCursor(Qt.CursorShape.PointingHandCursor)
-        self._pull_db_btn.clicked.connect(self._pull_from_database)
-        self._pull_db_btn.setFixedWidth(130)
-
-        #self._etl_btn = QPushButton("🔄 Run ETL")
-        #self._etl_btn.setObjectName("runButton")
-        #self._etl_btn.setCursor(Qt.CursorShape.PointingHandCursor)
-        #self._etl_btn.clicked.connect(self._run_star_schema_etl)
-        #self._etl_btn.setFixedWidth(130)
-
         # The old "Model Active" badge was static text, so it is no longer shown.
         status_animation.stop()
         model_status.hide()
         model_layout.addWidget(self._sem_pill_lbl)
         model_layout.addWidget(self._save_db_btn)
-        model_layout.addWidget(self._pull_db_btn)
-        #model_layout.addWidget(self._etl_btn)
 
         model_card.setLayout(model_layout)
         header_layout.addWidget(model_card)
@@ -1069,12 +880,6 @@ class PortalUploadPage(QWidget):
         self._view_dataset_btn.clicked.connect(self._on_view_dataset)
         self._view_dataset_btn.setEnabled(False)
 
-        self._edit_dataset_btn = QPushButton("✎  Edit Dataset")
-        self._edit_dataset_btn.setObjectName("portalEditBtn")
-        self._edit_dataset_btn.setCursor(Qt.CursorShape.PointingHandCursor)
-        self._edit_dataset_btn.clicked.connect(self._on_edit_dataset)
-        self._edit_dataset_btn.setEnabled(False)
-
         clear_btn = QPushButton("🗑  Clear Dataset")
         clear_btn.setObjectName("portalClearBtn")
         clear_btn.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -1082,7 +887,6 @@ class PortalUploadPage(QWidget):
 
         btn_row.addWidget(browse_btn)
         btn_row.addWidget(self._view_dataset_btn)
-        btn_row.addWidget(self._edit_dataset_btn)
         btn_row.addWidget(clear_btn)
         upload_layout.addLayout(btn_row)
 

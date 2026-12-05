@@ -2,8 +2,12 @@
 Submission Service
 ==================
 A log of every time an office saves its data to the database, so the
-Guidance admin can see who submitted what and when, and each office keeps
-an upload history that survives signing out.
+Guidance Admin can see who submitted what and when (FR8), and each office
+keeps an upload history that survives signing out (FR4).
+
+Stored in activity_log as action 'UPLOAD', entity_type 'SUBMISSION',
+entity_id = the office key, with the details in metadata. The functions
+below return the same fields as the old portal_submissions table.
 
 Access rules (checked here, not only in the screens):
 - An office account (MIS, SAO, Registrar) reads and writes only its own
@@ -32,7 +36,7 @@ PORTAL_LABELS = {
 def _own_portal() -> Optional[str]:
     """The portal key the current user may submit to, or None."""
     role = _roles.normalize(AuthService.current_role())
-    if role == _roles.ADMIN:
+    if _roles.is_guidance_role(role):   # main admin and counselors
         return "guidance"
     if _roles.is_office_role(role):
         return role
@@ -54,38 +58,47 @@ def can_submit(portal_key: str) -> bool:
 
 
 def can_read(portal_key: str) -> bool:
-    return AuthService.is_admin() or _own_portal() == portal_key
+    return AuthService.is_guidance() or _own_portal() == portal_key
+
+
+# A submission log entry is an upload (action UPLOAD) or a Guidance
+# deletion of that office's uploaded data (action DELETE_UPLOAD).
+_SUB_SELECT = """
+    SELECT a.log_id                                AS submission_id,
+           a.action                                AS action,
+           a.entity_id                             AS portal_key,
+           a.metadata->>'file_name'                AS file_name,
+           COALESCE((a.metadata->>'rows_submitted')::int, 0) AS rows_submitted,
+           (a.metadata->>'rows_in_table')::int     AS rows_in_table,
+           u.username                              AS submitted_by,
+           u.full_name                             AS submitter_name,
+           a.log_timestamp                         AS submitted_at
+    FROM   public.activity_log a
+    LEFT JOIN public.users u ON u.user_id = a.user_id
+    WHERE  a.action IN ('UPLOAD', 'DELETE_UPLOAD') AND a.entity_type = 'SUBMISSION'
+"""
+
+
+def _rows(cur) -> list[dict[str, Any]]:
+    cols = [d[0] for d in cur.description]
+    return [dict(zip(cols, r)) for r in cur.fetchall()]
+
+
+def _rows_in_term(conn) -> dict[str, int]:
+    """{office: rows saved for the current term}."""
+    from services.system_config import SystemConfig
+    term_key = SystemConfig.current_term_key(conn)
+    with conn.cursor() as cur:
+        cur.execute("SELECT office, COUNT(*) FROM public.stg_office_upload "
+                    "WHERE term_key = %s GROUP BY office", (term_key,))
+        return {o: n for o, n in cur.fetchall()}
 
 
 class SubmissionService:
-
     @staticmethod
     def ensure_schema(conn) -> None:
-        try:
-            with conn.cursor() as cur:
-                cur.execute("""
-                    CREATE TABLE IF NOT EXISTS public.portal_submissions (
-                        submission_id   SERIAL PRIMARY KEY,
-                        portal_key      VARCHAR(20)  NOT NULL,
-                        file_name       VARCHAR(255),
-                        rows_submitted  INTEGER      NOT NULL DEFAULT 0,
-                        rows_in_table   INTEGER,
-                        submitted_by    VARCHAR(100),
-                        submitter_name  VARCHAR(150),
-                        submitted_at    TIMESTAMP    NOT NULL DEFAULT NOW()
-                    )
-                """)
-                cur.execute("""
-                    CREATE INDEX IF NOT EXISTS idx_portal_submissions_portal_time
-                        ON public.portal_submissions (portal_key, submitted_at DESC)
-                """)
-            conn.commit()
-        except Exception as exc:
-            print(f"[SubmissionService] schema error: {exc}")
-            try:
-                conn.rollback()
-            except Exception:
-                pass
+        """Nothing to create: submissions are activity_log rows."""
+        return None
 
     @staticmethod
     def record(conn, portal_key: str, file_name: str, rows_submitted: int,
@@ -93,23 +106,26 @@ class SubmissionService:
         """Log one save to the database. Only the portal's own office may log it."""
         if not can_submit(portal_key):
             return False, "This account cannot submit data for that office."
-        user = AuthService.current_user() or {}
         _ready(conn)
-        from datetime import datetime
+        from services.activity_logger import ActivityLogger
+        from services.system_config import SystemConfig
         try:
-            with conn.cursor() as cur:
-                # Time from this computer's clock, so it matches what users see.
-                cur.execute(
-                    """
-                    INSERT INTO public.portal_submissions
-                        (portal_key, file_name, rows_submitted, rows_in_table,
-                         submitted_by, submitter_name, submitted_at)
-                    VALUES (%s, %s, %s, %s, %s, %s, %s)
-                    """,
-                    (portal_key, (file_name or "")[:255], int(rows_submitted),
-                     rows_in_table, user.get("username"), user.get("full_name"),
-                     datetime.now()),
-                )
+            term_key = SystemConfig.current_term_key(conn)
+            ok = ActivityLogger.log(
+                conn,
+                action="UPLOAD", entity_type="SUBMISSION", entity_id=portal_key,
+                description=(f"{PORTAL_LABELS.get(portal_key, portal_key)} submitted "
+                             f"{int(rows_submitted):,} rows"
+                             + (f" ({file_name})" if file_name else "")),
+                metadata={"office": portal_key,
+                          "file_name": (file_name or "")[:255],
+                          "rows_submitted": int(rows_submitted),
+                          "rows_in_table": rows_in_table,
+                          "term_key": term_key},
+            )
+            if not ok:
+                conn.rollback()
+                return False, "Could not write the submission to the activity log."
             conn.commit()
             return True, ""
         except Exception as exc:
@@ -123,60 +139,93 @@ class SubmissionService:
             raise PermissionError("Not allowed to view this office's submissions.")
         _ready(conn)
         with conn.cursor() as cur:
-            cur.execute(
-                """
-                SELECT submission_id, portal_key, file_name, rows_submitted,
-                       rows_in_table, submitted_by, submitter_name, submitted_at
-                FROM public.portal_submissions
-                WHERE portal_key = %s
-                ORDER BY submitted_at DESC, submission_id DESC
-                LIMIT %s
-                """,
-                (portal_key, int(limit)),
-            )
-            cols = [d[0] for d in cur.description]
-            return [dict(zip(cols, r)) for r in cur.fetchall()]
+            cur.execute(_SUB_SELECT + " AND a.entity_id = %s "
+                        "ORDER BY a.log_timestamp DESC, a.log_id DESC LIMIT %s",
+                        (portal_key, int(limit)))
+            out = _rows(cur)
+        conn.commit()
+        return out
 
     @staticmethod
     def all_history(conn, limit: int = 50) -> list[dict[str, Any]]:
-        """Every office's submissions, newest first. Guidance admin only."""
-        if not AuthService.is_admin():
-            raise PermissionError("Only the Guidance admin can view all submissions.")
+        """Every office's submissions, newest first. Guidance accounts only."""
+        if not AuthService.is_guidance():
+            raise PermissionError("Only Guidance accounts can view all submissions.")
         _ready(conn)
         with conn.cursor() as cur:
-            cur.execute(
-                """
-                SELECT submission_id, portal_key, file_name, rows_submitted,
-                       rows_in_table, submitted_by, submitter_name, submitted_at
-                FROM public.portal_submissions
-                ORDER BY submitted_at DESC, submission_id DESC
-                LIMIT %s
-                """,
-                (int(limit),),
-            )
-            cols = [d[0] for d in cur.description]
-            return [dict(zip(cols, r)) for r in cur.fetchall()]
+            cur.execute(_SUB_SELECT + " ORDER BY a.log_timestamp DESC, a.log_id DESC "
+                        "LIMIT %s", (int(limit),))
+            out = _rows(cur)
+        conn.commit()
+        return out
 
     @staticmethod
     def latest_by_portal(conn) -> dict[str, Optional[dict[str, Any]]]:
-        """The newest submission of each office. Guidance admin only."""
-        if not AuthService.is_admin():
-            raise PermissionError("Only the Guidance admin can view all submissions.")
+        """The newest submission of each office. Guidance accounts only."""
+        if not AuthService.is_guidance():
+            raise PermissionError("Only Guidance accounts can view all submissions.")
         out: dict[str, Optional[dict[str, Any]]] = {k: None for k in SUBMISSION_PORTALS}
         _ready(conn)
         with conn.cursor() as cur:
-            cur.execute(
-                """
-                SELECT DISTINCT ON (portal_key)
-                       submission_id, portal_key, file_name, rows_submitted,
-                       rows_in_table, submitted_by, submitter_name, submitted_at
-                FROM public.portal_submissions
-                ORDER BY portal_key, submitted_at DESC, submission_id DESC
-                """
-            )
-            cols = [d[0] for d in cur.description]
-            for r in cur.fetchall():
-                d = dict(zip(cols, r))
-                if d["portal_key"] in out:
-                    out[d["portal_key"]] = d
+            cur.execute("SELECT DISTINCT ON (portal_key) * FROM ("
+                        + _SUB_SELECT + ") s WHERE action = 'UPLOAD' "
+                        "ORDER BY portal_key, submitted_at DESC, submission_id DESC")
+            latest = {d["portal_key"]: d for d in _rows(cur)}
+        counts = _rows_in_term(conn)
+        for key in out:
+            # An office counts as submitted only while it has data saved
+            # for the current term (not after Guidance deleted it, and not
+            # with an upload from an earlier term).
+            if key in latest and counts.get(key, 0) > 0:
+                out[key] = {**latest[key], "rows_in_term": counts[key]}
+        conn.commit()
         return out
+
+    @staticmethod
+    def delete_upload(conn, portal_key: str) -> int:
+        """
+        Delete one office's uploaded data for the current term from the
+        database (Guidance accounts only). Logs the deletion in the
+        submission log. Returns the number of student rows deleted.
+        """
+        if not AuthService.is_guidance():
+            raise PermissionError("Only Guidance accounts can delete uploaded data.")
+        if portal_key not in SUBMISSION_PORTALS:
+            raise ValueError(f"Unknown office '{portal_key}'.")
+        _ready(conn)
+        from services.activity_logger import ActivityLogger
+        from services.system_config import SystemConfig
+        try:
+            term_key = SystemConfig.current_term_key(conn)
+            with conn.cursor() as cur:
+                cur.execute("DELETE FROM public.stg_office_upload "
+                            "WHERE office = %s AND term_key = %s",
+                            (portal_key, term_key))
+                deleted = cur.rowcount
+            label = PORTAL_LABELS.get(portal_key, portal_key)
+            if not ActivityLogger.log(
+                conn, action="DELETE_UPLOAD", entity_type="SUBMISSION",
+                entity_id=portal_key,
+                description=(f"{label} upload deleted by the Guidance Office "
+                             f"({deleted:,} rows, {SystemConfig.term_label()})"),
+                metadata={"office": portal_key,
+                          "file_name": "Deleted by the Guidance Office",
+                          "rows_submitted": deleted, "rows_in_table": 0,
+                          "term_key": term_key},
+            ):
+                raise RuntimeError("Could not write the deletion to the activity log.")
+            conn.commit()
+        except Exception:
+            conn.rollback()
+            raise
+        try:
+            from services.data_store import DataStore
+            DataStore.get().clear_portal(portal_key)
+        except Exception:
+            pass
+        return deleted
+
+    @staticmethod
+    def rows_in_term(conn, portal_key: str) -> int:
+        """Rows this office has saved for the current term."""
+        return _rows_in_term(conn).get(portal_key, 0)

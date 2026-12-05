@@ -19,22 +19,18 @@ class ModelStatusPanel(QFrame):
         left = QHBoxLayout()
         left.setSpacing(12)
 
-        self._dot = QLabel("●")
-        self._dot.setObjectName("predStatusDot")
-
         status_col = QVBoxLayout()
         status_col.setSpacing(3)
         self._title = QLabel("No Model Loaded")
         self._title.setObjectName("predStatusTitle")
         self._sub = QLabel(
-            "An administrator must load the model bundle before prediction can run."
+            "Ask the MIS Office to register the model bundle before prediction can run."
         )
         self._sub.setObjectName("predStatusSub")
         self._sub.setWordWrap(True)
         status_col.addWidget(self._title)
         status_col.addWidget(self._sub)
 
-        left.addWidget(self._dot)
         left.addLayout(status_col, 1)
         layout.addLayout(left, 2)
 
@@ -60,12 +56,9 @@ class ModelStatusPanel(QFrame):
                 item.widget().hide(); item.widget().deleteLater()
 
         if not model or not store.model_ready:
-            self._dot.setStyleSheet(
-                "color: #DC2626; font-size: 11px; background: transparent;"
-            )
             self._title.setText("No Model Loaded")
             self._sub.setText(
-                "An administrator must load the model bundle before prediction can run."
+                "Ask the MIS Office to register the model bundle before prediction can run."
             )
             self._title.setStyleSheet(
                 "color: #374151; font-size: 14px; "
@@ -77,10 +70,7 @@ class ModelStatusPanel(QFrame):
             self._chips_layout.addStretch()
             return
 
-        self._dot.setStyleSheet(
-            "color: #16A34A; font-size: 11px; background: transparent;"
-        )
-        self._title.setText("✓  Model Active - Ready for Prediction")
+        self._title.setText("Model Active - Ready for Prediction")
         self._title.setStyleSheet(
             "color: #16A34A; font-size: 14px; font-weight: 700; background: transparent;"
         )

@@ -40,6 +40,10 @@ def normalize_columns(df: pd.DataFrame) -> pd.DataFrame:
         "tes_award_no":             "TES_Award_No",
         "internet_access":          "Internet_Access",
         "dedicated_device":         "Dedicated_Device",
+        "household_income_level":   "Family_Income",
+        "device_availability":      "Device_Availability",
+        "residence_type":           "Residence_Type",
+        "personal_concern":         "Personal_Concern",
     }
     # Case-insensitive match so HOME_ADDRESS, home_address, Home_Address
     # all map to the canonical "Home_Address" form.

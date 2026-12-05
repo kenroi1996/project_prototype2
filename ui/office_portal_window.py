@@ -1,11 +1,15 @@
 """
 Office Portal Window
 ====================
-What MIS, SAO and Registrar accounts see after signing in: their own
-office's upload page and their account security settings. Nothing else.
+What MIS, SAO and Registrar accounts see after signing in (the "Office
+User" actor): their own office's upload page with its submission history
+(FR3, FR4) and their account security settings (FR2).
+
+The MIS Office also gets User Accounts (FR5), the Activity Log (FR6) and
+Model Bundles (FR7).
 
 No risk results, no other office's data, no merge or prediction. Those
-belong to the Guidance admin's window.
+belong to the Guidance window.
 """
 from __future__ import annotations
 
@@ -22,7 +26,9 @@ from services import roles as _roles
 from services.auth_service import AuthService
 from ui.counselor_window import _Bg
 
-_PAGE_IDX = {"Upload Data": 0, "Settings": 1}
+# Nav key -> (stacked page index, Settings tab to open or None).
+# Filled in _setup_ui because the MIS Office has extra pages.
+_PAGE_IDX: dict = {}
 
 
 class OfficePortalWindow(_Bg):
@@ -36,6 +42,7 @@ class OfficePortalWindow(_Bg):
                 f"Office portal is for office accounts only (got '{role}').")
         self._db_conn = db_conn
         self._role = role
+        self._is_mis = _roles.is_mis_role(role)
         self.nav_buttons: dict[str, QPushButton] = {}
         self.setWindowTitle(f"EarlyAlert — {_roles.label(role)} Portal")
         self.resize(1400, 880)
@@ -71,19 +78,37 @@ class OfficePortalWindow(_Bg):
         from ui.pages.settings_page import SettingsPage
         # The upload page is fixed to this account's own office.
         self.upload_page = PortalUploadPage(self._role)
-        self.settings_page = SettingsPage()   # Security tab only for offices
-        for page in (self.upload_page, self.settings_page):
+        # Security only for SAO/Registrar; MIS also gets User Management
+        # and Activity Logs tabs (opened from their own nav items).
+        self.settings_page = SettingsPage()
+        pages = [self.upload_page, self.settings_page]
+        _PAGE_IDX.clear()
+        _PAGE_IDX["Upload Data"] = (0, None)
+        _PAGE_IDX["Settings"]    = (1, "Security")
+        if self._is_mis:
+            from ui.pages.model_admin_page import ModelAdminPage
+            self.model_admin_page = ModelAdminPage()
+            pages.append(self.model_admin_page)
+            _PAGE_IDX["User Accounts"] = (1, "User Management")
+            _PAGE_IDX["Activity Log"]  = (1, "Activity Logs")
+            _PAGE_IDX["Model Bundles"] = (2, None)
+        for page in pages:
             self.stacked_widget.addWidget(self._scrollable(page))
 
         self._go("Upload Data")
 
     def _build_sidebar(self) -> QFrame:
-        """Same NavSidebar as the Guidance admin window, with this office's
-        two pages and its user card (sign-out is in the card)."""
+        """Same NavSidebar as the Guidance window, with this office's pages
+        and its user card (sign-out is in the card)."""
         from ui.components.nav_sidebar import NavSidebar
         nav = NavSidebar(_roles.office_for(self._role) or f"{_roles.label(self._role)} Portal")
         nav.add_section("Data")
         nav.add_item("Upload Data", "Upload Data", "upload")
+        if self._is_mis:
+            nav.add_section("Administration")
+            nav.add_item("User Accounts", "User Accounts", "cohort")
+            nav.add_item("Activity Log",  "Activity Log",  "history")
+            nav.add_item("Model Bundles", "Model Bundles", "model")
         nav.add_section("Account")
         nav.add_item("Settings", "Settings", "settings")
         nav.finish()
@@ -106,7 +131,10 @@ class OfficePortalWindow(_Bg):
     def _go(self, key: str):
         for k, btn in self.nav_buttons.items():
             btn.setChecked(k == key)
-        self.stacked_widget.setCurrentIndex(_PAGE_IDX[key])
+        idx, tab = _PAGE_IDX[key]
+        if tab:
+            self.settings_page.show_tab(tab)
+        self.stacked_widget.setCurrentIndex(idx)
 
     def _apply_styles(self):
         self.setStyleSheet(self.styleSheet() + """

@@ -634,9 +634,9 @@ class PredictionPage(PredictionMixin, QWidget):
         if self._office_loader is not None:
             return
         from services.auth_service import AuthService
-        if not AuthService.is_admin():
+        if not AuthService.is_guidance():
             self._subs_status_lbl.setText(
-                "Only the Guidance admin can load the offices' submissions.")
+                "Only Guidance accounts can load the offices' submissions.")
             return
         from services.submission_service import SubmissionService
         from workers.data_merge_workers import _OfficeDataLoader
@@ -805,7 +805,7 @@ class PredictionPage(PredictionMixin, QWidget):
 
     def _check_existing_prediction(self, academic_year: str, semester: int) -> int:
         """
-        Return the count of rows already saved in fact_student_academic_risk
+        Return the count of rows already saved in fact_prediction_result
         for the given (academic_year, semester).
         Returns 0 if the DB is unavailable or the term has no records.
         """
@@ -817,7 +817,7 @@ class PredictionPage(PredictionMixin, QWidget):
                 cur.execute(
                     """
                     SELECT COUNT(*)
-                    FROM   public.fact_student_academic_risk fsr
+                    FROM   public.fact_prediction_result fsr
                     JOIN   public.dim_academic_term t
                            ON t.term_key = fsr.term_key
                     WHERE  t.academic_year = %s
@@ -855,8 +855,8 @@ class PredictionPage(PredictionMixin, QWidget):
         if not bundle_predictor.refresh_store(store):
             show_warning(self, "No Active Model",
                          "No prediction model is active.",
-                         "The Guidance admin must register and activate the model "
-                         "bundle in Model Administration.")
+                         "Ask the MIS Office to register and activate the model "
+                         "bundle in Model Bundles.")
             return
 
         # ── Duplicate term check ──────────────────────────────────────

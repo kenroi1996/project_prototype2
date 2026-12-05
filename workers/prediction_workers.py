@@ -118,6 +118,7 @@ class _FusedPredictionWorker(QThread):
                         model_id      = model_id,
                         academic_year = self._academic_year,
                         semester      = str(self._semester),
+                        model_db_id   = (store.trained_model or {}).get("model_db_id"),
                     )
                 except Exception as _e:
                     print(f"[FusedWorker] Risk persistence error: {_e}")

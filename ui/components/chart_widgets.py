@@ -14,7 +14,7 @@ from PyQt6.QtGui import (
 )
 from PyQt6.QtCharts import (
     QChart, QChartView, QPieSeries, QPieSlice,
-    QBarSet, QStackedBarSeries,
+    QBarSet, QStackedBarSeries, QBarSeries,
     QBarCategoryAxis, QValueAxis,
 )
 
@@ -136,21 +136,24 @@ class RiskDistributionChart(QChartView):
         self._centre_sub.setGeometry(cx - w//2, cy + 8,  w, 18)
 
     def show_empty(self):
+        """Skeleton: a plain gray ring, no legend and no text."""
         self.chart().removeAllSeries()
         series = QPieSeries()
-        ph = series.append("No data yet", 1)
-        ph.setColor(QColor("#4F46E5"))
+        ph = series.append("", 1)
+        ph.setColor(QColor("#E5E7EB"))
         ph.setBorderColor(QColor("transparent"))
         ph.setLabelVisible(False)
         series.setHoleSize(0.52)
         self.chart().addSeries(series)
-        self._centre_lbl.setText("—")
-        self._centre_sub.setText("no data")
+        self.chart().legend().setVisible(False)
+        self._centre_lbl.setText("")
+        self._centre_sub.setText("")
         self._reposition_centre_labels()
 
     def update_chart(self, high_risk: int, moderate_risk: int,
                      low_risk: int) -> None:
         self.chart().removeAllSeries()
+        self.chart().legend().setVisible(True)
         total = high_risk + moderate_risk + low_risk
         self._total_students = total
         self._totals = {
@@ -312,15 +315,34 @@ class RiskAnalyticsChart(QChartView):
             self.chart().removeAxis(self._axis_x)
         if self._axis_y:
             self.chart().removeAxis(self._axis_y)
+        # Skeleton: plain gray bars on a light grid, no labels, legend or
+        # title (the card header already names the chart).
+        self.chart().setTitle("")
+        heights = [5.5, 8.5, 4.0, 7.0, 3.0, 6.2]
+        bs = QBarSet("")
+        bs.setColor(QColor("#E5E7EB"))
+        bs.setBorderColor(QColor("transparent"))
+        for h in heights:
+            bs.append(h)
+        series = QBarSeries()
+        series.append(bs)
+        series.setBarWidth(0.5)
+        self.chart().addSeries(series)
+        self.chart().legend().setVisible(False)
         ax = QBarCategoryAxis()
-        ax.append(["—"])
-        ax.setLabelsColor(_MUTED)
+        ax.append([" " * (i + 1) for i in range(len(heights))])
+        ax.setLabelsVisible(False)
+        ax.setGridLineVisible(False)
+        ax.setLineVisible(False)
         ay = QValueAxis()
         ay.setRange(0, 10)
-        ay.setLabelsColor(_MUTED)
-        ay.setGridLineColor(QColor(17, 24, 39, 11))
+        ay.setLabelsVisible(False)
+        ay.setLineVisible(False)
+        ay.setGridLineColor(QColor("#EEF0F3"))
         self.chart().addAxis(ax, Qt.AlignmentFlag.AlignBottom)
         self.chart().addAxis(ay, Qt.AlignmentFlag.AlignLeft)
+        series.attachAxis(ax)
+        series.attachAxis(ay)
         self._axis_x, self._axis_y = ax, ay
 
     def update_chart(self, by_college: dict) -> None:
@@ -333,6 +355,8 @@ class RiskAnalyticsChart(QChartView):
         if not by_college:
             self.show_empty()
             return
+        self.chart().legend().setVisible(True)
+        self.chart().setTitle("RISK BY COLLEGE")
 
         # Sort colleges by total at-risk count descending
         sorted_cols = sorted(

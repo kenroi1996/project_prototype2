@@ -77,12 +77,9 @@ class DashboardPage(PredictionMixin, QWidget):
         if key in ("predictions", "all"):
             result = DataStore.get().predictions
             if result and getattr(result, "success", False):
-                from services.auth_service import AuthService
-                role   = (AuthService.current_role() or "").strip().lower()
-                source = getattr(result, "_source", "admin")
-                if (role == "counselor" and source == "counselor") or \
-                   (role != "counselor" and source != "counselor"):
-                    self._apply_predictions(result)
+                # Counselors share the Guidance window, so every
+                # Guidance account sees the same predictions.
+                self._apply_predictions(result)
             else:
                 self._show_empty_state()
 
@@ -161,7 +158,84 @@ class DashboardPage(PredictionMixin, QWidget):
 
     # ── Apply predictions → update all panels ─────────────────────────────────
 
+    # ── FR11: program / year-level scope ─────────────────────────────────────
+
+    _ALL_PROGRAMS    = "All programs"
+    _ALL_YEAR_LEVELS = "All year levels"
+
+    @staticmethod
+    def _year_text(value) -> str:
+        """Year level as display text ('' when missing)."""
+        if value is None:
+            return ""
+        txt = str(value).strip()
+        if txt in ("", "—", "-", "nan", "None"):
+            return ""
+        try:
+            f = float(txt)
+            if f.is_integer():
+                return str(int(f))
+        except ValueError:
+            pass
+        return txt
+
+    def _fill_scope_combos(self, predictions: list) -> None:
+        """Refill the Program / Year level choices from the loaded data,
+        keeping the current choice when it still exists."""
+        programs = sorted({str(p.get("program")).strip() for p in predictions
+                           if p.get("program") not in (None, "", "—")})
+        years = sorted({self._year_text(p.get("year_level")) for p in predictions}
+                       - {""},
+                       key=lambda y: (0, int(y)) if y.isdigit() else (1, y))
+        for combo, all_txt, items in (
+            (self._prog_combo, self._ALL_PROGRAMS,    programs),
+            (self._yl_combo,   self._ALL_YEAR_LEVELS, years),
+        ):
+            keep = combo.currentText()
+            combo.blockSignals(True)
+            combo.clear()
+            combo.addItem(all_txt)
+            combo.addItems(items)
+            combo.setCurrentIndex(max(combo.findText(keep), 0))
+            combo.setEnabled(bool(items))
+            combo.blockSignals(False)
+
+    def _scoped_result(self, result):
+        """The result narrowed to the chosen program and year level, with
+        its summary recomputed. Returns the result itself when unfiltered."""
+        prog = self._prog_combo.currentText()
+        year = self._yl_combo.currentText()
+        prog = "" if prog == self._ALL_PROGRAMS else prog
+        year = "" if year == self._ALL_YEAR_LEVELS else year
+        if not prog and not year:
+            return result
+        preds = [
+            p for p in (result.predictions or [])
+            if (not prog or str(p.get("program")).strip() == prog)
+            and (not year or self._year_text(p.get("year_level")) == year)
+        ]
+        import copy
+        from services.prediction_engine import PredictionEngine
+        scoped = copy.copy(result)
+        scoped.predictions = preds
+        scored = [p for p in preds
+                  if p.get("category") in ("high_risk", "moderate_risk", "low_risk")]
+        scoped.summary = PredictionEngine._build_summary(scored)
+        return scoped
+
+    def _on_scope_changed(self, _idx: int = 0) -> None:
+        result = getattr(self, "_loaded_result", None)
+        if result is not None:
+            self._render_predictions(result)
+
     def _apply_predictions(self, result) -> None:
+        """New data loaded: refresh the filter choices, then draw it."""
+        self._loaded_result = result
+        self._fill_scope_combos(result.predictions or [])
+        self._render_predictions(result)
+
+    def _render_predictions(self, loaded) -> None:
+        result = self._scoped_result(loaded)
         s = result.summary
         self._all_predictions = result.predictions
 
@@ -190,7 +264,7 @@ class DashboardPage(PredictionMixin, QWidget):
         )
 
         self._load_intervention_rate()
-        self._update_model_status_card(result)
+        self._update_model_status_card(loaded)
 
         self._risk_distribution_chart.update_chart(
             high_risk=s.high_risk,
@@ -264,7 +338,10 @@ class DashboardPage(PredictionMixin, QWidget):
         self._term_status_lbl.setText(f"⚠  {message}")
 
     def _on_term_busy_changed(self, is_busy: bool) -> None:
-        self._term_load_btn.setEnabled(not is_busy)
+        # When idle, only re-enable if there is a real term to load (the
+        # term combo is disabled for "No data" / "Error").
+        self._term_load_btn.setEnabled(
+            not is_busy and self._term_ay_combo.isEnabled())
         self._term_load_btn.setText("Loading…" if is_busy else "Load Term")
 
     def _on_term_load_clicked(self) -> None:
@@ -655,7 +732,7 @@ class DashboardPage(PredictionMixin, QWidget):
                                OR rl.risk_label ILIKE '%%medium%%'
                         )                                       AS moderate_risk,
                         COUNT(*)                                AS total
-                    FROM   public.fact_student_academic_risk fsr
+                    FROM   public.fact_prediction_result fsr
                     JOIN   public.dim_academic_term t
                            ON t.term_key      = fsr.term_key
                     LEFT JOIN public.dim_risk_level rl
@@ -769,20 +846,58 @@ class DashboardPage(PredictionMixin, QWidget):
 
     # ── Data Source Coverage ──────────────────────────────────────────────────
 
+    def showEvent(self, event):
+        # Offices submit from their own computers: re-check coverage every
+        # time the Dashboard is opened.
+        super().showEvent(event)
+        if hasattr(self, "_coverage_cards"):
+            self._refresh_coverage()
+
+    def _submitted_portals(self) -> dict | None:
+        """Each office's data saved in the database for the current term
+        (what Data Submissions shows), as {key: {"row_count", "timestamp"}
+        or None}. None when the database cannot be read."""
+        from services.auth_service import AuthService
+        from services.submission_service import SubmissionService
+        conn = DataStore.get().db_conn
+        if conn is None or not AuthService.is_guidance():
+            return None
+        try:
+            latest = SubmissionService.latest_by_portal(conn)
+        except Exception as exc:
+            print(f"[Dashboard] coverage from DB unavailable: {exc}")
+            try:
+                conn.rollback()
+            except Exception:
+                pass
+            return None
+        out = {}
+        for key, sub in latest.items():
+            if not sub:
+                out[key] = None
+                continue
+            ts = sub.get("submitted_at")
+            out[key] = {
+                "row_count": int(sub.get("rows_in_term") or 0),
+                "timestamp": ts.strftime("%b %d, %Y · %H:%M") if ts else None,
+            }
+        return out
+
     def _refresh_coverage(self) -> None:
         store = DataStore.get()
-        mis   = store.get_portal("mis")
-        master_rows = mis["row_count"] if mis else 0
 
         def _rows(p): return p["row_count"] if p else 0
         def _ts(p):   return p.get("timestamp") if p else None
 
-        portal_data = {
-            "mis":       mis,
-            "sao":       store.get_portal("sao"),
-            "guidance":  store.get_portal("guidance"),
-            "registrar": store.get_portal("registrar"),
-        }
+        # Offices submit from their own accounts, so coverage comes from the
+        # database (the same data Data Submissions shows). This session's
+        # in-memory uploads are only used if the database cannot be read.
+        portal_data = self._submitted_portals()
+        if portal_data is None:
+            portal_data = {k: store.get_portal(k)
+                           for k in ("mis", "sao", "guidance", "registrar")}
+        mis = portal_data.get("mis")
+        master_rows = mis["row_count"] if mis else 0
 
         for key, portal in portal_data.items():
             w    = self._coverage_cards[key]
@@ -833,7 +948,7 @@ class DashboardPage(PredictionMixin, QWidget):
             w["status"].setStyleSheet(
                 f"color:{status_color}; font-size:11px; background:transparent;")
 
-        ready   = store.ready_count()
+        ready   = sum(1 for k in portal_data if _rows(portal_data[k]) > 0)
         total_r = sum(_rows(portal_data[k]) for k in portal_data)
         color   = (
             "#16A34A" if ready == 4 else
@@ -875,6 +990,9 @@ class DashboardPage(PredictionMixin, QWidget):
                 value="—", status="Pending", remarks="Run prediction to update")
 
     def _show_empty_state(self) -> None:
+        self._loaded_result = None
+        if hasattr(self, "_prog_combo"):
+            self._fill_scope_combos([])
         self._reset_metric_cards()
         self._show_empty_model_status()
         self._risk_distribution_chart.show_empty()
@@ -1091,6 +1209,7 @@ class DashboardPage(PredictionMixin, QWidget):
             }
         """)
         self._refresh_btn.clicked.connect(self._refresh_svc.refresh)
+        self._refresh_btn.clicked.connect(self._refresh_coverage)
 
         run_button = QPushButton("Run Prediction")
         run_button.setObjectName("runButton")
@@ -1098,9 +1217,6 @@ class DashboardPage(PredictionMixin, QWidget):
         run_button.setIcon(QIcon("assets/icons/play.svg"))
         run_button.clicked.connect(self.on_run_prediction)
         run_button.setMinimumWidth(142)
-        from services.auth_service import AuthService
-        if (AuthService.current_role() or "").strip().lower() == "counselor":
-            run_button.hide()
 
         lo.addWidget(self.model_status)
         lo.addWidget(self._model_semester_lbl)
@@ -1203,11 +1319,33 @@ class DashboardPage(PredictionMixin, QWidget):
         lo.addWidget(self._term_status_lbl)
         lo.addStretch()
 
-    # ── Hide for counselors — they have their own term selector
-    #    in the counselor portal header bar.
-        from services.auth_service import AuthService
-        if (AuthService.current_role() or "").strip().lower() == "counselor":
-            bar.hide()
+        # ── FR11: program and year-level filters ──────────────────────
+        # Narrow the whole dashboard (metric cards, charts, factors,
+        # heatmap and alerts) to one program and/or year level.
+        prog_lbl = QLabel("Program:")
+        prog_lbl.setStyleSheet(term_lbl.styleSheet())
+        self._prog_combo = QComboBox()
+        self._prog_combo.setObjectName("dashTermCombo")
+        self._prog_combo.setMinimumWidth(150)
+        self._prog_combo.setCursor(Qt.CursorShape.PointingHandCursor)
+        self._prog_combo.setStyleSheet(_combo_style)
+
+        yl_lbl = QLabel("Year level:")
+        yl_lbl.setStyleSheet(term_lbl.styleSheet())
+        self._yl_combo = QComboBox()
+        self._yl_combo.setObjectName("dashTermCombo")
+        self._yl_combo.setMinimumWidth(130)
+        self._yl_combo.setCursor(Qt.CursorShape.PointingHandCursor)
+        self._yl_combo.setStyleSheet(_combo_style)
+
+        self._fill_scope_combos([])
+        self._prog_combo.currentIndexChanged.connect(self._on_scope_changed)
+        self._yl_combo.currentIndexChanged.connect(self._on_scope_changed)
+
+        lo.addWidget(prog_lbl)
+        lo.addWidget(self._prog_combo)
+        lo.addWidget(yl_lbl)
+        lo.addWidget(self._yl_combo)
 
         return bar
 
@@ -1243,12 +1381,14 @@ class DashboardPage(PredictionMixin, QWidget):
 
         header = CardHeader("AI Advisor (LLM)")
         self._llm_dot, self._llm_state = header.add_status("Checking…")
-        self._llm_refresh = QPushButton("↻")
-        self._llm_refresh.setFixedSize(26, 26)
-        self._llm_refresh.setToolTip("Check again")
+        # A labelled button: the old "↻" symbol rendered tiny and clipped
+        # in a 26 px square on Windows.
+        self._llm_refresh = QPushButton("Check again")
+        self._llm_refresh.setFixedHeight(26)
+        self._llm_refresh.setToolTip("Check whether the local AI model is reachable")
         self._llm_refresh.setCursor(Qt.CursorShape.PointingHandCursor)
         self._llm_refresh.clicked.connect(self._check_llm)
-        header.add_widget(self._llm_refresh, "padding: 0; font-size: 13px;")
+        header.add_widget(self._llm_refresh, "padding: 2px 10px; font-size: 11px;")
         outer.addWidget(header)
         outer.addSpacing(4)
 
@@ -1292,6 +1432,8 @@ class DashboardPage(PredictionMixin, QWidget):
         url = SystemConfig.ollama_url().rstrip("/")
         self._llm_endpoint_val.setText(url.replace("http://", "").replace("https://", ""))
         self._set_llm_state("Checking…", "#9CA3AF")
+        self._llm_refresh.setEnabled(False)
+        self._llm_refresh.setText("Checking…")
         from workers.llm_status_worker import LlmStatusWorker
         self._llm_worker = LlmStatusWorker(url, SystemConfig.ollama_model())
         self._llm_worker.result.connect(self._on_llm_status)
@@ -1302,6 +1444,8 @@ class DashboardPage(PredictionMixin, QWidget):
         text = {"ready": "Ready", "missing": "Model not installed"}.get(state, "Offline")
         self._set_llm_state(text, color)
         self._llm_state.setToolTip(detail)
+        self._llm_refresh.setEnabled(True)
+        self._llm_refresh.setText("Check again")
 
     def _build_model_status_card(self) -> QFrame:
         card = QFrame()

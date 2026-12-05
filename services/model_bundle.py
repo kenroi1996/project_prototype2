@@ -21,7 +21,7 @@ the default High and Moderate thresholds.
     }
 
 Registering stores the file in the model_registry table as a new version.
-Exactly one version is active. Only the Guidance admin may register or
+Exactly one version is active. Only the MIS Office may register or
 activate. Loading a bundle runs code inside the file, so only bundles from
 the study notebooks should be registered.
 """
@@ -68,9 +68,9 @@ class BundleReport:
 def inspect_bundle(path: str) -> BundleReport:
     """Load a bundle file and run every check. Never raises."""
     rep = BundleReport(path=str(path))
-    if not AuthService.is_admin():
-        rep.add("Signed in as the Guidance admin", False,
-                "Only the Guidance admin can open model files.")
+    if not AuthService.is_mis():
+        rep.add("Signed in as the MIS Office", False,
+                "Only the MIS Office can open model files.")
         return rep
     try:
         raw = Path(path).read_bytes()
@@ -144,7 +144,7 @@ def inspect_bundle(path: str) -> BundleReport:
     try:
         import numpy as np
         import pandas as pd
-        row = pd.DataFrame([[np.nan] * len(feats)], columns=list(feats))
+        row = pd.DataFrame([[None] * len(feats)], columns=list(feats), dtype=object)
         p = float(pipe.predict_proba(row)[0, 1])
         rep.add("Test score works", 0.0 <= p <= 1.0, f"score {p:.3f} for a blank record")
     except Exception as exc:
@@ -242,8 +242,9 @@ def _num(v):
 # ── Registry (model_registry table) ───────────────────────────────────────────
 
 def _require_admin():
-    if not AuthService.is_admin():
-        raise PermissionError("Only the Guidance admin can manage the model.")
+    # FR7: registering and activating model bundles is the MIS Office's job.
+    if not AuthService.is_mis():
+        raise PermissionError("Only the MIS Office can manage the model.")
 
 
 def _ready(conn):
@@ -278,11 +279,14 @@ def register(conn, rep: BundleReport, activate: bool) -> int:
             if activate:
                 cur.execute("UPDATE public.model_registry SET is_active = FALSE "
                             "WHERE is_active = TRUE")
+            cur.execute("SELECT COUNT(*) FROM public.model_registry")
+            version = f"v{cur.fetchone()[0] + 1}"
+            meta["version"] = version
             cur.execute(
                 "INSERT INTO public.model_registry "
-                "(model_name, model_type, is_active, metadata, model_blob, created_at) "
-                "VALUES (%s, %s, %s, %s, %s, %s) RETURNING model_id",
-                (meta["model_name"][:100], MODEL_TYPE, bool(activate),
+                "(model_name, model_type, version, is_active, metadata, model_blob, created_at) "
+                "VALUES (%s, %s, %s, %s, %s, %s, %s) RETURNING model_id",
+                (meta["model_name"][:100], MODEL_TYPE, version, bool(activate),
                  json.dumps(meta), psycopg2.Binary(rep.raw), datetime.now()),
             )
             new_id = cur.fetchone()[0]
@@ -317,23 +321,33 @@ def activate(conn, version_id: int) -> None:
 
 
 def list_versions(conn) -> list[dict[str, Any]]:
-    """Every registered model, newest first. Old random-forest rows are 'legacy'."""
+    """Every registered model, newest first (MIS Office only)."""
     _require_admin()
+    return _versions(conn)
+
+
+def _versions(conn, active_only: bool = False) -> list[dict[str, Any]]:
+    """Registered models, newest first. Old random-forest rows are 'legacy'.
+    No permission check: reading which model is active is allowed for
+    everyone (the Guidance pages show it)."""
     _ready(conn)
-    from services.model_registry import ModelRegistry
-    ModelRegistry.ensure_schema(conn)
     with conn.cursor() as cur:
-        cur.execute("SELECT model_id, model_name, model_type, created_at, is_active, metadata "
-                    "FROM public.model_registry ORDER BY created_at DESC, model_id DESC")
+        cur.execute("SELECT model_id, model_name, model_type, created_at, is_active, "
+                    "metadata, version FROM public.model_registry "
+                    + ("WHERE is_active " if active_only else "")
+                    + "ORDER BY created_at DESC, model_id DESC")
         rows = cur.fetchall()
+    conn.commit()
     out = []
-    for mid, name, mtype, created, active, meta in rows:
+    for mid, name, mtype, created, active, meta, version in rows:
         if isinstance(meta, str):
             try:
                 meta = json.loads(meta)
             except Exception:
                 meta = {}
         meta = meta or {}
+        if version and not meta.get("version"):
+            meta["version"] = version
         out.append({
             "id": mid, "model_name": name, "created_at": created,
             "is_active": bool(active), "legacy": mtype != MODEL_TYPE,
@@ -343,7 +357,7 @@ def list_versions(conn) -> list[dict[str, Any]]:
 
 
 def active_version(conn) -> Optional[dict[str, Any]]:
-    for v in list_versions(conn):
+    for v in _versions(conn, active_only=True):
         if v["is_active"] and not v["legacy"]:
             return v
     return None

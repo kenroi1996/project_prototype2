@@ -127,6 +127,7 @@ class PredictionEngine:
                                 "Student_Name", "STUDENT_NAME")
         program_idx      = _idx("Program",   "program",    "PROGRAM",   "program_code")
         college_idx      = _idx("College",   "college",    "COLLEGE")
+        department_idx   = _idx("Department", "department", "DEPARTMENT")
         gwa_idx          = _idx("Final_Avg_GRD", "final_avg_grd", "FINAL_AVG_GRD")
         abs_idx          = _idx("Attendance_Rate", "absences")
         seccode_idx      = _idx("SecCode",                  "seccode",                  "sec_code")
@@ -152,6 +153,7 @@ class PredictionEngine:
 
         _resolved = {
             "program": program_idx, "college": college_idx,
+            "department": department_idx,
             "gwa": gwa_idx, "sec_code": seccode_idx, "year_level": year_idx,
             "sex_code": sex_idx, "home_address": address_idx,
             "municipality": municipality_idx, "civil_status": civil_idx,
@@ -259,6 +261,8 @@ class PredictionEngine:
                 "name":    sid,
                 "program": _cell(row, program_idx) or snap.get("Program") or "—",
                 "college": _cell(row, college_idx) or snap.get("College") or "—",
+                "department": (_cell(row, department_idx)
+                               or snap.get("Department") or snap.get("DEPARTMENT") or ""),
                 "gwa":     _cell(row, gwa_idx)     or snap.get("Final_Avg_GRD") or "—",
                 "absences":_cell(row, abs_idx)     or "—",
                 "first_name":               first_name,
