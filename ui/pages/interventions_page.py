@@ -44,7 +44,14 @@ class InterventionsPage(QWidget):
         self._save_workers:   list[SaveWorker]         = []
         self._record_loader:  InterventionRecordLoader | None = None
         self._report_worker:  InterventionReportWorker | None = None
+        # Terms/students are re-read when predictions change (a new run
+        # saves to the database and broadcasts "predictions"), and whenever
+        # the page is opened, so a new run shows up without signing out.
+        self._stale = False
+        self._auto_load = False
+        self._loaded_once = False
         self._setup_ui(); self._apply_styles(); self._load_terms()
+        DataStore.get().add_listener(self._on_store_changed)
 
     def _setup_ui(self):
         root = QVBoxLayout(self)
@@ -151,7 +158,40 @@ class InterventionsPage(QWidget):
 
         root.addWidget(self._results_stack, 1)
 
-    def _load_terms(self):
+    # ── Keeping up with new predictions ───────────────────────────────
+
+    def _busy(self) -> bool:
+        w = self._batch_worker
+        try:
+            return bool(w is not None and w.isRunning())
+        except RuntimeError:          # worker already deleted
+            return False
+
+    def _on_store_changed(self, key: str):
+        if key not in ("predictions", "terms_changed", "last_prediction_run", "all"):
+            return
+        self._stale = True
+        self._auto_load = key in ("predictions", "last_prediction_run")
+        if self.isVisible() and not self._busy():
+            self._refresh()
+
+    def showEvent(self, event):
+        super().showEvent(event)
+        if self._loaded_once and not self._busy():
+            self._refresh()
+
+    def _refresh(self):
+        """Re-read the terms. After a new prediction run, jump to the newest
+        term and load its high-risk students; otherwise keep the user's pick."""
+        newest = self._auto_load or self._stale
+        auto = self._auto_load
+        self._stale = self._auto_load = False
+        keep = None if newest else (self._ay_combo.currentText(),
+                                    self._sem_combo.currentIndex() + 1)
+        self._load_terms(keep=keep, auto_load=auto)
+
+    def _load_terms(self, keep=None, auto_load=False):
+        self._pending_keep, self._pending_auto = keep, auto_load
         self._term_loader = TermLoader()
         self._term_loader.finished.connect(self._on_terms_loaded)
         self._term_loader.error.connect(lambda e: (
@@ -162,15 +202,29 @@ class InterventionsPage(QWidget):
         self._term_loader.start()
 
     def _on_terms_loaded(self, terms: list):
+        self._loaded_once = True
+        keep = getattr(self, "_pending_keep", None)
+        auto = getattr(self, "_pending_auto", False)
+        self._ay_combo.blockSignals(True)
         self._ay_combo.clear()
-        if not terms: self._ay_combo.addItem("No data"); return
+        if not terms:
+            self._ay_combo.addItem("No data")
+            self._ay_combo.blockSignals(False)
+            return
         seen = []
         for ay, _ in terms:
             if ay not in seen: seen.append(ay)
         self._ay_combo.addItems(seen)
-        ay, sem = terms[0]; self._ay_combo.setCurrentText(ay)
-        self._sem_combo.setCurrentIndex(sem - 1)
+        ay, sem = terms[0]                       # newest term with predictions
+        if keep and tuple(keep) in {(a, int(s)) for a, s in terms}:
+            ay, sem = keep
+        self._ay_combo.setCurrentText(ay)
+        self._ay_combo.blockSignals(False)
+        self._sem_combo.setCurrentIndex(int(sem) - 1)
         self._ay_combo.setEnabled(True); self._load_btn.setEnabled(True)
+        if auto:
+            self._progress_lbl.setText("New predictions found — loading high-risk students…")
+            self._on_load_students()
 
     def _on_load_students(self):
         ay = self._ay_combo.currentText().strip()
@@ -354,6 +408,17 @@ class InterventionsPage(QWidget):
             parts.append(f"{skipped:,} already analyzed (skipped)")
         self._progress_lbl.setText("✓  " + ("  ·  ".join(parts) if parts else "Done"))
         self._batch_worker = None
+        self._after_batch()
+
+    def _after_batch(self):
+        """New predictions arrived during the analysis: update the term list
+        now, but leave the results on screen until the user loads again."""
+        if not self._stale:
+            return
+        self._stale = self._auto_load = False
+        self._load_terms(keep=None, auto_load=False)
+        self._progress_lbl.setText(self._progress_lbl.text() +
+                                   "   ·   New predictions available — click Load High-Risk Students")
 
     def _on_batch_cancelled(self):
         self._batch_bar.setVisible(False); self._cancel_btn.setVisible(False)
@@ -364,6 +429,7 @@ class InterventionsPage(QWidget):
             try: w.wait(3000)
             except RuntimeError: pass
             QTimer.singleShot(0, w.deleteLater)
+        self._after_batch()
 
     def _on_batch_error(self, msg: str):
         self._batch_bar.setVisible(False); self._cancel_btn.setVisible(False)
@@ -374,6 +440,7 @@ class InterventionsPage(QWidget):
             try: w.wait(3000)
             except RuntimeError: pass
             QTimer.singleShot(0, w.deleteLater)
+        self._after_batch()
 
     def _on_cancel_batch(self):
         if self._batch_worker:
@@ -514,6 +581,7 @@ class InterventionsPage(QWidget):
         InterventionLogDialog(self).exec()
 
     def closeEvent(self, event):
+        DataStore.get().remove_listener(self._on_store_changed)
         if self._batch_worker is not None:
             try: self._batch_worker.cancelled.disconnect()
             except RuntimeError: pass
