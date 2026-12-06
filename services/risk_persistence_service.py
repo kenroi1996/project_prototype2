@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 
 from services.encryption_utils import encrypt_field
+from services.address_utils import municipality_from_address
 
 _FEATURE_HUMAN_LABELS = {
     "Entrance_Exam_Score":      "Entrance Exam Score",
@@ -307,6 +308,20 @@ class RiskPersistenceService:
                         last = last or v
                     elif vals.get(col) is None:
                         vals[col] = v
+        if vals.get("home_municipality") is None:
+            # No municipality column: take the town from the address.
+            town = (municipality_from_address(pred.get("home_address"))
+                    or municipality_from_address(pred.get("current_address")))
+            if not town:
+                stg_all = RiskPersistenceService._staging(cur, ctx, student_id)
+                for office in ("mis", "guidance", "registrar", "sao"):
+                    data = stg_all.get(office) or {}
+                    town = next((municipality_from_address(v) for k, v in data.items()
+                                 if "address" in str(k).lower()
+                                 and municipality_from_address(v)), "")
+                    if town:
+                        break
+            vals["home_municipality"] = _clean(town)
         cols = ["student_id", "first_name", "last_name"] + _STUDENT_COLS
         params = [student_id[:50], encrypt_field(first), encrypt_field(last)] + \
                  [vals[c] for c in _STUDENT_COLS]

@@ -97,6 +97,26 @@ class AnalyticsLoader(QThread):
     # themselves) — _DS_JOIN is only added to queries 1 and 6, which
     # otherwise have no reason to touch dim_student at all.
     _DP_JOIN = W.PROGRAM_JOINS   # program -> department -> college
+    # The student's device answer from any office upload for the term.
+    _DEVICE_VALUE = """(
+        SELECT COALESCE(
+                   s.row_data->>'dedicated_device',
+                   s.row_data->'_raw'->>'dedicated_device',
+                   s.row_data->'_raw'->>'device_dedicated',
+                   s.row_data->'_raw'->>'device_availability',
+                   s.row_data->'_raw'->>'Device_Availability',
+                   s.row_data->'_raw'->>'DEVICE_AVAILABILITY')
+        FROM public.stg_office_upload s
+        WHERE s.term_key = fsr.term_key AND s.student_id = ds.student_id
+          AND COALESCE(
+                   s.row_data->>'dedicated_device',
+                   s.row_data->'_raw'->>'dedicated_device',
+                   s.row_data->'_raw'->>'device_dedicated',
+                   s.row_data->'_raw'->>'device_availability',
+                   s.row_data->'_raw'->>'Device_Availability',
+                   s.row_data->'_raw'->>'DEVICE_AVAILABILITY', '') <> ''
+        LIMIT 1)"""
+
     _RL_JOIN = """
         LEFT JOIN public.dim_risk_level rl
                ON rl.risk_level_id = fsr.risk_level_id
@@ -155,21 +175,21 @@ class AnalyticsLoader(QThread):
                     where, params)
                 result["program_risk"] = self._group_risk(
                     cur, f"COALESCE({W.PROGRAM_NAME}, 'Unknown')", where, params)
-                # Dedicated device: the Guidance upload's Yes/No answer
-                # (also read under its other spellings in the raw file).
+                # Device: whichever office uploaded it, under any of its
+                # usual column names — a Yes/No "dedicated device" answer
+                # or a Dedicated/Shared "device availability" answer.
                 result["device_risk"] = self._group_risk(
-                    cur, """
-                    CASE LOWER(TRIM(COALESCE(
-                            sg.row_data->>'dedicated_device',
-                            sg.row_data->'_raw'->>'dedicated_device',
-                            sg.row_data->'_raw'->>'device_dedicated', '')))
-                        WHEN 'yes' THEN 'With own device'
-                        WHEN 'y'   THEN 'With own device'
-                        WHEN '1'   THEN 'With own device'
-                        WHEN 'no'  THEN 'Without own device'
-                        WHEN 'n'   THEN 'Without own device'
-                        WHEN '0'   THEN 'Without own device'
-                        ELSE 'Unknown' END""", where, params, staging=True)
+                    cur, f"""
+                    CASE LOWER(TRIM(COALESCE({self._DEVICE_VALUE}, '')))
+                        WHEN 'yes'       THEN 'With own device'
+                        WHEN 'y'         THEN 'With own device'
+                        WHEN '1'         THEN 'With own device'
+                        WHEN 'dedicated' THEN 'With own device'
+                        WHEN 'no'        THEN 'Shared / no device'
+                        WHEN 'n'         THEN 'Shared / no device'
+                        WHEN '0'         THEN 'Shared / no device'
+                        WHEN 'shared'    THEN 'Shared / no device'
+                        ELSE 'Unknown' END""", where, params)
 
                 # ── 2. Municipality risk rate ─────────────────────────
                 # FIX: HAVING lowered to >= 1 so small/test cohorts aren't
@@ -252,10 +272,11 @@ class AnalyticsLoader(QThread):
                 ]
 
                 # ── 4. Income bracket vs risk ─────────────────────────
-                _INCOME_ORDER = [
-                    "Below 10k", "10k-20k", "20k-40k",
-                    "40k-80k",   "80k-160k", "Above 160k",
-                ]
+                from services.bundle_predictor import INCOME_BANDS, _band_key
+                _BAND_RANK = {_band_key(x): i for i, x in enumerate(INCOME_BANDS)}
+                # Short labels so the chart axis stays readable.
+                _BAND_SHORT = ["Below ₱9.5k", "₱9.5k–19k", "₱19k–38k", "₱38k–67k",
+                               "₱67k–114k", "₱114k–190k", "Above ₱190k"]
                 cur.execute(f"""
                     SELECT
                         COALESCE(NULLIF(ds.family_income_bracket, ''), 'Unknown')
@@ -279,9 +300,14 @@ class AnalyticsLoader(QThread):
                     ORDER BY total DESC
                 """, params)
                 rows = cur.fetchall()
+                def _short(label):
+                    i = _BAND_RANK.get(_band_key(label))
+                    return _BAND_SHORT[i] if i is not None else label
+
                 income_data = [
                     {
-                        "bracket":  r[0],
+                        "bracket":  _short(r[0]),
+                        "rank":     _BAND_RANK.get(_band_key(r[0]), 99),
                         "total":    int(r[1]),
                         "high":     int(r[2]),
                         "moderate": int(r[3]),
@@ -291,10 +317,7 @@ class AnalyticsLoader(QThread):
                 ]
 
                 def _income_sort(d):
-                    try:
-                        return _INCOME_ORDER.index(d["bracket"])
-                    except ValueError:
-                        return 99
+                    return (d["rank"], d["bracket"])
 
                 result["income_risk"] = sorted(income_data, key=_income_sort)
 

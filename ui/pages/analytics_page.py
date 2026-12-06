@@ -866,7 +866,7 @@ class AnalyticsPage(QWidget):
             self._card_avg_gpa.update(
                 f"{avg:.2f}", f"Across {n_g:,} student(s) with recorded HS GPA")
         else:
-            self._card_avg_gpa.update("—", "No HS GPA data yet")
+            self._card_avg_gpa.update("—", "No HS GPA column in the uploaded data")
 
     # ══════════════════════════════════════════════════════════════════
     # Municipality risk rate list

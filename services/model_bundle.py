@@ -125,20 +125,33 @@ def inspect_bundle(path: str) -> BundleReport:
         rep.add("Input list matches the fitted model", same,
                 "" if same else f"model was fitted on {list(fitted)}")
 
-    # Any input name is accepted: at prediction time each one is matched to
-    # the merged-data column of the same name (known inputs also by alias).
-    # Text inputs the pipeline one-hot encodes are fed as text.
-    try:
-        from services.bundle_predictor import input_plan
-        plan = input_plan({"feature_names": list(feats), "model": pipe,
-                           "categorical": data.get("categorical_features")
-                           or data.get("cat_cols") or data.get("categorical") or []})
-    except Exception:
-        plan = {}
-    n_cat = sum(1 for v in plan.values() if v.get("kind") == "category")
-    rep.add("Inputs are read from the merged data by name", True,
+    # Inputs the app knows are built by its own rules; any other name is
+    # read from the merged-data column of the same name.
+    known = [f for f in feats if model_inputs.resolve(f)]
+    rep.add("Inputs are read from the merged data", True,
             ", ".join(model_inputs.label(f) for f in feats)
-            + (f" ({n_cat} text, {len(feats) - n_cat} number)" if plan else ""))
+            + ("" if len(known) == len(feats) else
+               f"  ({len(feats) - len(known)} read by column name)"))
+
+    # Text (one-hot) inputs need the training mean saved by the notebook to
+    # explain each score (linear SHAP); all-number bundles do not.
+    cat_inputs = list(data.get("categorical") or [])
+    if not cat_inputs:
+        try:
+            from services.bundle_predictor import categories
+            cat_inputs = list(categories({**data, "features": list(feats)}))
+        except Exception:
+            cat_inputs = []
+    bg = data.get("shap_background_mean")
+    if cat_inputs:
+        ok_bg = bg is not None
+        detail = ("training mean saved (linear SHAP)" if ok_bg else
+                  "This model has text inputs (" + ", ".join(cat_inputs) + "). "
+                  "Save shap_background_mean in the bundle (notebook 5).")
+        rep.add("Contributing factors can be shown", ok_bg, detail)
+    else:
+        rep.add("Contributing factors can be shown", True,
+                "change in log-odds against the training average")
 
     thr = _thresholds(data)
     try:
@@ -176,17 +189,31 @@ def _first(data: dict, keys):
     return None
 
 
+def _table_rows(data: dict) -> list[dict]:
+    """The threshold table with each row as {"flag_%": n, "threshold": p}.
+    Accepts the notebook's {"flag_share": "20%", "probability_threshold": p}
+    rows as well as the older {"flag_%": 20, "threshold": p} ones."""
+    out = []
+    for row in data.get("threshold_table") or []:
+        if not isinstance(row, dict):
+            continue
+        share = row.get("flag_%", row.get("flag_share", row.get("flag_pct")))
+        thr = row.get("threshold", row.get("probability_threshold"))
+        try:
+            pct = float(str(share).replace("%", "").strip())
+            if pct <= 1:
+                pct *= 100
+            out.append({**row, "flag_%": round(pct, 1), "threshold": float(thr)})
+        except (TypeError, ValueError):
+            continue
+    return out
+
+
 def _thresholds(data: dict) -> dict:
     """Explicit thresholds, else the 20% / 40% rows of the threshold table, else defaults."""
     if isinstance(data.get("thresholds"), dict):
         return data["thresholds"]
-    table = data.get("threshold_table") or []
-    by_pct = {}
-    for row in table:
-        try:
-            by_pct[round(float(row.get("flag_%")))] = float(row["threshold"])
-        except Exception:
-            pass
+    by_pct = {round(r["flag_%"]): r["threshold"] for r in _table_rows(data)}
     if 20 in by_pct and 40 in by_pct:
         return {"high": by_pct[20], "moderate": by_pct[40]}
     return dict(DEFAULT_THRESHOLDS)
@@ -195,11 +222,17 @@ def _thresholds(data: dict) -> dict:
 def _model_name(data: dict, pipe) -> str:
     if data.get("model_name"):
         return str(data["model_name"])
-    est = pipe
-    if hasattr(pipe, "steps"):
-        est = pipe.steps[-1][1]
+    est, calibrated = pipe, False
+    cals = getattr(pipe, "calibrated_classifiers_", None)
+    if cals:
+        calibrated = True
+        est = getattr(cals[0], "estimator", None) or getattr(cals[0], "base_estimator", est)
+    if hasattr(est, "steps"):
+        est = est.steps[-1][1]
     kind = type(est).__name__
     pretty = {"LogisticRegression": "Logistic regression"}.get(kind, kind)
+    if calibrated:
+        pretty += " (calibrated)"
     n = len(_first(data, FEATURE_KEYS) or [])
     return f"{pretty}, {n} inputs" + (f" ({data['version']})" if data.get("version") else "")
 
@@ -227,7 +260,7 @@ def _finish(rep: BundleReport, data: dict) -> BundleReport:
         "trained_at":       str(data.get("trained_at") or data.get("created") or ""),
         "prediction_moment": data.get("prediction_moment"),
         "score_note":       data.get("score_note"),
-        "threshold_table":  ModelRegistryJSON.safe(data.get("threshold_table") or []),
+        "threshold_table":  ModelRegistryJSON.safe(_table_rows(data)),
         "input_ranges":     ModelRegistryJSON.safe(data.get("input_ranges") or {}),
         "file_name":        Path(rep.path).name,
         "sha256":           hashlib.sha256(rep.raw).hexdigest() if rep.raw else "",

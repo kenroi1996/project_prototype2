@@ -237,6 +237,8 @@ class _MapCanvas(QWidget):
         dist_km  — geodesic distance from CTU campus (float | None)
     """
 
+    LEGEND_H = 56     # legend strip under the map
+
     # Colour ramp for distance lines: close → far
     _LINE_PALETTE = [
         QColor("#4F46E5"),   # ≤ 20 km  — blue (local)
@@ -324,20 +326,21 @@ class _MapCanvas(QWidget):
         lon_min = min(lon_min, _CAMPUS_COORD[1])
         lon_max = max(lon_max, _CAMPUS_COORD[1])
 
-        pad      = 0.08
         lat_span = (lat_max - lat_min) or 0.5
         lon_span = (lon_max - lon_min) or 0.5
-        lat_min -= lat_span * pad
-        lat_max += lat_span * pad
-        lon_min -= lon_span * pad
-        lon_max += lon_span * pad
+        lat_min, lat_max = lat_min - lat_span * 0.02, lat_max + lat_span * 0.02
+        lon_min, lon_max = lon_min - lon_span * 0.02, lon_max + lon_span * 0.02
 
+        # Plot inside fixed pixel margins so the biggest bubble, its glow
+        # and its name always fit, and nothing lands under the legend strip.
         W = self.width()  or 600
-        H = self.height() or 380
+        H = (self.height() or 380) - self.LEGEND_H
+        ml, mr, mt, mb = 70, 70, 72, 62
+        pw, ph = max(W - ml - mr, 50), max(H - mt - mb, 50)
 
         def _px(lat, lon):
-            x = (lon - lon_min) / (lon_max - lon_min) * W
-            y = (1 - (lat - lat_min) / (lat_max - lat_min)) * H
+            x = ml + (lon - lon_min) / (lon_max - lon_min) * pw
+            y = mt + (1 - (lat - lat_min) / (lat_max - lat_min)) * ph
             return x, y
 
         max_high = max((r["high_risk"] for r in mapped), default=1) or 1
@@ -358,7 +361,7 @@ class _MapCanvas(QWidget):
                         if c else None)
 
             risk_pct = high / total * 100
-            radius   = max(8, math.sqrt(high / max_high) * 36)
+            radius   = max(9, math.sqrt(high / max_high) * 34)
             x, y     = _px(row["lat"], row["lon"])
 
             if risk_pct >= 50:
@@ -413,10 +416,11 @@ class _MapCanvas(QWidget):
 
         # Grid lines (subtle)
         p.setPen(QPen(QColor(17, 24, 39, 14), 1))
+        plot_h = self.height() - self.LEGEND_H
         step_x = self.width()  // 6
-        step_y = self.height() // 5
+        step_y = plot_h // 5
         for i in range(1, 6):
-            p.drawLine(i * step_x, 0, i * step_x, self.height())
+            p.drawLine(i * step_x, 0, i * step_x, plot_h)
         for i in range(1, 5):
             p.drawLine(0, i * step_y, self.width(), i * step_y)
 
@@ -448,32 +452,39 @@ class _MapCanvas(QWidget):
             p.setPen(QPen(pen_col, 1.5))
             p.drawEllipse(QRectF(x - r, y - r, r*2, r*2))
 
-            # Label (only for larger bubbles, once mostly grown in)
-            if r >= 14 and reveal >= 0.85:
-                p.setPen(QPen(QColor("#111827"), 1))
-                f = QFont("Segoe UI", 8, QFont.Weight.Bold)
-                p.setFont(f)
-                lbl = b["muni"]
-                fm  = QFontMetrics(f)
-                tw  = fm.horizontalAdvance(lbl)
-                p.drawText(int(x - tw / 2), int(y + r + 14), lbl)
-
-                # High-risk count inside bubble
-                cnt = str(b["high"])
-                tw2 = fm.horizontalAdvance(cnt)
-                p.setPen(QPen(QColor("#111827"), 1))
-                p.drawText(int(x - tw2/2), int(y + 4), cnt)
-
         # ── Campus pin ────────────────────────────────────────────────
+        # Sits on top of the bubble that shares its spot (Daanbantayan),
+        # so the pin never covers that bubble's count.
         if hasattr(self, "_campus_px"):
             cx, cy = self._campus_px
-            p.setPen(QPen(QColor("#4F46E5"), 2))
+            under = [b for b in self._bubbles
+                     if abs(b["x"] - cx) < 6 and abs(b["y"] - cy) < 6]
+            top = cy - (max(b["r"] for b in under) * reveal + 4 if under else 0)
+            p.setPen(QPen(QColor("#FFFFFF"), 2))
             p.setBrush(QBrush(QColor("#4F46E5")))
-            p.drawEllipse(QRectF(cx - 5, cy - 5, 10, 10))
-            p.setPen(QPen(QColor("#4F46E5"), 1))
+            p.drawEllipse(QRectF(cx - 6, top - 6, 12, 12))
             f2 = QFont("Segoe UI", 8, QFont.Weight.Bold)
             p.setFont(f2)
-            p.drawText(int(cx + 8), int(cy + 4), "CTU-Daanbantayan")
+            lbl = "CTU-Daanbantayan"
+            tw = QFontMetrics(f2).horizontalAdvance(lbl)
+            lx = min(max(cx - tw / 2, 4), self.width() - tw - 4)
+            self._halo_text(p, lx, top - 12, lbl, QColor("#4F46E5"))
+
+        # ── Names and counts (on top of everything) ───────────────────
+        if reveal >= 0.85:
+            f = QFont("Segoe UI", 8, QFont.Weight.Bold)
+            fm = QFontMetrics(f)
+            p.setFont(f)
+            for b in self._bubbles:
+                x, y, r = b["x"], b["y"], b["r"] * reveal
+                name = b["muni"]
+                tw = fm.horizontalAdvance(name)
+                nx = min(max(x - tw / 2, 4), self.width() - tw - 4)
+                self._halo_text(p, nx, y + r + 15, name, QColor("#111827"))
+                cnt = str(b["high"])
+                tw2 = fm.horizontalAdvance(cnt)
+                if r >= 11:
+                    self._halo_text(p, x - tw2 / 2, y + 4, cnt, QColor("#111827"))
 
         # ── Legend ────────────────────────────────────────────────────
         self._paint_legend(p)
@@ -542,6 +553,16 @@ class _MapCanvas(QWidget):
                     km_txt,
                 )
 
+    @staticmethod
+    def _halo_text(p: QPainter, x: float, y: float, text: str, color: QColor):
+        """Text with a thin white outline so it stays readable over lines
+        and bubbles."""
+        p.setPen(QPen(QColor(255, 255, 255, 230), 1))
+        for dx, dy in ((-1, 0), (1, 0), (0, -1), (0, 1)):
+            p.drawText(int(x + dx), int(y + dy), text)
+        p.setPen(QPen(color, 1))
+        p.drawText(int(x), int(y), text)
+
     def _paint_empty(self):
         p = QPainter(self)
         p.fillRect(self.rect(), QColor("#FFFFFF"))
@@ -551,7 +572,8 @@ class _MapCanvas(QWidget):
             self.rect(),
             Qt.AlignmentFlag.AlignCenter,
             "🗺  No municipality data available\n\n"
-            "Ensure home_municipality is populated in dim_student."
+            "Upload a Municipality column, or a home address such as\n"
+            "\"Malingin, Daanbantayan, Cebu\", then run the prediction again."
         )
         p.end()
 
@@ -570,56 +592,47 @@ class _MapCanvas(QWidget):
 
         W = self.width()
         H = self.height()
+        top = H - self.LEGEND_H
 
-        # ── Bubble legend (bottom-right) ──────────────────────────────
-        lx, ly = W - 160, H - 90
-        p.setPen(QPen(QColor(17, 24, 39, 29), 1))
-        p.setBrush(QBrush(QColor(255, 255, 255, 210)))
-        p.drawRoundedRect(QRectF(lx - 10, ly - 24, 158, 88), 8, 8)
+        # Legend strip under the map: never covers a bubble.
+        p.setPen(Qt.PenStyle.NoPen)
+        p.setBrush(QBrush(QColor("#F7F7FD")))
+        p.drawRect(QRectF(0, top, W, self.LEGEND_H))
+        p.setPen(QPen(QColor("#E5E7EF"), 1))
+        p.drawLine(0, int(top), W, int(top))
 
-        p.setPen(QPen(QColor(17, 24, 39, 115)))
-        p.setFont(QFont("Segoe UI", 8, QFont.Weight.Bold))
-        p.drawText(int(lx), int(ly - 8), "RISK DENSITY")
+        def row(y, title, entries, kind, note=""):
+            x = 14
+            p.setPen(QPen(QColor("#6B7280")))
+            p.setFont(QFont("Segoe UI", 8, QFont.Weight.Bold))
+            p.drawText(int(x), int(y + 10), title)
+            x += 132
+            p.setFont(QFont("Segoe UI", 8))
+            fm = QFontMetrics(p.font())
+            for col, lbl in entries:
+                if kind == "dot":
+                    p.setPen(Qt.PenStyle.NoPen)
+                    p.setBrush(QBrush(col))
+                    p.drawEllipse(QRectF(x, y + 1, 11, 11))
+                    x += 16
+                else:
+                    lc = QColor(col); lc.setAlpha(220)
+                    pen = QPen(lc, 1.8, Qt.PenStyle.DashLine)
+                    pen.setDashPattern([3, 3])
+                    p.setPen(pen)
+                    p.drawLine(int(x), int(y + 7), int(x + 20), int(y + 7))
+                    x += 25
+                p.setPen(QPen(QColor("#374151")))
+                p.drawText(int(x), int(y + 11), lbl)
+                x += fm.horizontalAdvance(lbl) + 18
+            if note:
+                p.setPen(QPen(QColor("#9CA3AF")))
+                p.drawText(int(x), int(y + 11), note)
 
-        p.setFont(QFont("Segoe UI", 8))
-        for i, (col, lbl) in enumerate(bubble_entries):
-            ey = ly + i * 22
-            p.setBrush(QBrush(col))
-            p.setPen(Qt.PenStyle.NoPen)
-            p.drawEllipse(QRectF(lx, ey, 12, 12))
-            p.setPen(QPen(QColor("#374151")))
-            p.drawText(int(lx + 18), int(ey + 10), lbl)
-
-        p.setPen(QPen(QColor(17, 24, 39, 69)))
-        p.setFont(QFont("Segoe UI", 7))
-        p.drawText(int(lx), int(ly + 70), "Bubble size = high-risk count")
-
-        # ── Distance line legend (bottom-left, only when lines shown) ─
-        if not self._show_lines:
-            return
-
-        dx, dy = 14, H - 116
-        p.setPen(QPen(QColor(17, 24, 39, 29), 1))
-        p.setBrush(QBrush(QColor(255, 255, 255, 210)))
-        p.drawRoundedRect(QRectF(dx - 6, dy - 24, 148, 108), 8, 8)
-
-        p.setPen(QPen(QColor(17, 24, 39, 115)))
-        p.setFont(QFont("Segoe UI", 8, QFont.Weight.Bold))
-        p.drawText(int(dx), int(dy - 8), "DISTANCE FROM CTU")
-
-        dash_pen_base = QPen(QColor("#111827"), 1.5, Qt.PenStyle.DashLine)
-        dash_pen_base.setDashPattern([4, 4])
-
-        p.setFont(QFont("Segoe UI", 8))
-        for i, (col, lbl) in enumerate(line_entries):
-            ey = dy + i * 22
-            lc = QColor(col); lc.setAlpha(200)
-            dash_pen = QPen(lc, 1.5, Qt.PenStyle.DashLine)
-            dash_pen.setDashPattern([4, 4])
-            p.setPen(dash_pen)
-            p.drawLine(int(dx), int(ey + 6), int(dx + 22), int(ey + 6))
-            p.setPen(QPen(QColor("#374151")))
-            p.drawText(int(dx + 28), int(ey + 10), lbl)
+        row(top + 10, "RISK DENSITY", bubble_entries, "dot",
+            "· bubble size = high-risk count")
+        if self._show_lines:
+            row(top + 32, "DISTANCE FROM CTU", line_entries, "line")
 
     # ── Mouse hover tooltip (Option 1) ────────────────────────────────
 

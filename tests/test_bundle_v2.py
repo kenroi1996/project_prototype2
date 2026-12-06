@@ -63,7 +63,7 @@ def data():
 
 @pytest.fixture
 def bundle_file(data, tmp_path, monkeypatch):
-    monkeypatch.setattr(model_bundle.AuthService, "is_admin", staticmethod(lambda: True))
+    monkeypatch.setattr(model_bundle.AuthService, "is_mis", staticmethod(lambda: True))
     d = {k: v for k, v in data.items() if k != "_X"}
     path = tmp_path / "model_v2.joblib"
     joblib.dump(d, path)
@@ -110,7 +110,7 @@ def test_v2_bundle_passes_every_check(bundle_file):
 
 
 def test_explicit_thresholds_win(data, tmp_path, monkeypatch):
-    monkeypatch.setattr(model_bundle.AuthService, "is_admin", staticmethod(lambda: True))
+    monkeypatch.setattr(model_bundle.AuthService, "is_mis", staticmethod(lambda: True))
     d = {k: v for k, v in data.items() if k != "_X"}
     d["thresholds"] = {"high": 0.36, "moderate": 0.28}
     p = tmp_path / "m.joblib"; joblib.dump(d, p)
@@ -118,7 +118,7 @@ def test_explicit_thresholds_win(data, tmp_path, monkeypatch):
 
 
 def test_categorical_bundle_without_background_is_rejected(data, tmp_path, monkeypatch):
-    monkeypatch.setattr(model_bundle.AuthService, "is_admin", staticmethod(lambda: True))
+    monkeypatch.setattr(model_bundle.AuthService, "is_mis", staticmethod(lambda: True))
     d = {k: v for k, v in data.items() if k not in ("_X", "shap_background_mean")}
     p = tmp_path / "m.joblib"; joblib.dump(d, p)
     rep = model_bundle.inspect_bundle(str(p))

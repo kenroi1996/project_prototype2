@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from services.system_config import SystemConfig
+from services.address_utils import municipality_from_address
 
 
 def _risk_high_threshold() -> float:
@@ -134,12 +135,15 @@ class PredictionEngine:
         year_idx         = _idx("Year",                     "year",                     "year_level")
         sex_idx          = _idx("Sex_code",                 "sex_code",                 "gender", "GENDER")
         address_idx      = _idx("Home_Address",             "home_address",             "HOME_ADDRESS")
+        cur_address_idx  = _idx("current_address",          "Current_Address",          "CURRENT_ADDRESS")
         municipality_idx = _idx("Municipality",             "municipality",             "home_municipality", "MUNICIPALITY")
         civil_idx        = _idx("Civil_Status",             "civil_status",             "CIVIL_STATUS")
         birthdate_idx    = _idx("Birthdate",                "birthdate",                "BIRTHDATE")
         yr_enrolled_idx  = _idx("Year_Enrolled",            "year_enrolled",            "YEAR_ENROLLED")
         exam_score_idx   = _idx("Entrance_Exam_Score",      "entrance_exam_score",      "ENTRANCE_EXAM_SCORE")
-        income_idx       = _idx("Family_Income",            "family_income_bracket",    "family_income", "FAMILY_INCOME")
+        income_idx       = _idx("Family_Income",            "family_income_bracket",    "family_income", "FAMILY_INCOME",
+                                "household_income_level",   "Household_Income_Level",   "HOUSEHOLD_INCOME_LEVEL",
+                                "household_income",         "income_level")
         parent_edu_idx   = _idx("Parent_Highest_Education", "parent_highest_education", "PARENT_HIGHEST_EDUCATION")
         hs_gpa_idx       = _idx("HS_GPA",                   "hs_gpa",                   "HS_GPA")
         yr_grad_idx      = _idx("Year_Graduated",           "year_graduated",           "YEAR_GRADUATED")
@@ -271,7 +275,14 @@ class PredictionEngine:
                 "birthdate":                _cell(row, birthdate_idx)   or snap.get("Birthdate", ""),
                 "civil_status":             _cell(row, civil_idx)       or snap.get("Civil_Status", ""),
                 "home_address":             _cell(row, address_idx)     or snap.get("Home_Address", ""),
-                "home_municipality":        _cell(row, municipality_idx)or snap.get("Municipality", ""),
+                "current_address":          _cell(row, cur_address_idx),
+                # No municipality column? Take the town from the address
+                # ("Malingin, Daanbantayan, Cebu" -> "Daanbantayan").
+                "home_municipality":        (_cell(row, municipality_idx)
+                                             or snap.get("Municipality", "")
+                                             or municipality_from_address(
+                                                 _cell(row, address_idx) or snap.get("Home_Address", ""))
+                                             or municipality_from_address(_cell(row, cur_address_idx))),
                 "family_income_bracket":    _cell(row, income_idx)      or snap.get("Family_Income", ""),
                 "parent_highest_education": _cell(row, parent_edu_idx)  or snap.get("Parent_Highest_Education", ""),
                 "hs_school_name":           _cell(row, hs_school_idx)   or snap.get("HS_School", ""),
