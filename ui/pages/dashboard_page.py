@@ -3,6 +3,7 @@ from PyQt6.QtWidgets import (
     QFrame, QSizePolicy, QGraphicsOpacityEffect, QGraphicsDropShadowEffect,
     QProgressBar, QScrollArea, QGridLayout, QToolTip, QComboBox,
 )
+from ui.components.banner_title import BannerTitle
 from PyQt6.QtCore import (
     QTimer, Qt, QPropertyAnimation, QEasingCurve, QMargins,
 )
@@ -631,9 +632,7 @@ class DashboardPage(PredictionMixin, QWidget):
         self._clear_grid(self._heatmap_grid)
 
         if not sorted_programs:
-            ph = QLabel("No program data available.")
-            ph.setObjectName("analyticsText")
-            self._heatmap_grid.addWidget(ph, 0, 0, 1, 5)
+            self._show_empty_heatmap()
             return
 
         for col, text in enumerate(["Program", "High", "Mod", "Low", "Total"]):
@@ -837,12 +836,13 @@ class DashboardPage(PredictionMixin, QWidget):
             QToolTip.hideText()
 
     def _show_trend_placeholder(self, message: str) -> None:
+        """Empty trend: a plain gray skeleton line chart (the reason is
+        kept as a tooltip)."""
+        from ui.components.skeleton import SkeletonChart
         self._clear_host(self._trend_chart_host)
-        lbl = QLabel(message)
-        lbl.setObjectName("analyticsText")
-        lbl.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        lbl.setWordWrap(True)
-        self._trend_chart_host.layout().addWidget(lbl)
+        sk = SkeletonChart("line", min_height=200)
+        sk.setToolTip(message)
+        self._trend_chart_host.layout().addWidget(sk)
 
     # ── Data Source Coverage ──────────────────────────────────────────────────
 
@@ -964,23 +964,19 @@ class DashboardPage(PredictionMixin, QWidget):
     # ── Empty states ──────────────────────────────────────────────────────────
 
     def _show_empty_shap(self) -> None:
+        from ui.components.skeleton import SkeletonChart
         self._clear_layout(self._shap_factors_layout)
-        lbl = QLabel(
-            "Run a prediction to see which factors drive risk\n"
-            "across the student cohort."
-        )
-        lbl.setObjectName("analyticsText")
-        lbl.setWordWrap(True)
-        self._shap_factors_layout.addWidget(lbl)
-        self._shap_factors_layout.addStretch()
+        self._shap_factors_layout.addWidget(SkeletonChart("rows", rows=5, min_height=220))
 
     def _show_empty_alerts(self) -> None:
+        from ui.components.skeleton import SkeletonChart
         self._clear_layout(self._alerts_content_layout)
-        lbl = QLabel("No alerts yet. Run a prediction to identify\nat-risk students.")
-        lbl.setObjectName("analyticsText")
-        lbl.setWordWrap(True)
-        self._alerts_content_layout.addWidget(lbl)
-        self._alerts_content_layout.addStretch()
+        self._alerts_content_layout.addWidget(SkeletonChart("rows", rows=5, min_height=220))
+
+    def _show_empty_heatmap(self) -> None:
+        from ui.components.skeleton import SkeletonChart
+        self._clear_grid(self._heatmap_grid)
+        self._heatmap_grid.addWidget(SkeletonChart("table", rows=5, min_height=200), 0, 0, 1, 5)
 
     def _reset_metric_cards(self) -> None:
         self._metric_4.update_values(
@@ -1000,11 +996,7 @@ class DashboardPage(PredictionMixin, QWidget):
         self._show_empty_shap()
         self._show_empty_alerts()
         # ── also clear heatmap and trend ──────────────────────────────
-        self._clear_grid(self._heatmap_grid)
-        ph = QLabel("Run a prediction to populate program breakdown.")
-        ph.setObjectName("analyticsText")
-        ph.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        self._heatmap_grid.addWidget(ph, 0, 0, 1, 5)
+        self._show_empty_heatmap()
         self._show_trend_placeholder(
             "No historical data yet.\n"
             "Run predictions across multiple semesters to build the trend line."
@@ -1102,7 +1094,7 @@ class DashboardPage(PredictionMixin, QWidget):
         text_col = QVBoxLayout()
         text_col.setSpacing(4)
 
-        lbl_header = QLabel("Dashboard")
+        lbl_header = BannerTitle("Dashboard")
         lbl_header.setObjectName("header")
 
         lbl_sub = QLabel("")
@@ -1578,6 +1570,7 @@ class DashboardPage(PredictionMixin, QWidget):
 
         self._risk_analytics_chart = RiskAnalyticsChart()
         self._risk_analytics_chart.college_clicked.connect(self._on_college_clicked)
+        self._risk_analytics_chart.show_empty()
         bar_layout.addWidget(self._risk_analytics_chart)
 
         row.addWidget(dist_panel, 1)
@@ -1680,10 +1673,7 @@ class DashboardPage(PredictionMixin, QWidget):
         for c in range(1, 5):
             self._heatmap_grid.setColumnStretch(c, 1)
 
-        ph = QLabel("Run a prediction to populate program breakdown.")
-        ph.setObjectName("analyticsText")
-        ph.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        self._heatmap_grid.addWidget(ph, 0, 0, 1, 5)
+        self._show_empty_heatmap()
 
         heatmap_host_lo.addLayout(self._heatmap_grid)
         heatmap_host_lo.addStretch()

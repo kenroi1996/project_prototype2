@@ -142,8 +142,10 @@ def inspect_bundle(path: str) -> BundleReport:
 
     # Score one empty student: the pipeline must fill blanks and give 0..1.
     try:
-        import numpy as np
         import pandas as pd
+        # An empty value (None) in every column, typed as object, works
+        # for number inputs and for text inputs that go straight into a
+        # OneHotEncoder; a float NaN breaks the latter ("ufunc 'isnan'").
         row = pd.DataFrame([[None] * len(feats)], columns=list(feats), dtype=object)
         p = float(pipe.predict_proba(row)[0, 1])
         rep.add("Test score works", 0.0 <= p <= 1.0, f"score {p:.3f} for a blank record")

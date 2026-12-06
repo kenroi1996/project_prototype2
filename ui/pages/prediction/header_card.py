@@ -1,6 +1,7 @@
 from PyQt6.QtWidgets import (
     QFrame, QLabel, QVBoxLayout, QHBoxLayout, QGraphicsOpacityEffect,
 )
+from ui.components.banner_title import BannerTitle
 from PyQt6.QtCore import QPropertyAnimation, QEasingCurve
 
 from services.system_config import SystemConfig
@@ -21,7 +22,7 @@ class HeaderCard(QFrame):
 
         text_col = QVBoxLayout()
         text_col.setSpacing(5)
-        title = QLabel("Prediction Center")
+        title = BannerTitle("Prediction Center")
         title.setObjectName("header")
         sub = QLabel(
             "Merge the four offices' submissions and score each "

@@ -5,8 +5,9 @@ from PyQt6.QtCore import Qt
 
 
 class MetricCard(QFrame):
-    """Stat card in the light theme: small grey title and a status pill on
-    top, a large number, and a short note underneath (no accent stripe)."""
+    """Stat card: the title as a pill in the card's accent colour (as on the
+    Analytics page), a large number with a status pill beside it, and a
+    short note underneath."""
 
     def __init__(
         self,
@@ -24,13 +25,21 @@ class MetricCard(QFrame):
         layout.setContentsMargins(20, 16, 20, 16)
         layout.setSpacing(6)
 
-        # Row 1: title (full width)
-        self._title_lbl = QLabel(title)
+        # Row 1: title as a soft pill in the card's accent colour, the same
+        # style as the Analytics page's summary cards.
+        from PyQt6.QtGui import QColor
+        c = QColor(accent)
+        self._title_lbl = QLabel(title.upper())
         self._title_lbl.setObjectName("metricTitle")
-        self._title_lbl.setWordWrap(True)
         self._title_lbl.setStyleSheet(
-            "color:#4B5563; font-size:12px; font-weight:600; background:transparent;")
-        layout.addWidget(self._title_lbl)
+            f"color:{accent}; background:rgba({c.red()}, {c.green()}, {c.blue()}, 0.12);"
+            " font-size:11.5px; font-weight:700; letter-spacing:0.4px;"
+            " border-radius:10px; padding:4px 10px;")
+        title_row = QHBoxLayout()
+        title_row.setContentsMargins(0, 0, 0, 0)
+        title_row.addWidget(self._title_lbl)
+        title_row.addStretch()
+        layout.addLayout(title_row)
 
         # Row 2: big number, with the status pill beside it (as in the reference)
         row = QHBoxLayout()

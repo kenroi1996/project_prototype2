@@ -220,15 +220,17 @@ class DatabaseService:
     # ── PULL: staging -> headers/rows ─────────────────────────────────
 
     def pull_data(self, portal_key: str, limit: Optional[int] = None,
-                  where_clause: Optional[str] = None) -> Dict[str, Any]:
-        """This office's uploaded rows for the current term, as
-        {headers, rows} with the office's own column names."""
+                  where_clause: Optional[str] = None,
+                  term_key: Optional[int] = None) -> Dict[str, Any]:
+        """This office's uploaded rows for the current term (or term_key),
+        as {headers, rows} with every column that was uploaded."""
         if not self._conn:
             raise RuntimeError("Not connected to database")
         config = PORTAL_SOURCE_CONFIGS.get(portal_key)
         if not config:
             return {"success": False, "error": f"Unknown portal: {portal_key}"}
-        term_key = self._term_key()
+        if term_key is None:
+            term_key = self._term_key()
         sql = (f"SELECT row_data FROM {STAGING_TABLE} "
                "WHERE office = %s AND term_key = %s ORDER BY student_id")
         params: list = [portal_key, term_key]

@@ -92,6 +92,9 @@ class PortalDatasetDialog(QDialog):
         self._table.horizontalHeader().setSectionResizeMode(
             QHeaderView.ResizeMode.Interactive
         )
+        self._table.horizontalHeader().setDefaultAlignment(Qt.AlignmentFlag.AlignCenter)
+        self._table.horizontalHeader().setFixedHeight(40)
+        self._table.verticalHeader().setDefaultAlignment(Qt.AlignmentFlag.AlignCenter)
         root.addWidget(self._table, 1)
 
         self._populate_table(self._orig_headers, self._orig_rows)
@@ -116,15 +119,21 @@ class PortalDatasetDialog(QDialog):
             btn_row.addWidget(save_btn)
 
         close_btn = QPushButton("Close" if readonly else "Cancel")
-        close_btn.setObjectName("portalDatasetSecondaryBtn")
+        # View: a short blue Close on the right. Edit: Cancel stays plain
+        # next to the blue Save Changes.
+        close_btn.setObjectName("portalDatasetPrimaryBtn" if readonly
+                                else "portalDatasetSecondaryBtn")
+        close_btn.setCursor(Qt.CursorShape.PointingHandCursor)
+        close_btn.setFixedWidth(120)
         close_btn.clicked.connect(self.reject)
+        if readonly:
+            btn_row.addStretch()
         btn_row.addWidget(close_btn)
 
         root.addLayout(btn_row)
         self._apply_styles()
 
     def _apply_styles(self):
-        a = self._accent
         self.setStyleSheet(f"""
             QDialog {{
                 background-color: #FFFFFF;
@@ -143,24 +152,41 @@ class PortalDatasetDialog(QDialog):
                 border: 1px solid #E5E7EF;
                 border-radius: 10px;
                 color: #374151;
-                gridline-color: #9CA3AF;
+                gridline-color: #E5E7EF;
+                alternate-background-color: #F7F7FD;
                 font-size: 12px;
             }}
-            QHeaderView::section {{
-                background-color: #FFFFFF;
-                color: #374151;
-                padding: 8px;
+            /* Column names: white on the theme indigo, centred. */
+            QHeaderView::section:horizontal {{
+                background-color: #4F46E5;
+                color: #FFFFFF;
+                padding: 8px 10px;
                 border: none;
+                border-right: 1px solid rgba(255, 255, 255, 0.25);
+                font-weight: 700;
+                font-size: 12px;
+            }}
+            /* Row numbers: a soft indigo tint. */
+            QHeaderView::section:vertical {{
+                background-color: #EEF0FE;
+                color: #4F46E5;
+                padding: 4px 8px;
+                border: none;
+                border-bottom: 1px solid #E5E7EF;
                 font-weight: 600;
+            }}
+            QTableCornerButton::section {{
+                background-color: #4F46E5;
+                border: none;
             }}
             QTableWidget::item:selected {{
                 background-color: rgba(79, 70, 229, 0.25);
             }}
             #portalDatasetPrimaryBtn {{
-                background-color: {a};
+                background-color: #4F46E5;
                 border: none;
                 border-radius: 8px;
-                color: #111827;
+                color: #FFFFFF;
                 font-size: 12px;
                 font-weight: 600;
                 padding: 10px 22px;
@@ -206,6 +232,13 @@ class PortalDatasetDialog(QDialog):
                 if self._readonly:
                     item.setFlags(item.flags() & ~Qt.ItemFlag.ItemIsEditable)
                 self._table.setItem(row_i, col_i, item)
+
+        # Fit each column to its contents so values aren't cut short
+        # ("Seventh Day ..."), but keep very long ones (addresses) readable.
+        self._table.resizeColumnsToContents()
+        hdr = self._table.horizontalHeader()
+        for c in range(len(headers)):
+            hdr.resizeSection(c, max(90, min(hdr.sectionSize(c) + 16, 280)))
 
         self._meta_lbl.setText(f"{len(rows):,} rows · {len(headers)} columns")
 

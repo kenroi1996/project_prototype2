@@ -161,6 +161,16 @@ def build_portal_upload_stylesheet(accent: str) -> str:
                 color: #D97706;
                 font-size: 11px;
             }}
+            QPushButton#portalHistoryViewBtn {{
+                background-color: rgba(79, 70, 229, 0.10);
+                border: 1px solid rgba(79, 70, 229, 0.35);
+                border-radius: 7px; color: #4338CA;
+                font-size: 11px; font-weight: 600;
+                padding: 4px 14px; margin-right: 10px;
+            }}
+            QPushButton#portalHistoryViewBtn:hover {{
+                background-color: rgba(79, 70, 229, 0.20);
+            }}
             QMessageBox {{
                 background-color: #FFFFFF;
                 border: 1px solid #E5E7EF;

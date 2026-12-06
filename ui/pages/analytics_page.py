@@ -5,6 +5,7 @@ from PyQt6.QtWidgets import (
     QFrame, QScrollArea, QComboBox, QSizePolicy,
     QProgressBar, QToolTip, QGraphicsDropShadowEffect,
 )
+from ui.components.banner_title import BannerTitle
 from PyQt6.QtCore import Qt, QTimer, QMargins, QEasingCurve
 from PyQt6.QtGui import QColor, QFont, QPainter, QCursor
 from PyQt6.QtCharts import (
@@ -345,7 +346,7 @@ class AnalyticsPage(QWidget):
         hdr.setSpacing(14)
 
         tc  = QVBoxLayout(); tc.setSpacing(3)
-        t1  = QLabel("Analytics")
+        t1  = BannerTitle("Analytics")
         t1.setObjectName("header")
         t2  = QLabel("Gender, program, device and income · Municipality · Trends across terms")
         t2.setObjectName("subHeader")

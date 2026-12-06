@@ -5,6 +5,7 @@ from PyQt6.QtWidgets import (
     QFrame, QComboBox, QScrollArea, QStackedWidget,
     QSizePolicy, QProgressBar, QDialog, QMessageBox,
 )
+from ui.components.banner_title import BannerTitle
 from PyQt6.QtCore import Qt, QTimer
 
 from services.interventions_service import (
@@ -50,7 +51,7 @@ class InterventionsPage(QWidget):
         root.setContentsMargins(30, 24, 30, 24); root.setSpacing(16)
 
         hdr_row = QHBoxLayout(); tc = QVBoxLayout(); tc.setSpacing(3)
-        title = QLabel("AI Intervention Advisor")
+        title = BannerTitle("AI Intervention Advisor")
         title.setObjectName("header")
         sub = QLabel("Powered by Ollama  ·  " + SystemConfig.ollama_model() +
                      "  ·  Runs fully offline")

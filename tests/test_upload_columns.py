@@ -31,3 +31,12 @@ def test_sao_alias_counts_as_id():
 def test_mis_file_without_department_is_flagged():
     r = check_upload_columns("mis", ["ID_NO", "PROGRAM", "COLLEGE"])
     assert r["has_id"] and "DEPARTMENT" in r["missing"]
+
+
+def test_submit_summary_counts_id_problems():
+    from ui.dialogs.submit_summary_dialog import summarize
+    s = summarize("guidance", ["Student_ID", "entrance_exam_score"],
+                  [["23-01", "0.7"], ["23-02", ""], ["", "0.4"], ["23-02", "0.6"]])
+    assert s["id_column"] == "Student_ID"
+    assert (s["rows"], s["students"], s["no_id"], s["duplicates"]) == (4, 2, 1, 1)
+    assert ("entrance_exam_score", 1) in s["blanks"]

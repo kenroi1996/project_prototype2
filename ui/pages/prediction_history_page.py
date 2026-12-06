@@ -6,6 +6,7 @@ from PyQt6.QtWidgets import (
     QHeaderView, QAbstractItemView, QLineEdit,
     QStackedWidget, QGridLayout, QSizePolicy, QMessageBox,
 )
+from ui.components.banner_title import BannerTitle
 from PyQt6.QtCore import Qt, QThread, pyqtSignal
 from PyQt6.QtGui import QColor, QFont
 
@@ -346,7 +347,7 @@ class PredictionHistoryPage(QWidget):
         title_col = QVBoxLayout()
         title_col.setSpacing(4)
 
-        title = QLabel("Prediction History")
+        title = BannerTitle("Prediction History")
         title.setObjectName("header")
         sub = QLabel("Browse and restore past prediction runs from the database")
         sub.setObjectName("subHeader")

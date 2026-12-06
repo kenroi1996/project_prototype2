@@ -5,6 +5,7 @@ from PyQt6.QtWidgets import (
     QWidget, QLabel, QPushButton, QVBoxLayout, QHBoxLayout,
     QFrame, QScrollArea,
 )
+from ui.components.banner_title import BannerTitle
 from PyQt6.QtGui import QIcon
 from PyQt6.QtCore import QSize
 
@@ -92,9 +93,7 @@ class SettingsPage(QWidget):
         header.setObjectName("settingsHeader")
         header_lo = QVBoxLayout(header)
         header_lo.setContentsMargins(32, 24, 32, 20)
-        self._page_title = QLabel(self._TABS[0][1] if self._TABS else "Settings")
-        self._page_title.setStyleSheet(
-            "color: #374151; font-size:18px; font-weight:bold; background:transparent;")
+        self._page_title = BannerTitle(self._TABS[0][1] if self._TABS else "Settings")
         self._page_sub = QLabel("Manage accounts, roles, and access control")
         self._page_sub.setStyleSheet(
             "color: #6B7280; font-size:12px; background:transparent;")

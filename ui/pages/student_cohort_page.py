@@ -3,6 +3,7 @@ from PyQt6.QtWidgets import (
     QFrame, QLineEdit, QComboBox, QProgressBar, QGraphicsOpacityEffect,
     QGridLayout,
 )
+from ui.components.banner_title import BannerTitle
 from PyQt6.QtCore import Qt, QPropertyAnimation, QEasingCurve
 from PyQt6.QtGui import QIcon
 
@@ -469,7 +470,7 @@ class StudentCohortPage(PredictionMixin, QWidget):
         header_text_layout = QVBoxLayout()
         header_text_layout.setSpacing(5)
 
-        header = QLabel("Student Cohort Explorer")
+        header = BannerTitle("Student Cohort Explorer")
         header.setObjectName("header")
 
         self._ay_sub_lbl = QLabel(f"Academic Year {SystemConfig.academic_year()}")

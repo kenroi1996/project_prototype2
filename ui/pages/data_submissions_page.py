@@ -18,6 +18,7 @@ from PyQt6.QtWidgets import (
     QMessageBox, QPushButton, QTableWidget, QTableWidgetItem, QVBoxLayout,
     QWidget,
 )
+from ui.components.banner_title import BannerTitle
 
 from services.auth_service import AuthService
 from services.data_store import DataStore
@@ -67,7 +68,7 @@ class DataSubmissionsPage(QWidget):
         header = QFrame(); header.setObjectName("subHeaderCard")
         hl = QHBoxLayout(header); hl.setContentsMargins(24, 18, 24, 18)
         titles = QVBoxLayout(); titles.setSpacing(4)
-        title = QLabel("Data Submissions"); title.setObjectName("subTitle")
+        title = BannerTitle("Data Submissions")
         sub = QLabel("What each office has submitted for the merge. "
                      "Only Guidance accounts can open other offices' data.")
         sub.setObjectName("subSubtitle"); sub.setWordWrap(True)

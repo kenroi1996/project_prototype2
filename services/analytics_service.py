@@ -1,3 +1,4 @@
+
 from __future__ import annotations
 from services import warehouse_sql as W
 from PyQt6.QtCore import QThread, pyqtSignal

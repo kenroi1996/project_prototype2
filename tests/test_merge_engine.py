@@ -96,3 +96,17 @@ def test_unified_columns_are_all_present_in_every_row():
 
     assert result.headers == UNIFIED_COLUMNS
     assert len(result.rows[0]) == len(UNIFIED_COLUMNS)
+
+def test_extra_columns_are_kept_for_the_prediction():
+    """A column no unified column uses (e.g. a new model input) is carried
+    through under its own name, so the prediction can pick it."""
+    portals = {
+        "mis": {"headers": ["ID_NO", "PROGRAM"], "rows": [["23-01", "BSIT"]]},
+        "sao": {"headers": ["STUDENT_ID"], "rows": [["23-01"]]},
+        "guidance": {"headers": ["student_id", "residence_type"],
+                     "rows": [["23-01", "Boarding house"]]},
+        "registrar": {"headers": ["student_id"], "rows": [["23-01"]]},
+    }
+    result = MergeEngine.merge(portals)
+    assert result.headers[-1] == "residence_type"
+    assert result.rows[0][-1] == "Boarding house"

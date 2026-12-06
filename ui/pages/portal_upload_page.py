@@ -16,6 +16,7 @@ from PyQt6.QtWidgets import (
     QMessageBox,
     QTextEdit,
 )
+from ui.components.banner_title import BannerTitle
 from PyQt6.QtCore import Qt, QPropertyAnimation, QEasingCurve
 
 from ui.dialogs.portal_dataset_dialog import PortalDatasetDialog
@@ -45,7 +46,9 @@ class PortalUploadPage(QWidget):
         self._cleaned_rows = None
 
         # Dynamic state
-        self._upload_history = []  # List of (filename, meta, level, action)
+        # List of (filename, meta, level, action, view) where view is
+        # None or (term_key, term label) of saved data the entry can show.
+        self._upload_history = []
         self._last_updated = None
         
         self.setup_ui()
@@ -63,7 +66,8 @@ class PortalUploadPage(QWidget):
             return len(portal_data["rows"])
         if self._cleaned_rows is not None:
             return len(self._cleaned_rows)
-        return 0
+        # Nothing loaded on this computer: count what is saved this term.
+        return getattr(self, "_saved_count", 0)
 
     def _get_total(self):
         """Get total expected records for THIS portal only."""
@@ -77,6 +81,8 @@ class PortalUploadPage(QWidget):
         # Fallback to local cleaned rows if not yet saved to store
         if self._cleaned_rows:
             return len(self._cleaned_rows)
+        if getattr(self, "_saved_count", 0):
+            return self._saved_count
         
         # No data yet — return 1 to avoid division by zero
         return 1
@@ -107,6 +113,10 @@ class PortalUploadPage(QWidget):
         records = self._get_records()
         status = self._get_status()
         
+        if (getattr(self, "_saved_count", 0) and self._cleaned_rows is None
+                and not DataStore.get().get_portal(self._portal_key)):
+            return (f"{self._saved_count:,} students saved for "
+                    f"{SystemConfig.term_label()} · View Dataset to see them")
         if status == "Pending":
             return "Upload pending · No data loaded"
         elif status == "Complete":
@@ -140,7 +150,7 @@ class PortalUploadPage(QWidget):
         now = datetime.now()
         self._last_updated = now
         meta = f"{now.strftime('%b %d, %Y')} · {row_count:,} rows"
-        self._upload_history.insert(0, (filename, meta, level, action))
+        self._upload_history.insert(0, (filename, meta, level, action, None))
         # Keep only last 10 entries
         self._upload_history = self._upload_history[:10]
         self._refresh_history_ui()
@@ -172,15 +182,32 @@ class PortalUploadPage(QWidget):
         if conn is not None:
             try:
                 rows = SubmissionService.history(conn, self._portal_key, limit=10)
-                self._upload_history = [
-                    (r["file_name"] or "—",
-                     f"{r['submitted_at'].strftime('%b %d, %Y %I:%M %p')} · "
-                     f"{r['rows_submitted']:,} rows · {r['submitter_name'] or r['submitted_by'] or '—'}",
-                     # A deletion by the Guidance Office shows as a warning.
-                     *(("warning", "Deleted") if r.get("action") == "DELETE_UPLOAD"
-                       else ("success", self._submit_action_label())))
-                    for r in rows
-                ]
+                # The newest submission of each term can be viewed: the
+                # database keeps the current data per term, not a copy of
+                # every file. Not after Guidance deleted that term's data.
+                seen_terms = set()
+                history = []
+                for r in rows:
+                    deleted = r.get("action") == "DELETE_UPLOAD"
+                    term = r.get("term_key")
+                    view = None
+                    if term is not None and term not in seen_terms:
+                        seen_terms.add(term)
+                        if not deleted:
+                            sem = r.get("semester")
+                            view = (term, f"{'1st' if sem == 1 else '2nd'} Semester "
+                                          f"{r.get('academic_year') or ''}".strip())
+                    history.append((
+                        r["file_name"] or "—",
+                        f"{r['submitted_at'].strftime('%b %d, %Y %I:%M %p')} · "
+                        f"{r['rows_submitted']:,} rows · "
+                        f"{r['submitter_name'] or r['submitted_by'] or '—'}",
+                        # A deletion by the Guidance Office shows as a warning.
+                        *(("warning", "Deleted") if deleted
+                          else ("success", self._submit_action_label())),
+                        view,
+                    ))
+                self._upload_history = history
                 return
             except Exception as exc:
                 try:
@@ -218,6 +245,7 @@ class PortalUploadPage(QWidget):
 
     def _refresh_stats_ui(self):
         """Update all stat widgets with current dynamic values."""
+        self._saved_count = self._saved_rows()
         records = self._get_records()
         total = self._get_total()
         completeness = self._get_completeness()
@@ -281,7 +309,9 @@ class PortalUploadPage(QWidget):
             self._history_layout.addWidget(empty)
             return
         
-        for filename, meta, level, action in self._upload_history:
+        for entry in self._upload_history:
+            filename, meta, level, action = entry[:4]
+            view = entry[4] if len(entry) > 4 else None
             row = QFrame()
             row.setObjectName("portalHistoryRow")
             row_layout = QHBoxLayout(row)
@@ -305,6 +335,13 @@ class PortalUploadPage(QWidget):
             )
 
             row_layout.addLayout(left, 1)
+            if view:
+                vb = QPushButton("View")
+                vb.setObjectName("portalHistoryViewBtn")
+                vb.setCursor(Qt.CursorShape.PointingHandCursor)
+                vb.setToolTip(f"View the data saved for {view[1]}")
+                vb.clicked.connect(lambda _, v=view: self._view_saved(*v))
+                row_layout.addWidget(vb, 0, Qt.AlignmentFlag.AlignVCenter)
             row_layout.addWidget(status_lbl, 0, Qt.AlignmentFlag.AlignVCenter)
             self._history_layout.addWidget(row)
 
@@ -324,8 +361,49 @@ class PortalUploadPage(QWidget):
         return None
 
     def _update_dataset_action_buttons(self):
-        has_data = self._get_loaded_dataset() is not None
+        # View works for a file loaded now, or for data already saved in
+        # the database for the current term (e.g. after signing in again).
+        has_data = self._get_loaded_dataset() is not None or self._saved_rows() > 0
         self._view_dataset_btn.setEnabled(has_data)
+
+    def _saved_rows(self) -> int:
+        """Students saved in the database for this office this term."""
+        from services.submission_service import SubmissionService
+        conn = DataStore.get().db_conn
+        if conn is None:
+            return 0
+        try:
+            return SubmissionService.rows_in_term(conn, self._portal_key)
+        except Exception:
+            try:
+                conn.rollback()
+            except Exception:
+                pass
+            return 0
+
+    def _view_saved(self, term_key: int | None = None, term_label: str = "") -> None:
+        """Show the data saved in the database for this office and term
+        (the current term when term_key is None), read-only."""
+        try:
+            with self._get_db_service() as db:
+                data = db.pull_data(self._portal_key, term_key=term_key)
+        except Exception as exc:
+            QMessageBox.warning(self, "Could Not Load", f"The saved data could not be read.\n\n{exc}")
+            return
+        if not data.get("success") or not data.get("rows"):
+            QMessageBox.information(
+                self, "No Saved Data",
+                f"Nothing is saved for {term_label or SystemConfig.term_label()}.")
+            return
+        PortalDatasetDialog(
+            portal_title=f"{self.config['title']} · saved data, "
+                         f"{term_label or SystemConfig.term_label()}",
+            headers=data["headers"],
+            rows=data["rows"],
+            accent=self.config["accent"],
+            readonly=True,
+            parent=self,
+        ).exec()
 
     def _sync_dataset_state(self, headers: list, rows: list):
         """Update in-memory state, DataStore, and portal UI labels."""
@@ -416,11 +494,8 @@ class PortalUploadPage(QWidget):
     def _on_view_dataset(self):
         data = self._get_loaded_dataset()
         if not data:
-            QMessageBox.information(
-                self,
-                "No Dataset",
-                "Upload a dataset before viewing.",
-            )
+            # Nothing loaded on this computer: show what is saved.
+            self._view_saved()
             return
 
         headers, rows = data
@@ -678,7 +753,7 @@ class PortalUploadPage(QWidget):
         header_text_layout = QVBoxLayout()
         header_text_layout.setSpacing(5)
 
-        header = QLabel(cfg["title"])
+        header = BannerTitle(cfg["title"])
         header.setObjectName("header")
 
         self._ay_sub_lbl = QLabel(f"Academic Year {SystemConfig.academic_year()}")

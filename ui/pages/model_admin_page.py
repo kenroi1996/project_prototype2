@@ -17,6 +17,7 @@ from PyQt6.QtWidgets import (
     QHeaderView, QLabel, QMessageBox, QPushButton, QTableWidget,
     QTableWidgetItem, QVBoxLayout, QWidget,
 )
+from ui.components.banner_title import BannerTitle
 
 from services import model_bundle
 from services.auth_service import AuthService
@@ -146,7 +147,7 @@ class ModelAdminPage(QWidget):
         header = QFrame(); header.setObjectName("maCard")
         hl = QHBoxLayout(header); hl.setContentsMargins(24, 18, 24, 18)
         t = QVBoxLayout(); t.setSpacing(4)
-        title = QLabel("Model Administration"); title.setObjectName("maTitle")
+        title = BannerTitle("Model Administration")
         sub = QLabel("The prediction model is built in the study notebooks and "
                      "registered here. The app never trains a model.")
         sub.setObjectName("maSub"); sub.setWordWrap(True)

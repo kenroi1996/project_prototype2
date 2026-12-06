@@ -72,8 +72,12 @@ _SUB_SELECT = """
            (a.metadata->>'rows_in_table')::int     AS rows_in_table,
            u.username                              AS submitted_by,
            u.full_name                             AS submitter_name,
-           a.log_timestamp                         AS submitted_at
+           a.log_timestamp                         AS submitted_at,
+           (a.metadata->>'term_key')::int          AS term_key,
+           t.academic_year, t.semester
     FROM   public.activity_log a
+    LEFT JOIN public.dim_academic_term t
+           ON t.term_key = (a.metadata->>'term_key')::int
     LEFT JOIN public.users u ON u.user_id = a.user_id
     WHERE  a.action IN ('UPLOAD', 'DELETE_UPLOAD') AND a.entity_type = 'SUBMISSION'
 """
