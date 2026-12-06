@@ -84,18 +84,25 @@ def test_mis_master_data_is_never_overwritten_by_other_portals():
     assert row["Program"] == "BSIT"
 
 
-def test_unified_columns_are_all_present_in_every_row():
-    mis = _portal(["ID_NO"], [["2024-001"]])
-    sao = _portal(["STUDENT_ID"], [["2024-001"]])
-    guidance = _portal(["student_id"], [["2024-001"]])
-    registrar = _portal(["student_id"], [["2024-001"]])
+def test_columns_without_any_data_are_left_out():
+    """Only columns some office filled reach the Clean Data Center."""
+    mis = _portal(["ID_NO", "PROGRAM", "RELIGION"], [["2024-001", "BSIT", ""],
+                                                     ["2024-002", "BSHM", ""]])
+    sao = _portal(["STUDENT_ID"], [["2024-001"], ["2024-002"]])
+    guidance = _portal(["student_id", "residence_type"], [["2024-001", ""], ["2024-002", "Own"]])
+    registrar = _portal(["student_id"], [["2024-001"], ["2024-002"]])
 
     result = MergeEngine.merge({
         "mis": mis, "sao": sao, "guidance": guidance, "registrar": registrar,
     })
 
-    assert result.headers == UNIFIED_COLUMNS
-    assert len(result.rows[0]) == len(UNIFIED_COLUMNS)
+    assert result.headers[0] == "Student_ID"
+    assert "Program" in result.headers and "residence_type" in result.headers
+    assert "Religion" not in result.headers and "HS_GPA" not in result.headers
+    assert "Religion" in result.report.empty_columns
+    assert all(len(r) == len(result.headers) for r in result.rows)
+    assert set(result.headers) <= set(UNIFIED_COLUMNS) | {"residence_type"}
+
 
 def test_extra_columns_are_kept_for_the_prediction():
     """A column no unified column uses (e.g. a new model input) is carried
@@ -110,3 +117,20 @@ def test_extra_columns_are_kept_for_the_prediction():
     result = MergeEngine.merge(portals)
     assert result.headers[-1] == "residence_type"
     assert result.rows[0][-1] == "Boarding house"
+
+
+def test_columns_already_named_like_unified_columns_keep_their_data():
+    """Regression: 'Program', 'Sex_code', 'Internet_Access'... (the unified
+    names themselves) used to come out empty because only aliases matched."""
+    mis = _portal(["Student_ID", "Program", "Sex_code", "program"],
+                  [["23-01", "BSIT", "Male", "BSIT"]])
+    sao = _portal(["Student_ID", "TES_Award_No"], [["23-01", "07032-2022"]])
+    guidance = _portal(["Student_ID", "Internet_Access"], [["23-01", "Yes"]])
+    registrar = _portal(["Student_ID", "Entrance_Exam_Score"], [["23-01", "76"]])
+    result = MergeEngine.merge({"mis": mis, "sao": sao,
+                                "guidance": guidance, "registrar": registrar})
+    row = dict(zip(result.headers, result.rows[0]))
+    assert (row["Program"], row["Sex_code"], row["Internet_Access"],
+            row["Entrance_Exam_Score"], row["TES_Award_No"], row["TES_Grantee"]) == \
+           ("BSIT", "Male", "Yes", "76", "07032-2022", "Yes")
+    assert "program" not in result.headers          # folded into Program

@@ -58,6 +58,11 @@ UNIFIED_FEATURE_MAP: dict[str, list[str]] = {
 UNIFIED_COLUMNS = list(UNIFIED_FEATURE_MAP.keys())
 
 
+def _key(name) -> str:
+    """Column name compared ignoring case, spaces, dashes and underscores."""
+    return "".join(ch for ch in str(name).lower() if ch.isalnum())
+
+
 # =====================================
 # MERGE ENGINE
 # =====================================
@@ -133,13 +138,15 @@ class MergeEngine:
         # Columns no unified column uses (e.g. a new model input such as
         # residence type) are carried through under their own names, so
         # the prediction can pick whatever the active model needs.
-        known = {a for aliases in UNIFIED_FEATURE_MAP.values() for a in aliases}
-        known |= {"TES_Grantee"}
+        # (Matched ignoring case, spaces and underscores, so "program" and
+        # "PROGRAM" both feed Program instead of showing up twice.)
+        known = {_key(a) for u, aliases in UNIFIED_FEATURE_MAP.items()
+                 for a in (u, *aliases)}
         extras: list[str] = []
         for key in ("mis", "sao", "guidance", "registrar"):
             for h in portals[key]["headers"]:
-                if (h not in known and h != id_cols[key] and h not in extras
-                        and h not in UNIFIED_FEATURE_MAP):
+                if (_key(h) not in known and h != id_cols[key]
+                        and _key(h) not in {_key(e) for e in extras}):
                     extras.append(h)
 
         # ── Merge rows ───────────────────────────────────────────────
@@ -182,15 +189,35 @@ class MergeEngine:
             row += [str(merged.get(c, "") or "").strip() for c in extras]
             unified_rows.append(row)
 
+        headers = UNIFIED_COLUMNS + extras
+        headers, unified_rows, dropped = cls._drop_empty_columns(headers, unified_rows)
+
         report = MergeReport(
             total_master    = len(master_ids),
             total_merged    = len(unified_rows),
             unmatched       = unmatched,
             id_columns      = id_cols,
             errors          = [],
+            empty_columns   = dropped,
         )
 
-        return MergeResult(UNIFIED_COLUMNS + extras, unified_rows, report)
+        return MergeResult(headers, unified_rows, report)
+
+    @staticmethod
+    def _drop_empty_columns(headers: list[str], rows: list[list[str]]):
+        """Leave out columns no office filled for any student (e.g. HS_GPA
+        when no upload has it), so the Clean Data Center and the merged view
+        show only columns with data. Student_ID always stays. Returns
+        (headers, rows, dropped_names)."""
+        keep = [i for i, h in enumerate(headers)
+                if i == 0 or h == "Student_ID"
+                or any(i < len(r) and str(r[i] or "").strip() for r in rows)]
+        dropped = [h for i, h in enumerate(headers) if i not in set(keep)]
+        if not dropped:
+            return headers, rows, []
+        return ([headers[i] for i in keep],
+                [[r[i] if i < len(r) else "" for i in keep] for r in rows],
+                dropped)
 
     # ------------------------------------------------------------------
     # Helpers
@@ -242,14 +269,22 @@ class MergeEngine:
 
     @staticmethod
     def _map_to_unified(merged: dict[str, str]) -> list[str]:
-        """Map a merged record dict to a row in UNIFIED_COLUMNS order."""
+        """Map a merged record dict to a row in UNIFIED_COLUMNS order.
+
+        A unified column takes its value from a column with its own name
+        ("Program") or one of its aliases ("PROGRAM", "program_code"), tried
+        exactly first, then ignoring case, spaces and underscores."""
+        by_key: dict[str, str] = {}
+        for col, val in merged.items():
+            if str(val or "").strip():
+                by_key.setdefault(_key(col), str(val).strip())
         row = []
         for unified_col, aliases in UNIFIED_FEATURE_MAP.items():
-            value = ""
-            for alias in aliases:
-                if alias in merged and merged[alias].strip():
-                    value = merged[alias].strip()
-                    break
+            names = [unified_col, *aliases]
+            value = next((merged[n].strip() for n in names
+                          if n in merged and str(merged[n] or "").strip()), "")
+            if not value:
+                value = next((by_key[_key(n)] for n in names if _key(n) in by_key), "")
             row.append(value)
         return row
 
@@ -285,7 +320,9 @@ class MergeReport:
         unmatched:     dict      = None,
         id_columns:    dict      = None,
         errors:        list[str] = None,
+        empty_columns: list[str] = None,
     ):
+        self.empty_columns = empty_columns or []   # left out: no data at all
         self.total_master  = total_master
         self.total_merged  = total_merged
         self.unmatched     = unmatched or {}

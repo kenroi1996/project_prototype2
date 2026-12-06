@@ -746,12 +746,18 @@ class PredictionPage(PredictionMixin, QWidget):
             f"✓  {r.total_merged:,} students  ·  {len(result.headers)} columns  ·  "
             f"Coverage {r.coverage_pct:.0f}%"
         )
+        if r.empty_columns:
+            report_text += f"  ·  {len(r.empty_columns)} empty column(s) left out"
         if any(r.unmatched.values()):
             parts = [f"{PORTAL_CONFIG[k]['label']}: {v:,} unmatched"
                      for k, v in r.unmatched.items() if v]
             report_text += f"  ·  {',  '.join(parts)}"
 
         self._merge_report_lbl.setText(report_text)
+        if r.empty_columns:
+            self._merge_report_lbl.setToolTip(
+                "Left out because no office uploaded data for them:\n"
+                + ", ".join(r.empty_columns))
         self._merge_report_lbl.show()
 
         DataStore.get().add_activity(
