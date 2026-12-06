@@ -242,7 +242,22 @@ CREATE TABLE IF NOT EXISTS public.stg_office_upload (
     uploaded_at TIMESTAMP   NOT NULL DEFAULT now(),
     CONSTRAINT uq_stg_office_term_student UNIQUE (office, term_key, student_id)
 );
+
+-- School years the MIS Office has opened (Settings > School Years). The
+-- year pickers list these. Kept apart from dim_academic_term on purpose:
+-- the current term is the latest dim_academic_term row, so opening a
+-- future year here must not move it.
+CREATE TABLE IF NOT EXISTS public.school_year (
+    academic_year VARCHAR(20) PRIMARY KEY,
+    added_by      INT         REFERENCES public.users (user_id)
+                              ON UPDATE CASCADE ON DELETE SET NULL,
+    added_at      TIMESTAMP   NOT NULL DEFAULT now()
+);
 """
+
+# Years offered before the list could be managed; seeded once so the
+# pickers are never empty on an existing database.
+DEFAULT_SCHOOL_YEARS = ("2022-2023", "2023-2024", "2024-2025", "2025-2026", "2026-2027")
 
 # Tables from the previous schema. If any of these exist, the database has
 # not been moved to the new design yet.
@@ -299,6 +314,15 @@ def ensure_schema(conn) -> None:
                     "(risk_level_id, risk_label, min_score, max_score, description, color_hex) "
                     "VALUES (%s, %s, %s, %s, %s, %s) ON CONFLICT (risk_level_id) DO NOTHING",
                     (rid, label, lo, hi, desc, colour))
+            # First run only: start the school-year list from the years
+            # already used plus the ones the pickers used to offer.
+            cur.execute("SELECT COUNT(*) FROM public.school_year")
+            if cur.fetchone()[0] == 0:
+                cur.execute(
+                    "INSERT INTO public.school_year (academic_year) "
+                    "SELECT DISTINCT academic_year FROM public.dim_academic_term "
+                    "UNION SELECT unnest(%s::text[]) "
+                    "ON CONFLICT DO NOTHING", (list(DEFAULT_SCHOOL_YEARS),))
         conn.commit()
     except Exception:
         conn.rollback()

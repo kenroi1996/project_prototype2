@@ -110,7 +110,24 @@ class PredictionPage(PredictionMixin, QWidget):
 
         self._init_wizard_state()
 
+    def _fill_school_years(self):
+        """The school years opened by the MIS Office (newest last), keeping
+        the current choice when the list is refreshed."""
+        from services.school_year_service import SchoolYearService
+        combo = self._academic_year_combo
+        keep = combo.currentText() or SystemConfig.academic_year()
+        years = SchoolYearService.years(DataStore.get().db_conn)
+        if keep and keep not in years:
+            years = sorted(years + [keep])
+        combo.blockSignals(True)
+        combo.clear()
+        combo.addItems(years)
+        combo.setCurrentText(keep)
+        combo.blockSignals(False)
+
     def _on_store_updated(self, key: str):
+        if key in ("school_years", "db_connected", "all") and hasattr(self, "_academic_year_combo"):
+            self._fill_school_years()
         if key in ("system_config", "all"):
             if hasattr(self, "_header_card"):
                 self._header_card.refresh_term_label()
@@ -268,9 +285,7 @@ class PredictionPage(PredictionMixin, QWidget):
         ay_col.addWidget(input_label("Academic Year"))
         self._academic_year_combo = QComboBox()
         self._academic_year_combo.setObjectName("predTermCombo")
-        for ay in ["2022-2023", "2023-2024", "2024-2025", "2025-2026", "2026-2027"]:
-            self._academic_year_combo.addItem(ay)
-        self._academic_year_combo.setCurrentText(SystemConfig.academic_year())
+        self._fill_school_years()
         ay_col.addWidget(self._academic_year_combo)
 
         sem_col = QVBoxLayout()

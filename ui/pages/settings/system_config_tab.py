@@ -23,6 +23,21 @@ class _SystemConfigTab(QWidget):
         super().__init__()
         self._loader: _ConfigLoader | None = None
         self._setup_ui()
+        DataStore.get().add_listener(self._on_store)
+
+    def _on_store(self, key: str):
+        """School years opened or removed by the MIS Office."""
+        if key not in ("school_years", "db_connected", "all"):
+            return
+        from services.school_year_service import SchoolYearService
+        keep = self._def_ay.currentText()
+        years = SchoolYearService.years(DataStore.get().db_conn)
+        if keep and keep not in years:
+            years = sorted(years + [keep])
+        self._def_ay.blockSignals(True)
+        self._def_ay.clear(); self._def_ay.addItems(years)
+        self._def_ay.setCurrentText(keep)
+        self._def_ay.blockSignals(False)
 
     def _setup_ui(self):
         root = QVBoxLayout(self)
@@ -41,10 +56,9 @@ class _SystemConfigTab(QWidget):
 
         self._inst_name = _input("Institution name")
         self._inst_name.setText(_DEFAULT_INSTITUTION)
-        self._def_ay = _combo(
-            ["2022-2023", "2023-2024", "2024-2025", "2025-2026", "2026-2027"]
-        )
-        self._def_ay.setCurrentText(_DEFAULT_AY)
+        from services.school_year_service import SchoolYearService
+        self._def_ay = _combo(SchoolYearService.years(DataStore.get().db_conn))
+        self._def_ay.setCurrentText(SystemConfig.academic_year() or _DEFAULT_AY)
         self._def_sem = _combo(["1st Semester", "2nd Semester"])
 
         for col, (lbl, w) in enumerate([
@@ -135,7 +149,10 @@ class _SystemConfigTab(QWidget):
 
     def _on_config_loaded(self, cfg: dict):
         if "institution_name"       in cfg: self._inst_name.setText(cfg["institution_name"])
-        if "default_academic_year"  in cfg: self._def_ay.setCurrentText(cfg["default_academic_year"])
+        if "default_academic_year"  in cfg:
+            if self._def_ay.findText(cfg["default_academic_year"]) < 0:
+                self._def_ay.addItem(cfg["default_academic_year"])
+            self._def_ay.setCurrentText(cfg["default_academic_year"])
         if "default_semester"       in cfg:
             self._def_sem.setCurrentIndex(0 if cfg["default_semester"] == "1" else 1)
         # The loader also refreshes SystemConfig's cache; read the cutoffs

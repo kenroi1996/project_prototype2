@@ -4,6 +4,7 @@ from PyQt6.QtWidgets import (
     QHBoxLayout,
     QLabel,
     QFrame,
+    QGraphicsDropShadowEffect,
 )
 
 from PyQt6.QtCore import (
@@ -109,10 +110,10 @@ class LoadingOverlay(QWidget):
     # ------------------------------------------------------------------
 
     def _build_ui(self):
-        # Semi-transparent dark backdrop
+        # Light dimmed backdrop: the page stays faintly visible behind it.
         self.setStyleSheet("""
             LoadingOverlay {
-                background-color: #FFFFFF;
+                background-color: rgba(17, 24, 39, 0.28);
             }
         """)
 
@@ -122,19 +123,26 @@ class LoadingOverlay(QWidget):
         # Frosted card
         card = QFrame()
         card.setObjectName("overlayCard")
-        card.setFixedWidth(260)
+        # Wide enough for the longest step title on one line.
+        card.setFixedWidth(380)
         card.setStyleSheet("""
             #overlayCard {
                 background-color: #FFFFFF;
-                border: 1px solid rgba(79, 70, 229, 0.25);
+                border: 1px solid rgba(79, 70, 229, 0.30);
                 border-radius: 16px;
             }
         """)
+        shadow = QGraphicsDropShadowEffect(card)
+        shadow.setBlurRadius(40)
+        shadow.setOffset(0, 10)
+        shadow.setColor(QColor(17, 24, 39, 90))
+        card.setGraphicsEffect(shadow)
 
         card_layout = QVBoxLayout(card)
-        card_layout.setContentsMargins(32, 36, 32, 36)
-        card_layout.setSpacing(20)
-        card_layout.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        card_layout.setContentsMargins(28, 32, 28, 30)
+        card_layout.setSpacing(16)
+        # No layout alignment here: it would shrink the word-wrapped labels
+        # to their narrowest width. The labels centre their own text.
 
         # Spinner
         spinner_row = QHBoxLayout()
@@ -146,9 +154,10 @@ class LoadingOverlay(QWidget):
         # Primary message
         self._label = QLabel("Running Prediction...")
         self._label.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self._label.setWordWrap(True)
         self._label.setStyleSheet("""
-            color: #374151;
-            font-size: 14px;
+            color: #111827;
+            font-size: 15px;
             font-weight: 600;
             background: transparent;
         """)
@@ -158,6 +167,8 @@ class LoadingOverlay(QWidget):
         self._sub_label = QLabel("Analyzing student records")
         self._sub_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self._sub_label.setWordWrap(True)
+        # Room for two lines so the card does not jump as the text changes.
+        self._sub_label.setMinimumHeight(36)
         self._sub_label.setStyleSheet("""
             color: #6B7280;
             font-size: 12px;
@@ -186,13 +197,12 @@ class LoadingOverlay(QWidget):
         """Update the primary and optional secondary message."""
         self._label.setText(message)
         if sub_message:
-            self._sub_label.setText(sub_message)
-            self._dot_messages = [
-                sub_message,
-                sub_message + ".",
-                sub_message + "..",
-                sub_message + "...",
-            ]
+            # Step texts may already end in "…" or "...": strip it so the
+            # animated dots do not stack up ("demographics....").
+            base = sub_message.rstrip().rstrip(".…").rstrip()
+            self._sub_label.setText(base)
+            self._dot_messages = [base, base + ".", base + "..", base + "..."]
+            self._dot_index = 0
 
     def show(self):
         self._resize_to_parent()

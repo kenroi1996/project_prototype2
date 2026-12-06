@@ -6,7 +6,7 @@ User" actor): their own office's upload page with its submission history
 (FR3, FR4) and their account security settings (FR2).
 
 The MIS Office also gets User Accounts (FR5), the Activity Log (FR6) and
-Model Bundles (FR7).
+Model Bundles (FR7) and School Years (open or remove a school year).
 
 No risk results, no other office's data, no merge or prediction. Those
 belong to the Guidance window.
@@ -92,6 +92,10 @@ class OfficePortalWindow(_Bg):
             _PAGE_IDX["User Accounts"] = (1, "User Management")
             _PAGE_IDX["Activity Log"]  = (1, "Activity Logs")
             _PAGE_IDX["Model Bundles"] = (2, None)
+            from ui.pages.school_years_page import SchoolYearsPage
+            self.school_years_page = SchoolYearsPage()
+            pages.append(self.school_years_page)
+            _PAGE_IDX["School Years"] = (3, None)
         for page in pages:
             self.stacked_widget.addWidget(self._scrollable(page))
 
@@ -109,6 +113,7 @@ class OfficePortalWindow(_Bg):
             nav.add_item("User Accounts", "User Accounts", "cohort")
             nav.add_item("Activity Log",  "Activity Log",  "history")
             nav.add_item("Model Bundles", "Model Bundles", "model")
+            nav.add_item("School Years",  "School Years",  "calendar")
         nav.add_section("Account")
         nav.add_item("Settings", "Settings", "settings")
         nav.finish()

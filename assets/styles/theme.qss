@@ -957,16 +957,17 @@
 
             #predInput {
                 background-color: #FFFFFF;
-                border: 1px solid #E5E7EF;
+                border: 1px solid #C3C8DA;
                 border-radius: 8px;
-                color: white;
+                color: #111827;
                 font-size: 13px;
                 padding: 10px 14px;
                 selection-background-color: #4F46E5;
             }
             #predInput:focus {
-                border: 1px solid rgba(79, 70, 229, 0.5);
-                background-color: #F3F4F8;
+                border: 1px solid #4F46E5;
+                background-color: #FFFFFF;
+                color: #111827;
             }
 
             #predPortalTile {

@@ -188,6 +188,18 @@ CREATE TABLE IF NOT EXISTS public.stg_office_upload (
     CONSTRAINT uq_stg_office_term_student UNIQUE (office, term_key, student_id)
 );
 
+-- School years the MIS Office has opened (Settings > School Years). The
+-- year pickers list these. Kept apart from dim_academic_term on purpose:
+-- the current term is the latest dim_academic_term row, so opening a
+-- future year here must not move it.
+CREATE TABLE IF NOT EXISTS public.school_year (
+    academic_year VARCHAR(20) PRIMARY KEY,
+    added_by      INT         REFERENCES public.users (user_id)
+                              ON UPDATE CASCADE ON DELETE SET NULL,
+    added_at      TIMESTAMP   NOT NULL DEFAULT now()
+);
+
+
 INSERT INTO public.roles VALUES (1, 'admin', 'Guidance Admin: prediction, dashboard, interventions') ON CONFLICT DO NOTHING;
 INSERT INTO public.roles VALUES (2, 'counselor', 'Guidance Counselor: same features as the Guidance Admin') ON CONFLICT DO NOTHING;
 INSERT INTO public.roles VALUES (3, 'mis', 'MIS Office: uploads, user accounts, activity log, model bundles') ON CONFLICT DO NOTHING;
@@ -196,4 +208,9 @@ INSERT INTO public.roles VALUES (5, 'registrar', 'Office of the Registrar: uploa
 INSERT INTO public.dim_risk_level VALUES (1, 'Low', 0.0, 0.503, 'Below the Moderate cut-off', '#16A34A') ON CONFLICT DO NOTHING;
 INSERT INTO public.dim_risk_level VALUES (2, 'Moderate', 0.503, 0.59, 'Between the Moderate and High cut-offs', '#D97706') ON CONFLICT DO NOTHING;
 INSERT INTO public.dim_risk_level VALUES (3, 'High', 0.59, 1.0, 'At or above the High cut-off', '#DC2626') ON CONFLICT DO NOTHING;
+INSERT INTO public.school_year (academic_year) VALUES ('2022-2023') ON CONFLICT DO NOTHING;
+INSERT INTO public.school_year (academic_year) VALUES ('2023-2024') ON CONFLICT DO NOTHING;
+INSERT INTO public.school_year (academic_year) VALUES ('2024-2025') ON CONFLICT DO NOTHING;
+INSERT INTO public.school_year (academic_year) VALUES ('2025-2026') ON CONFLICT DO NOTHING;
+INSERT INTO public.school_year (academic_year) VALUES ('2026-2027') ON CONFLICT DO NOTHING;
 COMMIT;
