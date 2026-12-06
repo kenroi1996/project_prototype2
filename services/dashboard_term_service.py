@@ -367,6 +367,7 @@ class DashboardTermService(QObject):
         Does nothing if already running.
         """
         if self._list_worker is not None:
+            self._list_again = True      # re-read once this one finishes
             return
 
         self.busy_changed.emit(True)
@@ -386,7 +387,11 @@ class DashboardTermService(QObject):
         if not academic_year or academic_year in ("No data", "Loading…", "Error"):
             return
         if self._data_worker is not None:
-            return   # already loading — let it finish
+            # Already loading: remember the newest request and run it
+            # when the current load finishes (the user may change year
+            # and semester in quick succession).
+            self._pending_term = (academic_year, semester)
+            return
 
         self.busy_changed.emit(True)
         self._data_worker = _TermDataWorker(academic_year, semester)
@@ -427,6 +432,10 @@ class DashboardTermService(QObject):
         self._list_worker = None
         if worker is not None:
             worker.deleteLater()
+        if getattr(self, "_list_again", False):
+            self._list_again = False
+            self.load_term_list()
+            return
         self._emit_idle_if_done()
 
     def _clear_data_worker(self) -> None:
@@ -434,6 +443,11 @@ class DashboardTermService(QObject):
         self._data_worker = None
         if worker is not None:
             worker.deleteLater()
+        pending = getattr(self, "_pending_term", None)
+        if pending:
+            self._pending_term = None
+            self.load_term_data(*pending)
+            return
         self._emit_idle_if_done()
 
     def _emit_idle_if_done(self) -> None:

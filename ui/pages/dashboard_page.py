@@ -69,6 +69,16 @@ class DashboardPage(PredictionMixin, QWidget):
 
         self._interv_loader: _InterventionRateLoader | None = None
 
+        # Auto-load: the newest term's data loads by itself on open, when a
+        # new term appears (a new prediction run), and when the user picks
+        # another term. No "Load Term" click needed.
+        self._terms: list = []
+        self._auto_term: tuple | None = None   # term last loaded from the DB
+        self._follow_newest = True             # user has not picked an older term
+        self._term_ay_combo.currentIndexChanged.connect(self._on_term_picked)
+        self._term_sem_combo.currentIndexChanged.connect(self._on_term_picked)
+        self._term_load_btn.setVisible(False)
+
         DataStore.get().add_listener(self._on_store_updated)
         QTimer.singleShot(200, self._load_on_open)
 
@@ -305,7 +315,11 @@ class DashboardPage(PredictionMixin, QWidget):
     # ── Term service slots ────────────────────────────────────────────────────
 
     def _on_terms_loaded(self, terms: list) -> None:
+        prev = (self._term_ay_combo.currentText().strip(),
+                self._term_sem_combo.currentIndex() + 1)
+        self._terms = [(str(a), int(s)) for a, s in terms]
         self._term_ay_combo.blockSignals(True)
+        self._term_sem_combo.blockSignals(True)
         self._term_ay_combo.clear()
 
         if not terms:
@@ -314,22 +328,48 @@ class DashboardPage(PredictionMixin, QWidget):
             self._term_load_btn.setEnabled(False)
             self._term_status_lbl.setText("No saved predictions in database.")
             self._term_ay_combo.blockSignals(False)
+            self._term_sem_combo.blockSignals(False)
+            self._auto_term = None
             return
 
         seen = []
-        for ay, _ in terms:
+        for ay, _ in self._terms:
             if ay not in seen:
                 seen.append(ay)
         self._term_ay_combo.addItems(seen)
 
-        ay, sem = terms[0]
-        self._term_ay_combo.setCurrentText(ay)
-        self._term_sem_combo.setCurrentIndex(sem - 1)
+        # Newest term, unless the user chose an older one that still exists.
+        target = self._terms[0]
+        if not self._follow_newest and prev in self._terms:
+            target = prev
+        self._term_ay_combo.setCurrentText(target[0])
+        self._term_sem_combo.setCurrentIndex(target[1] - 1)
 
         self._term_ay_combo.setEnabled(True)
         self._term_load_btn.setEnabled(True)
         self._term_status_lbl.setText(f"{len(terms)} term(s) available")
         self._term_ay_combo.blockSignals(False)
+        self._term_sem_combo.blockSignals(False)
+
+        # Load it unless it is already the term on screen. (Loading a term
+        # broadcasts "predictions", which re-reads this list; the check
+        # stops that from loading again.)
+        if target != self._auto_term:
+            self._auto_term = target
+            self._term_svc.load_term_data(*target)
+
+    def _on_term_picked(self, *_):
+        """The user chose a term: load it right away."""
+        ay = self._term_ay_combo.currentText().strip()
+        sem = self._term_sem_combo.currentIndex() + 1
+        if not self._terms or (ay, sem) == self._auto_term:
+            return
+        if (ay, sem) not in self._terms:
+            self._term_status_lbl.setText(f"No predictions for {self._term_sem_combo.currentText()} {ay}")
+            return
+        self._follow_newest = (ay, sem) == self._terms[0]
+        self._auto_term = (ay, sem)
+        self._term_svc.load_term_data(ay, sem)
 
     def _on_terms_error(self, message: str) -> None:
         self._term_ay_combo.clear()
@@ -344,6 +384,14 @@ class DashboardPage(PredictionMixin, QWidget):
         self._term_load_btn.setEnabled(
             not is_busy and self._term_ay_combo.isEnabled())
         self._term_load_btn.setText("Loading…" if is_busy else "Load Term")
+        # The button is hidden (terms load by themselves); say it here.
+        if is_busy:
+            self._term_status_lbl.setText("Loading…")
+        elif self._auto_term:
+            ay, sem = self._auto_term
+            self._term_status_lbl.setText(
+                f"Showing {'1st' if sem == 1 else '2nd'} Semester {ay}"
+                f"  ·  {len(self._terms)} term(s) saved")
 
     def _on_term_load_clicked(self) -> None:
         ay  = self._term_ay_combo.currentText().strip()
@@ -352,6 +400,7 @@ class DashboardPage(PredictionMixin, QWidget):
 
     def _on_term_result_error(self, message: str) -> None:
         self._term_status_lbl.setText(f"⚠  Load failed: {message}")
+        self._auto_term = None          # try again on the next visit
 
     # ── Cross-filtering ───────────────────────────────────────────────────────
 
@@ -852,6 +901,11 @@ class DashboardPage(PredictionMixin, QWidget):
         super().showEvent(event)
         if hasattr(self, "_coverage_cards"):
             self._refresh_coverage()
+        # Predictions saved since the last visit (here or on another
+        # computer) appear by themselves: re-read the term list, which
+        # loads the newest term if it is new.
+        if hasattr(self, "_term_svc"):
+            self._term_svc.load_term_list()
 
     def _submitted_portals(self) -> dict | None:
         """Each office's data saved in the database for the current term

@@ -329,7 +329,20 @@ class AnalyticsPage(QWidget):
         self._data:        dict                = {}
         self._muni_rows_all: list              = []   # unfiltered-by-distance cache
         self._first_show:  bool               = True   # tracks initial visit
+        self._stale:       bool               = False  # new predictions while hidden
+        # Data loads by itself: when the page opens, when a filter changes,
+        # and when a new prediction run is saved (DataStore "predictions").
+        self._load_timer = QTimer(self)
+        self._load_timer.setSingleShot(True)
+        self._load_timer.setInterval(250)          # one load for quick changes
+        self._load_timer.timeout.connect(self._load)
         self._setup_ui()
+        for combo in (self._ay_combo, self._sem_combo, self._risk_combo,
+                      self._gender_combo, self._college_combo, self._program_combo):
+            combo.currentIndexChanged.connect(self._schedule_load)
+        # The Load button is no longer needed: every change loads by itself.
+        self._load_btn.setVisible(False)
+        DataStore.get().add_listener(self._on_store_changed)
         QTimer.singleShot(200, self._load_terms)
 
     # ══════════════════════════════════════════════════════════════════
@@ -658,6 +671,7 @@ class AnalyticsPage(QWidget):
         genders  = payload.get("genders", [])
 
         self._ay_combo.blockSignals(True)
+        prev_ay = self._ay_combo.currentText() or "All Terms"
         self._ay_combo.clear()
         self._ay_combo.addItem("All Terms", userData=("", 0))
         seen = []
@@ -665,6 +679,8 @@ class AnalyticsPage(QWidget):
             if ay not in seen:
                 seen.append(ay)
                 self._ay_combo.addItem(ay, userData=(ay, 0))
+        idx = self._ay_combo.findText(prev_ay)
+        self._ay_combo.setCurrentIndex(idx if idx >= 0 else 0)
         self._ay_combo.blockSignals(False)
 
         # Preserve the current selection across repeat loads (e.g. the
@@ -697,11 +713,11 @@ class AnalyticsPage(QWidget):
         self._gender_combo.blockSignals(False)
 
         self._load_btn.setEnabled(True)
-        self._status_lbl.setText(
-            f"{len(terms)} term(s) available — set filters and click Load"
-            if terms else "No prediction data yet")
         self._clear_term_loader()
-        # Do NOT auto-load. Wait for the user to click Load or Refresh.
+        if terms:
+            self._load()                       # show the data straight away
+        else:
+            self._status_lbl.setText("No prediction data yet — run a prediction first")
 
     # ══════════════════════════════════════════════════════════════════
     # Data loading
@@ -825,7 +841,8 @@ class AnalyticsPage(QWidget):
         self._college_combo.setCurrentIndex(0)
         self._program_combo.setCurrentIndex(0)
         self._distance_combo.setCurrentIndex(0)   # re-applies instantly via signal
-        self._status_lbl.setText("Filters cleared — click Load to apply.")
+        self._status_lbl.setText("Filters cleared")
+        self._schedule_load()
 
     # ══════════════════════════════════════════════════════════════════
     # Summary cards
@@ -1200,16 +1217,32 @@ class AnalyticsPage(QWidget):
     def showEvent(self, event):
         super().showEvent(event)
         if self._first_show:
-            # First visit: kick off term-list fetch so the combo populates.
-            # Do NOT auto-load data — wait for the user to click Load.
+            # First visit: the term fetch started in __init__ loads the data.
             self._first_show = False
             return
-        # Subsequent visits: re-fetch the term list so the combo stays
-        # fresh, but still do NOT auto-load chart data.
+        # Every later visit: re-read the terms and the data, so predictions
+        # saved since (here or on another computer) show up by themselves.
+        self._stale = False
         if self._term_loader is None:
             QTimer.singleShot(0, self._load_terms)
 
+    # ── Auto-load ─────────────────────────────────────────────────────
+
+    def _schedule_load(self, *_):
+        self._load_timer.start()
+
+    def _on_store_changed(self, key: str):
+        if key not in ("predictions", "terms_changed", "last_prediction_run", "all"):
+            return
+        if self.isVisible():
+            if self._term_loader is None:
+                QTimer.singleShot(0, self._load_terms)
+        else:
+            self._stale = True          # picked up by showEvent
+
     def closeEvent(self, event):
+        DataStore.get().remove_listener(self._on_store_changed)
+        self._load_timer.stop()
         self._risk_map.cleanup()
         for attr in ("_loader", "_term_loader"):
             w = getattr(self, attr, None)
