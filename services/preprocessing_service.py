@@ -13,6 +13,20 @@ def _is_numeric(value: str) -> bool:
         return False
 
 
+def _expand_steps(steps: list):
+    """A step may target several columns at once with params["cols"]; it
+    runs as the same operation on each column in turn, but stays one step
+    in the pipeline (so a single Undo reverts all of them)."""
+    for step in steps:
+        params = step.get("params") or {}
+        cols = params.get("cols")
+        if cols:
+            for c in cols:
+                yield {**step, "params": {**params, "col": c}}
+        else:
+            yield step
+
+
 class CleaningEngine:
     """Applies a sequence of cleaning steps to tabular data."""
 
@@ -21,7 +35,7 @@ class CleaningEngine:
         h = list(headers)
         r = [list(row) for row in rows]
 
-        for step in steps:
+        for step in _expand_steps(steps):
             op = step["op"]
 
             if op == "fill_missing_mean":

@@ -22,6 +22,8 @@ from PyQt6.QtWidgets import (
     QFileDialog,
     QListWidget,
     QListWidgetItem,
+    QLineEdit,
+    QMessageBox,
 )
 from PyQt6.QtCore import Qt, QTimer
 from PyQt6.QtGui import QColor
@@ -47,6 +49,63 @@ def _section_header(text: str) -> QLabel:
     lbl = QLabel(text)
     lbl.setObjectName("cleanSectionHeader")
     return lbl
+
+
+def _tint(hex_color: str, alpha: float) -> str:
+    c = QColor(hex_color)
+    return f"rgba({c.red()}, {c.green()}, {c.blue()}, {alpha})"
+
+
+def _section_card(title: str, color: str, hint: str = ""):
+    """A white card with a solid coloured title bar, so each section of the
+    window has a clear boundary. Returns (card, body_layout, hint_label)."""
+    card = QFrame()
+    card.setObjectName("cleanSecCard")
+    card.setStyleSheet(
+        f"#cleanSecCard {{ background: #FFFFFF; border: 1px solid {_tint(color, 0.45)};"
+        f" border-radius: 12px; }}"
+    )
+    outer = QVBoxLayout(card)
+    outer.setContentsMargins(1, 1, 1, 1)
+    outer.setSpacing(0)
+
+    head = QFrame()
+    head.setObjectName("cleanSecHead")
+    head.setStyleSheet(
+        f"#cleanSecHead {{ background: {color}; border: none;"
+        f" border-top-left-radius: 11px; border-top-right-radius: 11px; }}"
+    )
+    hl = QHBoxLayout(head)
+    hl.setContentsMargins(14, 9, 14, 9)
+    t = QLabel(title)
+    t.setStyleSheet("color: #FFFFFF; font-size: 12px; font-weight: 700;"
+                    " letter-spacing: 0.6px; background: transparent;")
+    hl.addWidget(t)
+    hl.addStretch(1)
+    hint_lbl = QLabel(hint)
+    hint_lbl.setStyleSheet("color: rgba(255,255,255,0.85); font-size: 11px;"
+                           " font-weight: 600; background: transparent;")
+    hl.addWidget(hint_lbl)
+    outer.addWidget(head)
+
+    body_w = QFrame()
+    body_w.setObjectName("cleanSecBody")
+    body_w.setStyleSheet(
+        f"#cleanSecBody {{ background: {_tint(color, 0.04)}; border: none;"
+        f" border-bottom-left-radius: 11px; border-bottom-right-radius: 11px; }}"
+    )
+    body = QVBoxLayout(body_w)
+    body.setContentsMargins(12, 12, 12, 12)
+    body.setSpacing(8)
+    outer.addWidget(body_w, 1)
+    return card, body, hint_lbl
+
+
+ISSUES_COLOR = "#DC2626"
+FILTER_COLOR = "#4F46E5"
+ACTIONS_COLOR = "#0D9488"
+LOG_COLOR = "#7C3AED"
+STATUS_COLOR = "#16A34A"
 
 
 # =====================================
@@ -265,29 +324,28 @@ class CleanDataWindow(QDialog):
         inner = QWidget()
         inner.setObjectName("cleanLeftInner")
         inner_layout = QVBoxLayout(inner)
-        inner_layout.setContentsMargins(18, 18, 18, 18)
-        inner_layout.setSpacing(16)
+        inner_layout.setContentsMargins(14, 14, 10, 14)
+        inner_layout.setSpacing(14)
 
         # CREATE these FIRST before using them
         self._filter_frame = QFrame()
         self._filter_frame.setObjectName("cleanFilterFrame")
         filter_layout = QVBoxLayout(self._filter_frame)
-        filter_layout.setContentsMargins(14, 8, 14, 8)
+        filter_layout.setContentsMargins(0, 0, 0, 0)
         filter_layout.setSpacing(6)
 
         self._issues_layout = QGridLayout()
         self._issues_layout.setSpacing(8)
 
         # ── ISSUES PANEL ─────────────────────────────────────────────
-        inner_layout.addWidget(_section_header("ISSUES PANEL"))
-        inner_layout.addLayout(self._issues_layout)
-        inner_layout.addWidget(self._filter_frame)
-        inner_layout.addWidget(_divider())
+        issues_card, issues_body, _ = _section_card("ISSUES PANEL", ISSUES_COLOR)
+        issues_body.addLayout(self._issues_layout)
+        issues_body.addWidget(self._filter_frame)
+        inner_layout.addWidget(issues_card)
 
         # ── VALUE FILTER ─────────────────────────────────────────────
-        inner_layout.addWidget(_section_header("FILTER BY VALUE"))
+        filter_card, fb, _ = _section_card("FILTER BY VALUE", FILTER_COLOR)
 
-        # Column selector for filtering
         filter_col_row = QHBoxLayout()
         filter_col_lbl = QLabel("Column")
         filter_col_lbl.setObjectName("cleanConfigLabel")
@@ -299,108 +357,140 @@ class CleanDataWindow(QDialog):
         self._filter_col_combo.currentTextChanged.connect(self._on_filter_col_changed)
         filter_col_row.addWidget(filter_col_lbl)
         filter_col_row.addWidget(self._filter_col_combo, 1)
-        inner_layout.addLayout(filter_col_row)
+        fb.addLayout(filter_col_row)
 
-        # Value checklist (multi-select)
         filter_val_lbl = QLabel("Values")
         filter_val_lbl.setObjectName("cleanConfigLabel")
-        inner_layout.addWidget(filter_val_lbl)
+        fb.addWidget(filter_val_lbl)
 
         self._filter_val_list = QListWidget()
         self._filter_val_list.setObjectName("cleanFilterList")
         self._filter_val_list.setSelectionMode(QAbstractItemView.SelectionMode.MultiSelection)
+        self._filter_val_list.setMinimumHeight(110)
         self._filter_val_list.setMaximumHeight(140)
         self._filter_val_list.setEnabled(False)
-        inner_layout.addWidget(self._filter_val_list)
+        fb.addWidget(self._filter_val_list)
 
-        # Select / Deselect all buttons
         filter_select_row = QHBoxLayout()
         filter_select_row.setSpacing(8)
-
         select_all_btn = QPushButton("Select All")
         select_all_btn.setObjectName("cleanSmallBtn")
         select_all_btn.setCursor(Qt.CursorShape.PointingHandCursor)
         select_all_btn.clicked.connect(self._act_select_all_values)
-
         deselect_all_btn = QPushButton("Clear All")
         deselect_all_btn.setObjectName("cleanSmallBtn")
         deselect_all_btn.setCursor(Qt.CursorShape.PointingHandCursor)
         deselect_all_btn.clicked.connect(self._act_deselect_all_values)
-
         filter_select_row.addWidget(select_all_btn)
         filter_select_row.addWidget(deselect_all_btn)
         filter_select_row.addStretch()
-        inner_layout.addLayout(filter_select_row)
+        fb.addLayout(filter_select_row)
 
-        # Filter buttons
         filter_btn_row = QHBoxLayout()
         filter_btn_row.setSpacing(8)
-
         apply_filter_btn = QPushButton("Apply Filter")
-        apply_filter_btn.setObjectName("cleanActionBtn")
+        apply_filter_btn.setObjectName("cleanFilterApplyBtn")
         apply_filter_btn.setCursor(Qt.CursorShape.PointingHandCursor)
         apply_filter_btn.clicked.connect(self._act_apply_value_filter)
-
         clear_filter_btn = QPushButton("Clear")
         clear_filter_btn.setObjectName("cleanUndoBtn")
         clear_filter_btn.setCursor(Qt.CursorShape.PointingHandCursor)
         clear_filter_btn.clicked.connect(self._show_all_rows)
+        filter_btn_row.addWidget(apply_filter_btn, 1)
+        filter_btn_row.addWidget(clear_filter_btn, 1)
+        fb.addLayout(filter_btn_row)
+        inner_layout.addWidget(filter_card)
 
-        filter_btn_row.addWidget(apply_filter_btn)
-        filter_btn_row.addWidget(clear_filter_btn)
-        inner_layout.addLayout(filter_btn_row)
-
-        inner_layout.addWidget(_divider())
         # ── CLEANING ACTIONS ─────────────────────────────────────────
-        inner_layout.addWidget(_section_header("CLEANING ACTIONS"))
+        actions_card, ab, _ = _section_card("CLEANING ACTIONS", ACTIONS_COLOR)
 
-        col_row = QHBoxLayout()
-        col_lbl = QLabel("Target Column")
+        # Target columns: a checklist, so one action can hit many columns
+        tc_row = QHBoxLayout()
+        col_lbl = QLabel("Target Columns")
         col_lbl.setObjectName("cleanConfigLabel")
-        self._col_combo = QComboBox()
-        self._col_combo.setObjectName("cleanCombo")
-        self._col_combo.addItem("(all columns)")
-        for h in self._headers:
-            self._col_combo.addItem(h)
-        col_row.addWidget(col_lbl)
-        col_row.addWidget(self._col_combo, 1)
-        inner_layout.addLayout(col_row)
+        self._col_count_lbl = QLabel("0 selected")
+        self._col_count_lbl.setObjectName("cleanColCount")
+        tc_row.addWidget(col_lbl)
+        tc_row.addStretch(1)
+        tc_row.addWidget(self._col_count_lbl)
+        ab.addLayout(tc_row)
+
+        self._col_search = QLineEdit()
+        self._col_search.setObjectName("cleanSearch")
+        self._col_search.setPlaceholderText("Search columns…")
+        self._col_search.setClearButtonEnabled(True)
+        self._col_search.textChanged.connect(self._filter_col_list)
+        ab.addWidget(self._col_search)
+
+        self._col_list = QListWidget()
+        self._col_list.setObjectName("cleanFilterList")
+        self._col_list.setMinimumHeight(150)
+        self._col_list.setMaximumHeight(190)
+        self._box_toggled = False
+        self._col_list.itemChanged.connect(self._on_col_item_changed)
+        self._col_list.itemPressed.connect(
+            lambda _it: setattr(self, "_box_toggled", False))
+        self._col_list.itemClicked.connect(
+            lambda it: QTimer.singleShot(0, lambda: self._toggle_col_item(it)))
+        ab.addWidget(self._col_list)
+        self._fill_col_list(set())
+
+        tc_btns = QHBoxLayout()
+        tc_btns.setSpacing(8)
+        for text, checked in (("Select All", True), ("Clear All", False)):
+            b = QPushButton(text)
+            b.setObjectName("cleanSmallBtn")
+            b.setCursor(Qt.CursorShape.PointingHandCursor)
+            b.clicked.connect(lambda _c=False, v=checked: self._set_all_cols(v))
+            tc_btns.addWidget(b)
+        tc_btns.addStretch()
+        ab.addLayout(tc_btns)
 
         # NOTE: "Normalize Column" and "Encode Categorical" were removed —
         # see the class docstring for why. "Drop Rows — Missing Value" was
         # added: the correct listwise-deletion action for a missing target
         # (e.g. Final_Avg_GRD) or any other column you consider required.
-        actions = [
-            ("Fill Missing — Mean", self._act_fill_mean),
-            ("Fill Missing — Median", self._act_fill_median),
-            ("Fill Missing — Mode", self._act_fill_mode),
-            ("Fill Missing — None", self._act_fill_none),   # NEW
-            ("Drop Rows — Missing Value", self._act_drop_missing_rows),
-            ("Remove Duplicates", self._act_remove_dupes),
-            ("Remove Empty Rows", self._act_remove_empty),
-            ("Remove Outliers (3σ)", self._act_outliers),
-            ("Drop Column", self._act_drop_col),
+        groups = [
+            ("Fill missing values", [
+                ("Fill Missing — Mean", self._act_fill_mean),
+                ("Fill Missing — Median", self._act_fill_median),
+                ("Fill Missing — Mode", self._act_fill_mode),
+                ("Fill Missing — None", self._act_fill_none),
+            ]),
+            ("Remove rows / columns", [
+                ("Drop Rows — Missing Value", self._act_drop_missing_rows),
+                ("Remove Duplicates", self._act_remove_dupes),
+                ("Remove Empty Rows", self._act_remove_empty),
+                ("Remove Outliers (3σ)", self._act_outliers),
+                ("Drop Column", self._act_drop_col),
+            ]),
         ]
-        for label, slot in actions:
-            btn = QPushButton(label)
-            btn.setObjectName("cleanActionBtn")
-            btn.setCursor(Qt.CursorShape.PointingHandCursor)
-            btn.clicked.connect(slot)
-            inner_layout.addWidget(btn)
+        for group_title, actions in groups:
+            g = QLabel(group_title.upper())
+            g.setObjectName("cleanGroupLabel")
+            ab.addWidget(g)
+            for label, slot in actions:
+                btn = QPushButton(label)
+                btn.setObjectName("cleanActionBtn")
+                btn.setCursor(Qt.CursorShape.PointingHandCursor)
+                btn.clicked.connect(slot)
+                ab.addWidget(btn)
 
-        inner_layout.addWidget(_divider())
-
+        hist_row = QHBoxLayout()
+        hist_row.setSpacing(8)
         undo_btn = QPushButton("↩  Undo Last Step")
         undo_btn.setObjectName("cleanUndoBtn")
         undo_btn.setCursor(Qt.CursorShape.PointingHandCursor)
         undo_btn.clicked.connect(self._act_undo)
-        inner_layout.addWidget(undo_btn)
-
         reset_btn = QPushButton("↺  Reset All")
         reset_btn.setObjectName("cleanResetBtn")
         reset_btn.setCursor(Qt.CursorShape.PointingHandCursor)
         reset_btn.clicked.connect(self._act_reset)
-        inner_layout.addWidget(reset_btn)
+        hist_row.addWidget(undo_btn, 1)
+        hist_row.addWidget(reset_btn, 1)
+        ab.addSpacing(4)
+        ab.addLayout(hist_row)
+        inner_layout.addWidget(actions_card)
 
         inner_layout.addStretch()
         scroll.setWidget(inner)
@@ -455,29 +545,25 @@ class CleanDataWindow(QDialog):
         panel = QFrame()
         panel.setObjectName("cleanRightPanel")
         layout = QVBoxLayout(panel)
-        layout.setContentsMargins(18, 16, 18, 16)
-        layout.setSpacing(10)
+        layout.setContentsMargins(12, 14, 14, 14)
+        layout.setSpacing(14)
 
-        # Cleaning log
-        layout.addWidget(_section_header("CLEANING LOG"))
-
+        log_card, lb, _ = _section_card("CLEANING LOG", LOG_COLOR)
         self._log = QTextEdit()
         self._log.setObjectName("cleanLog")
         self._log.setReadOnly(True)
         self._log.setPlaceholderText("Cleaning steps will appear here...")
-        layout.addWidget(self._log, 1)
+        lb.addWidget(self._log, 1)
+        layout.addWidget(log_card, 1)
 
-        # Status indicator
-        layout.addWidget(_divider())
-        layout.addWidget(_section_header("STATUS"))
-
+        status_card, sb, _ = _section_card("STATUS", STATUS_COLOR)
         self._status_indicator = QLabel("● Ready")
         self._status_indicator.setObjectName("cleanStatusReady")
-        layout.addWidget(self._status_indicator)
-
+        sb.addWidget(self._status_indicator)
         self._step_count_lbl = QLabel("0 steps applied")
         self._step_count_lbl.setObjectName("cleanMutedLabel")
-        layout.addWidget(self._step_count_lbl)
+        sb.addWidget(self._step_count_lbl)
+        layout.addWidget(status_card)
 
         layout.addSpacing(4)
 
@@ -557,6 +643,17 @@ class CleanDataWindow(QDialog):
         ]
 
         for i, (label, count, row_indices, color) in enumerate(rows_data):
+            row_frame = QFrame()
+            row_frame.setObjectName("cleanIssueRow")
+            row_frame.setStyleSheet(
+                f"#cleanIssueRow {{ background: {_tint(color, 0.07)};"
+                f" border: 1px solid {_tint(color, 0.35)};"
+                f" border-left: 4px solid {color}; border-radius: 8px; }}"
+            )
+            rl = QHBoxLayout(row_frame)
+            rl.setContentsMargins(10, 6, 8, 6)
+            rl.setSpacing(8)
+
             dot = QLabel("●")
             dot.setFixedWidth(14)
             dot.setStyleSheet(f"color: {color}; font-size: 10px; background: transparent;")
@@ -565,7 +662,7 @@ class CleanDataWindow(QDialog):
             lbl.setObjectName("cleanIssueLabel")
 
             val = QLabel(str(count))
-            val.setAlignment(Qt.AlignmentFlag.AlignRight)
+            val.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
             val.setStyleSheet(
                 f"color: {color}; font-size: 13px; font-weight: bold; background: transparent;"
             )
@@ -580,10 +677,11 @@ class CleanDataWindow(QDialog):
                 lambda checked, indices=row_indices, name=label: self._show_filtered_rows(indices, name)
             )
 
-            self._issues_layout.addWidget(dot, i, 0)
-            self._issues_layout.addWidget(lbl, i, 1)
-            self._issues_layout.addWidget(val, i, 2)
-            self._issues_layout.addWidget(view_btn, i, 3)
+            rl.addWidget(dot)
+            rl.addWidget(lbl, 1)
+            rl.addWidget(val)
+            rl.addWidget(view_btn)
+            self._issues_layout.addWidget(row_frame, i, 0)
 
         # Add "Show All" filter button
         show_all_btn = QPushButton("↺  Show All Rows")
@@ -592,7 +690,7 @@ class CleanDataWindow(QDialog):
         show_all_btn.clicked.connect(self._show_all_rows)
         self._filter_frame.layout().addWidget(show_all_btn)
 
-        self._issues_layout.setColumnStretch(1, 1)
+        self._issues_layout.setColumnStretch(0, 1)
 
     def _show_filtered_rows(self, row_indices: list, filter_name: str):
         """Temporarily preview specific rows without adding a pipeline step."""
@@ -710,7 +808,7 @@ class CleanDataWindow(QDialog):
         color = "#16A34A" if score >= 85 else "#D97706" if score >= 60 else "#DC2626"
         self._quality_bar.setStyleSheet(f"""
             QProgressBar {{
-                background-color: #F3F4F8;
+                background-color: #E2E5EF;
                 border-radius: 4px;
                 border: none;
             }}
@@ -837,15 +935,64 @@ class CleanDataWindow(QDialog):
             f"-{removed} rows from original  ·  {len(self._steps)} step(s)"
         )
 
-    def _refresh_col_combo(self):
-        current = self._col_combo.currentText()
-        self._col_combo.clear()
-        self._col_combo.addItem("(all columns)")
+    # ── Target-column checklist ─────────────────────────────────────
+
+    def _fill_col_list(self, checked: set):
+        self._col_list.blockSignals(True)
+        self._col_list.clear()
         for h in self._headers:
-            self._col_combo.addItem(h)
-        idx = self._col_combo.findText(current)
-        if idx >= 0:
-            self._col_combo.setCurrentIndex(idx)
+            item = QListWidgetItem(h)
+            item.setFlags(item.flags() | Qt.ItemFlag.ItemIsUserCheckable)
+            item.setCheckState(Qt.CheckState.Checked if h in checked
+                               else Qt.CheckState.Unchecked)
+            self._col_list.addItem(item)
+        self._col_list.blockSignals(False)
+        self._filter_col_list(self._col_search.text())
+        self._update_col_count()
+
+    def _on_col_item_changed(self, _item):
+        self._box_toggled = True
+        self._update_col_count()
+
+    def _toggle_col_item(self, item):
+        # Clicking anywhere on the row (not only the box) toggles it.
+        # If the click landed on the box itself, Qt has already toggled it.
+        if self._box_toggled:
+            self._box_toggled = False
+            return
+        item.setCheckState(Qt.CheckState.Unchecked
+                           if item.checkState() == Qt.CheckState.Checked
+                           else Qt.CheckState.Checked)
+        self._box_toggled = False
+
+    def _filter_col_list(self, text: str):
+        t = (text or "").strip().lower()
+        for i in range(self._col_list.count()):
+            it = self._col_list.item(i)
+            it.setHidden(bool(t) and t not in it.text().lower())
+
+    def _set_all_cols(self, checked: bool):
+        """Select/clear all columns currently visible (respects the search)."""
+        state = Qt.CheckState.Checked if checked else Qt.CheckState.Unchecked
+        self._col_list.blockSignals(True)
+        for i in range(self._col_list.count()):
+            it = self._col_list.item(i)
+            if not it.isHidden():
+                it.setCheckState(state)
+        self._col_list.blockSignals(False)
+        self._update_col_count()
+
+    def _selected_cols(self) -> list:
+        return [self._col_list.item(i).text()
+                for i in range(self._col_list.count())
+                if self._col_list.item(i).checkState() == Qt.CheckState.Checked]
+
+    def _update_col_count(self):
+        n = len(self._selected_cols())
+        self._col_count_lbl.setText(f"{n} selected")
+
+    def _refresh_col_combo(self):
+        self._fill_col_list(set(self._selected_cols()) & set(self._headers))
 
         if self._filter_col_combo is not None:
             filter_current = self._filter_col_combo.currentText()
@@ -863,6 +1010,11 @@ class CleanDataWindow(QDialog):
     def _quality_card(value: str, label: str, color: str) -> QFrame:
         card = QFrame()
         card.setObjectName("cleanQCard")
+        card.setStyleSheet(
+            f"#cleanQCard {{ background: {_tint(color, 0.06)};"
+            f" border: 1px solid {_tint(color, 0.35)};"
+            f" border-left: 4px solid {color}; border-radius: 10px; }}"
+        )
         layout = QVBoxLayout(card)
         layout.setContentsMargins(12, 8, 12, 8)
         layout.setSpacing(2)
@@ -873,7 +1025,7 @@ class CleanDataWindow(QDialog):
         )
         lbl = QLabel(label)
         lbl.setStyleSheet(
-            "color: #6B7280; font-size: 10px; background: transparent;"
+            "color: #374151; font-size: 11px; font-weight: 600; background: transparent;"
         )
         layout.addWidget(val)
         layout.addWidget(lbl)
@@ -893,54 +1045,38 @@ class CleanDataWindow(QDialog):
         self._refresh_all()
         self._refresh_col_combo()
 
-    def _selected_col(self) -> str | None:
-        text = self._col_combo.currentText()
-        return None if text == "(all columns)" else text
+    @staticmethod
+    def _cols_label(cols: list) -> str:
+        if len(cols) <= 3:
+            return ", ".join(cols)
+        return f"{', '.join(cols[:3])} +{len(cols) - 3} more"
+
+    def _col_step(self, op: str, title: str):
+        cols = self._selected_cols()
+        if not cols:
+            self._toast("Tick at least one target column first.")
+            return
+        self._run_step({"op": op, "params": {"cols": cols},
+                        "label": f"{title} → {self._cols_label(cols)}"})
 
     # ------------------------------------------------------------------
     # ACTION SLOTS
     # ------------------------------------------------------------------
 
     def _act_fill_mean(self):
-        col = self._selected_col()
-        if not col:
-            self._toast("Select a target column first.")
-            return
-        self._run_step({"op": "fill_missing_mean", "params": {"col": col},
-                        "label": f"Fill Missing (Mean) → {col}"})
+        self._col_step("fill_missing_mean", "Fill Missing (Mean)")
 
     def _act_fill_median(self):
-        col = self._selected_col()
-        if not col:
-            self._toast("Select a target column first.")
-            return
-        self._run_step({"op": "fill_missing_median", "params": {"col": col},
-                        "label": f"Fill Missing (Median) → {col}"})
+        self._col_step("fill_missing_median", "Fill Missing (Median)")
 
     def _act_fill_mode(self):
-        col = self._selected_col()
-        if not col:
-            self._toast("Select a target column first.")
-            return
-        self._run_step({"op": "fill_missing_mode", "params": {"col": col},
-                        "label": f"Fill Missing (Mode) → {col}"})
+        self._col_step("fill_missing_mode", "Fill Missing (Mode)")
 
     def _act_fill_none(self):
-            col = self._selected_col()
-            if not col:
-                self._toast("Select a target column first.")
-                return
-            self._run_step({"op": "fill_missing_none", "params": {"col": col},
-                            "label": f"Fill Missing (None) → {col}"})
-
+        self._col_step("fill_missing_none", "Fill Missing (None)")
 
     def _act_drop_missing_rows(self):
-        col = self._selected_col()
-        if not col:
-            self._toast("Select a target column first.")
-            return
-        self._run_step({"op": "drop_rows_missing", "params": {"col": col},
-                        "label": f"Drop Rows — Missing → {col}"})
+        self._col_step("drop_rows_missing", "Drop Rows — Missing")
 
     def _act_remove_dupes(self):
         self._run_step({"op": "remove_duplicates", "params": {},
@@ -951,20 +1087,35 @@ class CleanDataWindow(QDialog):
                         "label": "Remove Empty Rows"})
 
     def _act_outliers(self):
-        col = self._selected_col()
-        if not col:
-            self._toast("Select a target column first.")
-            return
-        self._run_step({"op": "remove_outliers", "params": {"col": col},
-                        "label": f"Remove Outliers (3σ) → {col}"})
+        self._col_step("remove_outliers", "Remove Outliers (3σ)")
 
     def _act_drop_col(self):
-        col = self._selected_col()
-        if not col:
-            self._toast("Select a target column first.")
+        cols = self._selected_cols()
+        if not cols:
+            self._toast("Tick the columns you want to drop first.")
             return
-        self._run_step({"op": "drop_column", "params": {"col": col},
-                        "label": f"Drop Column → {col}"})
+        if len(cols) >= len(self._headers):
+            self._toast("You can't drop every column — leave at least one.")
+            return
+        if len(cols) > 1:
+            shown = "\n".join(f"• {c}" for c in cols[:12])
+            if len(cols) > 12:
+                shown += f"\n… and {len(cols) - 12} more"
+            box = QMessageBox(self)
+            box.setIcon(QMessageBox.Icon.Question)
+            box.setWindowTitle("Drop Columns")
+            box.setText(f"Drop these {len(cols)} columns?")
+            box.setInformativeText(shown + "\n\nYou can bring them back with Undo Last Step.")
+            box.setStandardButtons(QMessageBox.StandardButton.Yes
+                                   | QMessageBox.StandardButton.Cancel)
+            box.setDefaultButton(QMessageBox.StandardButton.Yes)
+            box.setStyleSheet("QLabel { color: #111827; } QMessageBox { background: #FFFFFF; }"
+                              " QPushButton { color: #111827; padding: 6px 16px; }")
+            if box.exec() != QMessageBox.StandardButton.Yes:
+                return
+        label = "Drop Column" if len(cols) == 1 else f"Drop {len(cols)} Columns"
+        self._run_step({"op": "drop_column", "params": {"cols": cols},
+                        "label": f"{label} → {self._cols_label(cols)}"})
 
     def _act_undo(self):
         if not self._steps:
@@ -1062,11 +1213,7 @@ class CleanDataWindow(QDialog):
                 background: #FFFFFF;
                 border-bottom: 1px solid #E5E7EF;
             }}
-            #cleanQCard {{
-                background-color: #FFFFFF;
-                border: 1px solid #E5E7EF;
-                border-radius: 10px;
-            }}
+
             #cleanQualityLabel {{
                 color: #6B7280;
                 font-size: 10px;
@@ -1077,13 +1224,13 @@ class CleanDataWindow(QDialog):
 
             /* Splitter */
             #cleanSplitter::handle {{
-                background: #FFFFFF;
+                background: #D7DBE8;
                 width: 1px;
             }}
 
             /* Left panel */
             #cleanLeftPanel {{
-                background: #FFFFFF;
+                background: #F4F5FA;
                 border: none;
             }}
             #cleanLeftScroll, #cleanLeftInner {{
@@ -1112,14 +1259,40 @@ class CleanDataWindow(QDialog):
 
             /* Config */
             #cleanConfigLabel {{
-                color: #6B7280;
+                color: #374151;
                 font-size: 11px;
+                font-weight: 600;
                 background: transparent;
                 min-width: 90px;
             }}
+            #cleanColCount {{
+                color: #FFFFFF;
+                background: #0D9488;
+                border-radius: 9px;
+                font-size: 10px;
+                font-weight: 700;
+                padding: 2px 9px;
+            }}
+            #cleanSearch {{
+                background: #FFFFFF;
+                border: 1px solid #C3C8DA;
+                border-radius: 8px;
+                color: #111827;
+                font-size: 12px;
+                padding: 6px 10px;
+            }}
+            #cleanSearch:focus {{ border-color: #0D9488; }}
+            #cleanGroupLabel {{
+                color: #0F766E;
+                font-size: 10px;
+                font-weight: 700;
+                letter-spacing: 0.8px;
+                background: transparent;
+                padding-top: 4px;
+            }}
             #cleanCombo {{
                 background-color: #FFFFFF;
-                border: 1px solid #E5E7EF;
+                border: 1px solid #C3C8DA;
                 border-radius: 8px;
                 color: #111827;
                 font-size: 12px;
@@ -1136,44 +1309,59 @@ class CleanDataWindow(QDialog):
             /* Action buttons */
             #cleanActionBtn {{
                 background-color: #FFFFFF;
-                border: 1px solid #E5E7EF;
+                border: 1px solid rgba(13, 148, 136, 0.40);
+                border-left: 3px solid #0D9488;
                 border-radius: 8px;
-                color: #374151;
+                color: #1F2937;
                 font-size: 12px;
+                font-weight: 600;
                 padding: 8px 12px;
                 text-align: left;
             }}
             #cleanActionBtn:hover {{
-                background-color: rgba(79, 70, 229, 0.12);
-                border-color: rgba(79, 70, 229, 0.35);
-                color: #111827;
+                background-color: rgba(13, 148, 136, 0.12);
+                border-color: #0D9488;
+                color: #0F766E;
             }}
+            #cleanFilterApplyBtn {{
+                background-color: #4F46E5;
+                border: none;
+                border-radius: 8px;
+                color: #FFFFFF;
+                font-size: 12px;
+                font-weight: 600;
+                padding: 8px 12px;
+            }}
+            #cleanFilterApplyBtn:hover {{ background-color: #4338CA; }}
 
             /* Undo / Reset */
             #cleanUndoBtn {{
-                background-color: rgba(217, 119, 6, 0.08);
-                border: 1px solid rgba(217, 119, 6, 0.25);
+                background-color: rgba(217, 119, 6, 0.10);
+                border: 1px solid rgba(217, 119, 6, 0.55);
                 border-radius: 8px;
-                color: #D97706;
+                color: #B45309;
                 font-size: 12px;
+                font-weight: 600;
                 padding: 8px 12px;
             }}
             #cleanUndoBtn:hover {{ background-color: rgba(217, 119, 6, 0.18); }}
             #cleanResetBtn {{
-                background-color: rgba(220, 38, 38, 0.08);
-                border: 1px solid rgba(220, 38, 38, 0.25);
+                background-color: rgba(220, 38, 38, 0.10);
+                border: 1px solid rgba(220, 38, 38, 0.55);
                 border-radius: 8px;
-                color: #DC2626;
+                color: #B91C1C;
                 font-size: 12px;
+                font-weight: 600;
                 padding: 8px 12px;
             }}
             #cleanResetBtn:hover {{ background-color: rgba(220, 38, 38, 0.18); }}
 
             /* Center panel */
-            #cleanCenterPanel {{ background: transparent; border: none; }}
+            #cleanCenterPanel {{ background: #F4F5FA; border: none; }}
             #cleanSummaryCard {{
                 background-color: #FFFFFF;
-                border: 1px solid #E5E7EF;
+                border: 1px solid #C7CDEB;
+                border-left: 4px solid #4F46E5;
                 border-radius: 10px;
             }}
             #cleanSummaryLabel {{
@@ -1204,22 +1392,24 @@ class CleanDataWindow(QDialog):
 
             /* Table */
             #cleanTable {{
-                background-color: transparent;
-                border: none;
-                gridline-color: transparent;
+                background-color: #FFFFFF;
+                border: 1px solid #D7DBE8;
+                border-radius: 8px;
+                gridline-color: #E5E7EF;
                 color: #374151;
                 font-size: 12px;
-                alternate-background-color: #FFFFFF;
+                alternate-background-color: #F7F7FD;
                 selection-background-color: rgba(79, 70, 229, 0.18);
                 selection-color: #111827;
             }}
             #cleanTable QHeaderView::section {{
-                background-color: #FFFFFF;
-                color: #6B7280;
+                background-color: #EEF0FE;
+                color: #3730A3;
                 font-size: 11px;
                 font-weight: bold;
                 border: none;
-                border-right: 1px solid #E5E7EF;
+                border-right: 1px solid #D9DCF7;
+                border-bottom: 2px solid #A5B4FC;
                 padding: 8px 10px;
             }}
             #cleanTable QScrollBar:vertical {{
@@ -1247,13 +1437,12 @@ class CleanDataWindow(QDialog):
 
             /* Right panel */
             #cleanRightPanel {{
-                background: #FFFFFF;
+                background: #F4F5FA;
                 border: none;
-                border-left: 1px solid #E5E7EF;
             }}
             #cleanLog {{
                 background-color: #FFFFFF;
-                border: 1px solid #E5E7EF;
+                border: 1px solid #DDD6FE;
                 border-radius: 8px;
                 color: #374151;
                 font-family: 'Consolas', 'Courier New', monospace;
@@ -1274,8 +1463,8 @@ class CleanDataWindow(QDialog):
                 background: transparent;
             }}
             #cleanCancelBtn {{
-                background-color: transparent;
-                border: 1px solid #E5E7EF;
+                background-color: #FFFFFF;
+                border: 1px solid #C3C8DA;
                 border-radius: 8px;
                 color: #4B5563;
                 font-size: 12px;
@@ -1287,7 +1476,7 @@ class CleanDataWindow(QDialog):
             }}
             #cleanSaveBtn {{
                 background-color: rgba(22, 163, 74, 0.1);
-                border: 1px solid rgba(22, 163, 74, 0.35);
+                border: 1px solid rgba(22, 163, 74, 0.6);
                 border-radius: 8px;
                 color: #16A34A;
                 font-size: 12px;
@@ -1299,12 +1488,12 @@ class CleanDataWindow(QDialog):
                 background-color: {accent};
                 border: none;
                 border-radius: 8px;
-                color: #111827;
+                color: #FFFFFF;
                 font-size: 12px;
                 font-weight: 600;
                 padding: 9px 28px;
             }}
-            #cleanApplyBtn:hover {{ background-color: rgba(79, 70, 229, 0.85); }}
+            #cleanApplyBtn:hover {{ background-color: #4338CA; }}
 
             /* Global scrollbars */
             QScrollBar:vertical {{
@@ -1321,10 +1510,10 @@ class CleanDataWindow(QDialog):
             QScrollBar::sub-line:vertical {{ height: 0; }}
                /* View buttons in issues panel */
             #cleanViewBtn {{
-                background-color: rgba(79, 70, 229, 0.1);
-                border: 1px solid rgba(79, 70, 229, 0.25);
+                background-color: #FFFFFF;
+                border: 1px solid rgba(79, 70, 229, 0.55);
                 border-radius: 6px;
-                color: #4F46E5;
+                color: #4338CA;
                 font-size: 10px;
                 font-weight: 600;
                 padding: 2px 8px;
@@ -1336,17 +1525,18 @@ class CleanDataWindow(QDialog):
             }}
             #cleanViewBtn:disabled {{
                 background-color: transparent;
-                border-color: #E5E7EF;
+                border-color: #D1D5DB;
                 color: #9CA3AF;
             }}
 
             /* Show All button */
             #cleanShowAllBtn {{
                 background-color: #FFFFFF;
-                border: 1px solid #E5E7EF;
+                border: 1px solid #C3C8DA;
                 border-radius: 8px;
-                color: #4B5563;
+                color: #374151;
                 font-size: 11px;
+                font-weight: 600;
                 padding: 6px 12px;
             }}
             #cleanShowAllBtn:hover {{
@@ -1356,13 +1546,12 @@ class CleanDataWindow(QDialog):
 
             /* Filter frame */
             #cleanFilterFrame {{
-                background-color: #FFFFFF;
-                border: 1px solid #E5E7EF;
-                border-radius: 8px;
+                background-color: transparent;
+                border: none;
             }}
             #cleanFilterList {{
                 background-color: #FFFFFF;
-                border: 1px solid #E5E7EF;
+                border: 1px solid #C3C8DA;
                 border-radius: 8px;
                 color: #374151;
                 font-size: 12px;
@@ -1381,9 +1570,10 @@ class CleanDataWindow(QDialog):
             }}
             #cleanSmallBtn {{
                 background-color: #FFFFFF;
-                border: 1px solid #E5E7EF;
+                border: 1px solid rgba(79, 70, 229, 0.45);
                 border-radius: 6px;
-                color: #4B5563;
+                color: #4338CA;
+                font-weight: 600;
                 font-size: 11px;
                 padding: 4px 10px;
             }}

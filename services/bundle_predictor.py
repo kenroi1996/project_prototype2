@@ -8,8 +8,10 @@ Flow
 ----
 1. load_active(conn)   - read the active bundle from public.model_registry
                          and check its file fingerprint (sha256).
-2. build_inputs(df)    - find the six inputs in the merged office data and
-                         turn them into the numbers the notebook used.
+2. build_inputs(df)    - find each input the bundle lists in the merged
+                         office data (by name) and feed it the way the
+                         bundle's pipeline expects: text for inputs it
+                         one-hot encodes, numbers for the rest.
 3. run(bundle, ds)     - score complete students, place them in High /
                          Moderate / Low with the cutoffs saved in Settings,
                          and list incomplete students with what is missing.
@@ -21,19 +23,10 @@ They are returned as "incomplete" so the office can correct the record.
 
 Contributions
 -------------
-When the bundle carries "explain_model" (the logistic-regression pipeline
-inside the calibrated model) and "shap_background_mean" (model_v2, saved by
-notebook 5), each input's contribution is its linear SHAP value:
-coef x (transformed value - training mean), with one-hot columns of the same
-input summed. Values are log-odds of the uncalibrated logistic model; Platt
-recalibration keeps their sign and order. They describe what the model
-weighs, not what causes non-completion.
-
-Older all-numeric bundles (model_v1) keep the earlier method: the change in
-log-odds when an input is set back to the training average.
-
-Either way, inputs that raise risk are shown as bars whose percentages add
-up to 100.
+For the notebook's pipeline (median imputer -> standard scaler -> logistic
+regression) each input's share of a student's score is exact: the change in
+log-odds when that input is set back to the training average. Inputs that
+raise risk are shown as bars; their percentages add up to 100.
 """
 from __future__ import annotations
 
@@ -123,22 +116,6 @@ def _yes_no(s: pd.Series) -> pd.Series:
     return s.map(one).astype(float)
 
 
-def _device_shared(s: pd.Series) -> pd.Series:
-    """Notebook: device_shared = 1 when device_availability == "Shared", else 0.
-    Also accepts a column already coded Yes/No or 1/0. Blank is missing."""
-    def one(v):
-        t = str(v).strip()
-        low = t.lower()
-        if low in ("", "nan", "none"):
-            return np.nan
-        if low == "shared":
-            return 1.0
-        if low in _TRUE or low in _FALSE or low in ("0", "1", "0.0", "1.0"):
-            return _yes_no(pd.Series([t])).iloc[0]
-        return 0.0          # any other availability answer (e.g. "Own device")
-    return s.map(one).astype(float)
-
-
 ENCODERS: dict[str, Callable[[pd.Series], pd.Series]] = {
     "first_sem_grade":     _numeric,
     "household_income":    _income,
@@ -146,12 +123,7 @@ ENCODERS: dict[str, Callable[[pd.Series], pd.Series]] = {
     "internet_access":     _yes_no,
     "dedicated_device":    _yes_no,
     "tes_grant":           _yes_no,
-    "device_shared":       _device_shared,
 }
-
-# Blank categories the notebook filled before training (2_clean: blanks in
-# residence_type -> "Unknown"). Others stay missing (student is incomplete).
-_BLANK_AS_UNKNOWN = {"residence_type"}
 
 
 # ── Loading ───────────────────────────────────────────────────────────
@@ -205,11 +177,12 @@ def load_active(conn) -> Optional[dict[str, Any]]:
         "model": pipe,
         "feature_names": features,
         "canonical": [model_inputs.resolve(f) for f in features],
-        "numeric": list(data.get("numeric") or []),
-        "categorical": list(data.get("categorical") or []),
-        "explain_model": explain_pipeline(data),
-        "shap_background_mean": data.get("shap_background_mean"),
         "input_ranges": data.get("input_ranges") or meta.get("input_ranges") or {},
+        # optional hints from the notebook: which inputs are text categories,
+        # and explicit value -> number maps for coded inputs
+        "categorical": list(data.get("categorical_features") or data.get("cat_cols")
+                            or data.get("categorical") or []),
+        "value_maps": dict(data.get("value_maps") or data.get("encodings") or {}),
         "bundle_thresholds": thresholds,
         "version_label": meta.get("version_label") or str(data.get("version") or ""),
         "model_name": meta.get("model_name") or "Model bundle",
@@ -228,64 +201,216 @@ def model_tag(bundle: dict) -> str:
 # ── Inputs ────────────────────────────────────────────────────────────
 
 def find_columns(headers: list[str], bundle: dict) -> dict[str, Optional[str]]:
-    """For each bundle feature, the merged-data column that supplies it."""
+    """For each bundle feature, the merged-data column that supplies it.
+
+    Tried in order: the feature's own name, the known aliases of its input,
+    then a column whose name starts with the feature name or alias (or the
+    other way round), e.g. "first_yr_1st_sem" -> "first_yr_1st_sem_gpa".
+    Case, spaces and punctuation are ignored throughout."""
     keyed = {model_inputs._key(h): h for h in headers}
     found: dict[str, Optional[str]] = {}
     for feat, canon in zip(bundle["feature_names"], bundle["canonical"]):
-        col = keyed.get(model_inputs._key(feat))
-        if col is None and canon:
-            for alias in model_inputs.MODEL_INPUTS[canon][1]:
-                col = keyed.get(model_inputs._key(alias))
-                if col:
+        names = [feat] + (list(model_inputs.MODEL_INPUTS[canon][1]) if canon else [])
+        names += list(model_inputs.SOURCE_COLUMNS.get(canon, ()))
+        keys = [model_inputs._key(n) for n in names]
+        col = next((keyed[k] for k in keys if k in keyed), None)
+        if col is None:
+            for k in keys:
+                if len(k) < 6:
+                    continue
+                near = [h for hk, h in keyed.items()
+                        if len(hk) >= 6 and (hk.startswith(k) or k.startswith(hk))]
+                if len(near) == 1:
+                    col = near[0]
                     break
         found[feat] = col
     return found
 
 
-def explain_pipeline(bundle: dict):
-    """The plain prep -> classifier Pipeline: the bundle's "explain_model",
-    or the one inside a CalibratedClassifierCV, or the model itself."""
-    if bundle.get("explain_model") is not None:
-        return bundle["explain_model"]
-    model = next((bundle[k] for k in PIPELINE_KEYS if bundle.get(k) is not None), None)
-    cals = getattr(model, "calibrated_classifiers_", None)
-    if cals:
-        return cals[0].estimator
-    return model
+# ── What the pipeline expects ─────────────────────────────────────────
+
+def _is_encoder(est) -> bool:
+    n = type(est).__name__
+    return n.endswith("Encoder") and n != "LabelEncoder"
 
 
-def categories(bundle: dict) -> dict[str, list]:
-    """{feature: categories the model was trained on} for one-hot inputs."""
-    out: dict[str, list] = {}
-    pipe = explain_pipeline(bundle)
-    try:
-        prep = pipe.named_steps["prep"]
-        for _, trans, cols in prep.transformers_:
-            steps = getattr(trans, "named_steps", None)
-            encs = list(steps.values()) if steps else [trans]
-            for enc in encs:
-                if hasattr(enc, "categories_"):
-                    for c, cats in zip(cols, enc.categories_):
-                        out[str(c)] = [str(x) for x in cats]
-    except Exception:
-        pass
-    for f in bundle.get("categorical") or []:
-        out.setdefault(f, [])
+def _encoder_in(trans):
+    if _is_encoder(trans):
+        return trans
+    for _, st in getattr(trans, "steps", []) or []:
+        if _is_encoder(st):
+            return st
+    return None
+
+
+def _inner(est):
+    """Estimators wrapped inside est: pipeline steps, and the fitted models
+    inside a CalibratedClassifierCV (or similar meta-estimator)."""
+    for _, st in getattr(est, "steps", []) or []:
+        yield st
+    for cc in getattr(est, "calibrated_classifiers_", []) or []:
+        inner = getattr(cc, "estimator", None) or getattr(cc, "base_estimator", None)
+        if inner is not None:
+            yield inner
+    for attr in ("estimator", "base_estimator"):
+        inner = getattr(est, attr, None)
+        if inner is not None and not isinstance(inner, str) and \
+                not getattr(est, "calibrated_classifiers_", None):
+            yield inner
+
+
+def _column_transformers(est, out=None, _seen=None):
+    out = [] if out is None else out
+    _seen = set() if _seen is None else _seen
+    if est is None or id(est) in _seen:
+        return out
+    _seen.add(id(est))
+    if type(est).__name__ == "ColumnTransformer":
+        out.append(est)
+    for st in _inner(est):
+        _column_transformers(st, out, _seen)
     return out
 
 
-def _category(s: pd.Series, known: list, blank_unknown: bool) -> pd.Series:
-    """Match text to the training spelling (case and spacing ignored).
-    Unreadable or blank values become None (student is incomplete)."""
-    lookup = {" ".join(k.lower().split()): k for k in known}
+def input_plan(bundle: dict) -> dict[str, dict]:
+    """Per feature: {"kind": "category"|"number", "categories": [...] or None,
+    "unknown_ok": bool}. Read from the fitted pipeline: inputs routed to a
+    OneHot/Ordinal encoder are text categories, everything else numbers.
+    The bundle's own "categorical_features" list, if any, also counts."""
+    feats = list(bundle["feature_names"])
+    plan = {f: {"kind": "number", "categories": None, "unknown_ok": True}
+            for f in feats}
+    for f in bundle.get("categorical") or []:
+        if f in plan:
+            plan[f]["kind"] = "category"
+    try:
+        for ct in _column_transformers(bundle.get("model")):
+            for _, trans, cols in getattr(ct, "transformers_", []):
+                if isinstance(trans, str):
+                    continue
+                enc = _encoder_in(trans)
+                if enc is None:
+                    continue
+                cols = [cols] if isinstance(cols, str) else list(cols)
+                cats = getattr(enc, "categories_", None)
+                for j, c in enumerate(cols):
+                    if isinstance(c, (int, np.integer)) and 0 <= int(c) < len(feats):
+                        c = feats[int(c)]
+                    if c not in plan:
+                        continue
+                    plan[c]["kind"] = "category"
+                    if cats is not None and j < len(cats):
+                        got = plan[c]["categories"] or []
+                        for x in cats[j]:
+                            if isinstance(x, float) and math.isnan(x):
+                                continue
+                            if x not in got:
+                                got.append(x)
+                        plan[c]["categories"] = got
+                    plan[c]["unknown_ok"] = (
+                        getattr(enc, "handle_unknown", "error") != "error")
+    except Exception:
+        pass
+    return plan
+
+
+# ── Encoding one input ────────────────────────────────────────────────
+
+def _blank(v) -> bool:
+    return v is None or str(v).strip() in ("", "nan", "None", "NaN")
+
+
+def _norm(v) -> str:
+    return " ".join(str(v).strip().lower().split())
+
+
+def _as_category(s: pd.Series, info: dict) -> pd.Series:
+    """Text value as the encoder knows it (matched ignoring case/spacing).
+    Unknown values become None unless the encoder ignores unknowns."""
+    known = info.get("categories")
+    lookup = {_norm(k): k for k in known} if known else None
+
     def one(v):
-        t = "" if v is None else str(v).strip()
-        if t.lower() in ("", "nan", "none"):
-            return "Unknown" if blank_unknown and (not known or "Unknown" in known) else None
-        if not known:
+        if _blank(v):
+            return None
+        t = str(v).strip()
+        if lookup is None:
             return t
-        return lookup.get(" ".join(t.lower().split()))
+        if _norm(t) in lookup:
+            return lookup[_norm(t)]
+        try:   # categories saved as numbers
+            f = float(t)
+            for k in known:
+                if isinstance(k, (int, float, np.integer, np.floating)) and float(k) == f:
+                    return k
+        except ValueError:
+            pass
+        return t if info.get("unknown_ok") else None
     return s.map(one).astype(object)
+
+
+def _as_number(s: pd.Series, feat: str, vmap: Optional[dict] = None,
+               extra: Optional[dict] = None) -> pd.Series:
+    """Number, Yes/No -> 1/0, or a two-valued text column coded by the
+    feature's name: for "dedicated_device" a column of Dedicated/Shared
+    gives Dedicated = 1, Shared = 0 (for "shared_device" the reverse)."""
+    if vmap:
+        m = {_norm(k): float(v) for k, v in vmap.items()}
+        return s.map(lambda v: np.nan if _blank(v) else m.get(_norm(v), np.nan)).astype(float)
+
+    fkey = model_inputs._key(feat)
+    distinct = {_norm(v) for v in s if not _blank(v)}
+    texty = [d for d in distinct if not _is_number(d)]
+    named = {}
+    if len(distinct) == 2 and len(texty) == 2:
+        hit = [d for d in texty if model_inputs._key(d) and model_inputs._key(d) in fkey]
+        if len(hit) == 1:
+            named = {d: (1.0 if d == hit[0] else 0.0) for d in texty}
+
+    def one(v):
+        if _blank(v):
+            return np.nan
+        t = _norm(v)
+        if t in named:
+            return named[t]
+        if extra and t in extra:
+            return extra[t]
+        if t in _TRUE:
+            return 1.0
+        if t in _FALSE:
+            return 0.0
+        try:
+            return float(t.replace(",", ""))
+        except ValueError:
+            return np.nan
+    return s.map(one).astype(float)
+
+
+def _is_number(t: str) -> bool:
+    try:
+        float(t.replace(",", ""))
+        return True
+    except ValueError:
+        return False
+
+
+def _encode(feat: str, canon: Optional[str], s: pd.Series, info: dict, bundle: dict):
+    vmap = (bundle.get("value_maps") or {}).get(feat)
+    if info["kind"] == "category" and not vmap:
+        return _as_category(s, info)
+    if vmap:
+        return _as_number(s, feat, vmap)
+    if canon == "shared_device":
+        return _as_number(s, feat, extra={"shared": 1.0, "dedicated": 0.0,
+                                          "own": 0.0, "personal": 0.0})
+    if canon == "dedicated_device":
+        return _as_number(s, feat, extra={"dedicated": 1.0, "own": 1.0,
+                                          "personal": 1.0, "shared": 0.0})
+    if canon in ("internet_access", "tes_grant"):
+        return _as_number(s, feat)
+    if canon in ENCODERS:
+        return ENCODERS[canon](s)
+    return _as_number(s, feat)
 
 
 def _in_range(v: float, rng) -> bool:
@@ -297,35 +422,35 @@ def _in_range(v: float, rng) -> bool:
 
 
 def build_inputs(df: pd.DataFrame, bundle: dict):
-    """(X, problems): X has the bundle's columns; problems[i] lists what is
-    missing for row i (empty list = complete)."""
+    """(X, problems, cols): X has the bundle's columns; problems[i] lists what
+    is missing for row i (empty list = complete)."""
     cols = find_columns(list(df.columns), bundle)
+    plan = bundle.get("_plan") or input_plan(bundle)
     X = pd.DataFrame(index=df.index)
     problems: list[list[str]] = [[] for _ in range(len(df))]
     ranges = bundle.get("input_ranges") or {}
-    cats = categories(bundle)
     for feat, canon in zip(bundle["feature_names"], bundle["canonical"]):
         label = model_inputs.label(feat)
+        info = plan.get(feat) or {"kind": "number", "categories": None, "unknown_ok": True}
         src = cols.get(feat)
-        is_cat = feat in cats or canon in model_inputs.CATEGORICAL_INPUTS
         if src is None:
-            X[feat] = None if is_cat else np.nan
+            X[feat] = None if info["kind"] == "category" else np.nan
             for p in problems:
-                p.append(f"{label}: not in the merged data")
+                p.append(f"{label}: not in the merged data (no '{feat}' column)")
             continue
-        if is_cat:
-            values = _category(df[src], cats.get(feat, []),
-                               canon in _BLANK_AS_UNKNOWN or feat in _BLANK_AS_UNKNOWN)
-        else:
-            values = ENCODERS.get(canon, _numeric)(df[src])
+        values = _encode(feat, canon, df[src], info, bundle)
         X[feat] = values.values
-        rng = None if is_cat else ranges.get(feat)
+        rng = ranges.get(feat) if info["kind"] == "number" else None
         for i, v in enumerate(values.tolist()):
             if v is None or (isinstance(v, float) and math.isnan(v)):
                 raw = df[src].iloc[i]
-                shown = "" if raw is None else str(raw).strip()
-                problems[i].append(f"{label}: missing" if shown in ("", "nan", "None")
-                                   else f"{label}: cannot read '{shown}'")
+                if _blank(raw):
+                    problems[i].append(f"{label}: missing")
+                elif info["kind"] == "category":
+                    problems[i].append(
+                        f"{label}: '{str(raw).strip()}' is not a value the model was trained on")
+                else:
+                    problems[i].append(f"{label}: cannot read '{str(raw).strip()}'")
             elif rng is not None and not _in_range(float(v), rng):
                 problems[i].append(f"{label}: {v:g} is outside {rng[0]}–{rng[1]}")
     return X, problems, cols
@@ -343,103 +468,94 @@ def _log_odds(pipe, X: pd.DataFrame) -> np.ndarray:
     return np.log(p / (1 - p))
 
 
-def _baseline(pipe, features: list[str], X: pd.DataFrame) -> dict[str, float]:
-    """The training average of each input (from the fitted scaler), or the
-    imputer's value, or this batch's median as a last resort."""
-    base: dict[str, float] = {}
+def _baseline(pipe, features: list[str], X: pd.DataFrame,
+              plan: Optional[dict] = None) -> dict:
+    """Reference value of each input: the training average of a number input
+    (from the fitted scaler, else the imputer), the imputer's most frequent
+    value of a text input; this batch's median / most common value last."""
+    plan = plan or {}
+    base: dict = {}
     try:
-        prep = pipe.named_steps.get("prep")
-        for _, trans, cols in getattr(prep, "transformers_", []):
-            steps = getattr(trans, "named_steps", {})
-            src = None
-            for st in steps.values():
-                if hasattr(st, "mean_"):
-                    src = st.mean_
-                    break
-            if src is None:
-                for st in steps.values():
-                    if hasattr(st, "statistics_"):
-                        src = st.statistics_
-                        break
-            if src is not None:
-                for c, m in zip(cols, src):
-                    base[str(c)] = float(m)
+        for ct in _column_transformers(pipe):
+            for _, trans, cols in getattr(ct, "transformers_", []):
+                if isinstance(trans, str):
+                    continue
+                cols = [cols] if isinstance(cols, str) else list(cols)
+                cols = [features[int(c)] if isinstance(c, (int, np.integer)) else str(c)
+                        for c in cols]
+                steps = [st for _, st in getattr(trans, "steps", [])] or [trans]
+                is_cat = _encoder_in(trans) is not None
+                src = None
+                if not is_cat:
+                    src = next((st.mean_ for st in steps if hasattr(st, "mean_")), None)
+                if src is None:
+                    src = next((st.statistics_ for st in steps
+                                if hasattr(st, "statistics_")), None)
+                if src is not None and len(src) == len(cols):
+                    for c, m in zip(cols, src):
+                        base.setdefault(c, m if is_cat else float(m))
     except Exception:
         pass
     for f in features:
-        if f not in base:
+        if f in base:
+            continue
+        if (plan.get(f) or {}).get("kind") == "category":
+            mode = X[f].dropna().mode()
+            base[f] = mode.iloc[0] if len(mode) else X[f].iloc[0]
+        else:
             med = pd.to_numeric(X[f], errors="coerce").median()
             base[f] = float(med) if pd.notna(med) else 0.0
     return base
 
 
-def _format(canon: Optional[str], v) -> str:
-    if isinstance(v, str):
-        return v
-    if canon in ("internet_access", "dedicated_device", "tes_grant", "device_shared"):
-        return "Yes" if v >= 0.5 else "No"
-    return f"{v:.3g}"
+def _format(canon: Optional[str], v, raw=None) -> str:
+    if canon in ("internet_access", "dedicated_device", "tes_grant", "shared_device"):
+        try:
+            return "Yes" if float(v) >= 0.5 else "No"
+        except (TypeError, ValueError):
+            pass
+    if raw is not None and not _blank(raw) and not _is_number(str(raw).strip()):
+        return str(raw).strip()          # show the student's own text value
+    try:
+        return f"{float(v):.3g}"
+    except (TypeError, ValueError):
+        return str(v)
 
 
-def _source_feature(name: str, feats: list[str]) -> str:
-    """'cat__residence_type_Boarding House' -> 'residence_type'."""
-    raw = name.split("__", 1)[-1]
-    if raw in feats:
-        return raw
-    for f in sorted(feats, key=len, reverse=True):      # longest prefix wins
-        if raw.startswith(f + "_"):
-            return f
-    raise KeyError(f"Cannot match model column {name!r} to an input")
-
-
-def linear_shap(bundle: dict, X: pd.DataFrame) -> pd.DataFrame:
-    """Exact linear SHAP per student x input (log-odds of the logistic model).
-    Needs bundle["shap_background_mean"] (saved by notebook 5)."""
-    pipe = explain_pipeline(bundle)
-    prep, clf = pipe.named_steps["prep"], pipe.steps[-1][1]
-    feats = list(bundle["feature_names"])
-    Xt = np.asarray(prep.transform(X[feats]), dtype=float)
-    mean_t = np.asarray(bundle["shap_background_mean"], dtype=float)
-    if mean_t.shape[-1] != Xt.shape[1]:
-        raise ValueError("shap_background_mean does not match the model's columns")
-    phi = (Xt - mean_t) * np.asarray(clf.coef_[0], dtype=float)
-    names = list(prep.get_feature_names_out())
-    groups = [_source_feature(n, feats) for n in names]
-    out = pd.DataFrame(phi, columns=names).T.groupby(groups, sort=False).sum().T
-    return out.reindex(columns=feats, fill_value=0.0)
-
-
-def _bars(deltas_row: dict, X: pd.DataFrame, i: int, bundle: dict) -> list:
-    ups = [(d, f, c) for (f, c) in zip(bundle["feature_names"], bundle["canonical"])
-           for d in [deltas_row[f]] if d > 1e-9]
-    total = sum(d for d, _, _ in ups) or 1.0
-    ups.sort(key=lambda t: t[0], reverse=True)
-    bars = [(f, model_inputs.label(f), _format(c, X[f].iloc[i]),
-             round(d / total * 100)) for d, f, c in ups]
-    return [b for b in bars if b[3] > 0]   # drop bars that round to 0%
-
-
-def contributions(pipe, X: pd.DataFrame, bundle: dict) -> list[list]:
+def contributions(pipe, X: pd.DataFrame, bundle: dict,
+                  raw: Optional[pd.DataFrame] = None) -> list[list]:
     """Per student: [(feature, label, value, pct), ...] for inputs that raise
     risk, largest first; pct values add up to 100."""
     feats = bundle["feature_names"]
     if X.empty:
         return []
-    if bundle.get("shap_background_mean") is not None:
-        phi = linear_shap(bundle, X)
-        return [_bars(phi.iloc[i].to_dict(), X, i, bundle) for i in range(len(X))]
-    if any(f in categories(bundle) for f in feats):
-        # Categorical bundle without a saved background: no exact method.
-        return [[] for _ in range(len(X))]
-    base = _baseline(pipe, feats, X)
+    plan = bundle.get("_plan") or input_plan(bundle)
+    base = _baseline(pipe, feats, X, plan)
     full = _log_odds(pipe, X)
     deltas = {}
     for f in feats:
         Xb = X.copy()
-        Xb[f] = base[f]
-        deltas[f] = full - _log_odds(pipe, Xb)
-    return [_bars({f: deltas[f][i] for f in feats}, X, i, bundle)
-            for i in range(len(X))]
+        Xb[f] = [base[f]] * len(Xb)
+        try:
+            deltas[f] = full - _log_odds(pipe, Xb)
+        except Exception:
+            deltas[f] = np.zeros(len(X))
+    cols = (bundle.get("_cols") or {})
+    out = []
+    for i in range(len(X)):
+        ups = [(deltas[f][i], f, c) for f, c in zip(feats, bundle["canonical"])
+               if deltas[f][i] > 1e-9]
+        total = sum(d for d, _, _ in ups) or 1.0
+        ups.sort(key=lambda t: t[0], reverse=True)
+        bars = []
+        for d, f, c in ups:
+            rv = None
+            if raw is not None and cols.get(f) in raw.columns:
+                rv = raw[cols[f]].iloc[i]
+            bars.append((f, model_inputs.label(f), _format(c, X[f].iloc[i], rv),
+                         round(d / total * 100)))
+        out.append([b for b in bars if b[3] > 0])   # drop bars that round to 0%
+    return out
 
 
 def classify(p: float, high: float, moderate: float) -> str:
@@ -475,7 +591,10 @@ def run(bundle: dict, unified_dataset: dict, progress_cb=None):
 
     df = pd.DataFrame([rows[i] for i in order], columns=headers)
     cb("Building the model inputs…", 25)
-    X, problems, _ = build_inputs(df, bundle)
+    bundle = dict(bundle)
+    bundle["_plan"] = input_plan(bundle)
+    X, problems, cols = build_inputs(df, bundle)
+    bundle["_cols"] = cols
 
     high = SystemConfig.risk_high_cutoff()
     moderate = SystemConfig.risk_moderate_cutoff()
@@ -490,7 +609,8 @@ def run(bundle: dict, unified_dataset: dict, progress_cb=None):
         Xok = X.iloc[ok].reset_index(drop=True)
         probas = pipe.predict_proba(Xok)[:, 1]
         cb("Working out each student's main factors…", 70)
-        factors = contributions(pipe, Xok, bundle)
+        factors = contributions(pipe, Xok, bundle,
+                                raw=df.iloc[ok].reset_index(drop=True))
 
     predictions = []
     pos = {i: k for k, i in enumerate(ok)}

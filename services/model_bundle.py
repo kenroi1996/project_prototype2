@@ -125,10 +125,20 @@ def inspect_bundle(path: str) -> BundleReport:
         rep.add("Input list matches the fitted model", same,
                 "" if same else f"model was fitted on {list(fitted)}")
 
-    unknown = [f for f in feats if model_inputs.resolve(f) is None]
-    rep.add("App can build every input from the merged data", not unknown,
-            ", ".join(model_inputs.label(f) for f in feats) if not unknown
-            else "Not recognised: " + ", ".join(unknown))
+    # Any input name is accepted: at prediction time each one is matched to
+    # the merged-data column of the same name (known inputs also by alias).
+    # Text inputs the pipeline one-hot encodes are fed as text.
+    try:
+        from services.bundle_predictor import input_plan
+        plan = input_plan({"feature_names": list(feats), "model": pipe,
+                           "categorical": data.get("categorical_features")
+                           or data.get("cat_cols") or data.get("categorical") or []})
+    except Exception:
+        plan = {}
+    n_cat = sum(1 for v in plan.values() if v.get("kind") == "category")
+    rep.add("Inputs are read from the merged data by name", True,
+            ", ".join(model_inputs.label(f) for f in feats)
+            + (f" ({n_cat} text, {len(feats) - n_cat} number)" if plan else ""))
 
     thr = _thresholds(data)
     try:

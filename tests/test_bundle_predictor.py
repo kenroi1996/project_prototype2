@@ -61,7 +61,7 @@ def test_incomplete_rows_are_explained(bundle, over, expected):
 
 def test_missing_column_is_reported(bundle):
     _, problems, _ = bp.build_inputs(_df().drop(columns=["TES_Scholar"]), bundle)
-    assert "TES grant: not in the merged data" in problems[0]
+    assert problems[0][0].startswith("TES grant: not in the merged data")
 
 
 def test_contributions_are_exact_and_add_to_100(bundle):

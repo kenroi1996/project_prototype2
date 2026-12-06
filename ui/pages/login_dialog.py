@@ -688,7 +688,6 @@ class LoginDialog(QDialog):
                 background-color: #4F46E5;
                 border: none; border-radius: 10px;
                 color: white; font-size: 14px; font-weight: 700;
-                text-align: center;
             }
             #loginBtn:hover   { background-color: rgba(79, 70, 229, 0.85); }
             #loginBtn:pressed { background-color: rgba(79, 70, 229, 0.7); }
