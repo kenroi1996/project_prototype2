@@ -170,7 +170,9 @@ class CleanDataWindow(QDialog):
         )
         self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
         self.setModal(True)
-        self.setMinimumSize(1160, 740)
+        # Opens full-screen (see showEvent) so the panels are not squeezed;
+        # Cancel / ✕ / Esc close it and return to the main window.
+        self.setMinimumSize(1100, 700)
         self.resize(1280, 800)
 
         self._build_ui()
@@ -181,7 +183,24 @@ class CleanDataWindow(QDialog):
     # Drag
     # ------------------------------------------------------------------
 
+    def showEvent(self, event):
+        super().showEvent(event)
+        if getattr(self, "_fitted", False):
+            return
+        self._fitted = True
+        # Fill the screen the main window is on, leaving the taskbar visible.
+        parent = self.parentWidget()
+        screen = (parent.screen() if parent is not None else None) or self.screen()
+        if screen is not None:
+            self.setGeometry(screen.availableGeometry())
+        # Share the width: actions left, log right, the table gets the rest.
+        w = max(self.width(), 1100)
+        left, right = int(w * 0.24), int(w * 0.20)
+        self._splitter.setSizes([left, w - left - right, right])
+
     def mousePressEvent(self, event):
+        if getattr(self, "_fitted", False):
+            return      # full-screen: nothing to drag
         if event.button() == Qt.MouseButton.LeftButton:
             self._drag_pos = (
                 event.globalPosition().toPoint() - self.frameGeometry().topLeft()
@@ -227,6 +246,7 @@ class CleanDataWindow(QDialog):
         splitter.addWidget(self._build_center_panel())
         splitter.addWidget(self._build_right_panel())
         splitter.setSizes([300, 680, 280])
+        self._splitter = splitter
 
         card_layout.addWidget(splitter, 1)
         card_layout.addWidget(_divider())
@@ -583,6 +603,7 @@ class CleanDataWindow(QDialog):
 
         cancel_btn = QPushButton("Cancel")
         cancel_btn.setObjectName("cleanCancelBtn")
+        cancel_btn.setToolTip("Close the Clean Data Center and go back to the main window")
         cancel_btn.setCursor(Qt.CursorShape.PointingHandCursor)
         cancel_btn.clicked.connect(self.reject)
 
@@ -1178,8 +1199,8 @@ class CleanDataWindow(QDialog):
 
             #cleanCard {{
                 background-color: #FFFFFF;
-                border: 1px solid #E5E7EF;
-                border-radius: 16px;
+                border: none;
+                border-radius: 0px;
             }}
             #cleanTitleBar, #cleanQualityBar, #cleanFooter {{
                 background: transparent;
