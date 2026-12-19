@@ -255,6 +255,15 @@ class SystemConfig:
                             "UPDATE public.dim_risk_level SET min_score = %s, max_score = %s "
                             "WHERE LOWER(risk_label) LIKE %s",
                             (round(lo, 4), round(hi, 4), label + "%"))
+            changed = {k: v for k, v in values.items()
+                       if k not in SystemConfig._LOCAL_KEYS}
+            if changed:
+                from services.activity_logger import ActivityLogger
+                old = {k: _cache.get(k) for k in changed}
+                ActivityLogger.log(conn, action="SETTINGS_CHANGED", entity_type="SETTINGS",
+                                   description="Changed settings: " + ", ".join(
+                                       f"{k} = {v}" for k, v in changed.items()),
+                                   old_values=old, new_values=changed)
             conn.commit()
         except Exception:
             conn.rollback()

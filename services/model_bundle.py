@@ -65,6 +65,50 @@ class BundleReport:
 
 # ── Checking a file ───────────────────────────────────────────────────────────
 
+def available_columns(conn=None) -> list[str]:
+    """Column names an unknown model input can be read from: every column
+    in the offices' uploads, plus the merged dataset's standard columns."""
+    from services.merge_engine import UNIFIED_FEATURE_MAP
+    cols = set(UNIFIED_FEATURE_MAP)
+    for aliases in UNIFIED_FEATURE_MAP.values():
+        cols.update(aliases)
+    if conn is None:
+        try:
+            from services.data_store import DataStore
+            conn = DataStore.get().db_conn
+        except Exception:
+            conn = None
+    if conn is not None:
+        try:
+            _ready(conn)
+            with conn.cursor() as cur:
+                cur.execute(
+                    "SELECT DISTINCT jsonb_array_elements_text(cols) FROM ("
+                    " SELECT DISTINCT row_data->'_columns' AS cols"
+                    " FROM public.stg_office_upload"
+                    " WHERE jsonb_typeof(row_data->'_columns') = 'array') t")
+                cols.update(r[0] for r in cur.fetchall())
+            conn.commit()
+        except Exception:
+            try:
+                conn.rollback()
+            except Exception:
+                pass
+    return sorted(cols)
+
+
+def unmatched_inputs(features: list[str], conn=None) -> list[str]:
+    """The inputs (of those given) that match no column the app can get,
+    using the same name matching as the predictor."""
+    if not features:
+        return []
+    from services.bundle_predictor import find_columns
+    headers = available_columns(conn)
+    found = find_columns(headers, {"feature_names": list(features),
+                                   "canonical": [None] * len(features)})
+    return [f for f in features if not found.get(f)]
+
+
 def inspect_bundle(path: str) -> BundleReport:
     """Load a bundle file and run every check. Never raises."""
     rep = BundleReport(path=str(path))
@@ -125,13 +169,20 @@ def inspect_bundle(path: str) -> BundleReport:
         rep.add("Input list matches the fitted model", same,
                 "" if same else f"model was fitted on {list(fitted)}")
 
-    # Inputs the app knows are built by its own rules; any other name is
-    # read from the merged-data column of the same name.
+    # Inputs the app knows are built by its own rules; any other name must
+    # be a column the offices actually upload (or the merge produces), or
+    # it could never be filled and every student would be incomplete (TC-15).
     known = [f for f in feats if model_inputs.resolve(f)]
-    rep.add("Inputs are read from the merged data", True,
-            ", ".join(model_inputs.label(f) for f in feats)
-            + ("" if len(known) == len(feats) else
-               f"  ({len(feats) - len(known)} read by column name)"))
+    unmatched = unmatched_inputs([f for f in feats if f not in known])
+    rep.add("Every input is a known input or an uploaded column", not unmatched,
+            (", ".join(model_inputs.label(f) for f in feats)
+             + ("" if len(known) == len(feats) else
+                f"  ({len(feats) - len(known)} read by column name)"))
+            if not unmatched else
+            "Not a known input and not in any office upload: "
+            + ", ".join(unmatched)
+            + ". Rename these inputs in the notebook to the office column names, "
+              "or have the office upload those columns first.")
 
     # Text (one-hot) inputs need the training mean saved by the notebook to
     # explain each score (linear SHAP); all-number bundles do not.
@@ -219,6 +270,41 @@ def _thresholds(data: dict) -> dict:
     return dict(DEFAULT_THRESHOLDS)
 
 
+def is_calibrated(pipe) -> bool:
+    """True when the model's scores are calibrated probabilities (a fitted
+    CalibratedClassifierCV, alone or as the last step of a pipeline)."""
+    if pipe is None:
+        return False
+    if getattr(pipe, "calibrated_classifiers_", None):
+        return True
+    steps = getattr(pipe, "steps", None)
+    if steps:
+        return is_calibrated(steps[-1][1])
+    return "calibrat" in type(pipe).__name__.lower()
+
+
+def meta_is_calibrated(meta: Optional[dict]) -> bool:
+    """From a registry record: the saved flag, or, for models registered
+    before the flag existed, the model's name ("CalibratedClassifierCV",
+    "... (calibrated)")."""
+    meta = meta or {}
+    if "calibrated" in meta:
+        return bool(meta["calibrated"])
+    return "calibrat" in str(meta.get("model_name", "")).lower()
+
+
+def score_name(calibrated: bool) -> str:
+    """What a model's 0-100 value is called on screen (FR12)."""
+    return "Calibrated probability" if calibrated else "Risk score"
+
+
+def score_note(calibrated: bool) -> str:
+    return ("The model is calibrated: a value of 30% means about 30 in 100 "
+            "similar students were at risk." if calibrated else
+            "The model is not calibrated: the value ranks students by risk "
+            "and is not a probability.")
+
+
 def _model_name(data: dict, pipe) -> str:
     if data.get("model_name"):
         return str(data["model_name"])
@@ -246,6 +332,7 @@ def _finish(rep: BundleReport, data: dict) -> BundleReport:
     rep.meta = {
         "format":           BUNDLE_FORMAT,
         "model_name":       _model_name(data, pipe),
+        "calibrated":       is_calibrated(pipe),
         "version_label":    str(data.get("version") or ""),
         "features":         feats,
         "feature_labels":   [model_inputs.label(f) for f in feats],
@@ -335,6 +422,13 @@ def register(conn, rep: BundleReport, activate: bool) -> int:
                  json.dumps(meta), psycopg2.Binary(rep.raw), datetime.now()),
             )
             new_id = cur.fetchone()[0]
+        from services.activity_logger import ActivityLogger
+        ActivityLogger.log(conn, action="MODEL_REGISTERED", entity_type="MODEL",
+                           entity_id=version,
+                           description=f"Registered model {version} ({meta['model_name']})"
+                                       + (" and made it active." if activate else "."),
+                           new_values={"version": version, "active": bool(activate),
+                                       "sha256": meta.get("sha256")})
         conn.commit()
         return new_id
     except Exception:
@@ -358,7 +452,12 @@ def activate(conn, version_id: int) -> None:
             cur.execute("UPDATE public.model_registry SET is_active = FALSE "
                         "WHERE is_active = TRUE")
             cur.execute("UPDATE public.model_registry SET is_active = TRUE "
-                        "WHERE model_id = %s", (int(version_id),))
+                        "WHERE model_id = %s RETURNING version", (int(version_id),))
+            ver = (cur.fetchone() or [str(version_id)])[0]
+        from services.activity_logger import ActivityLogger
+        ActivityLogger.log(conn, action="MODEL_ACTIVATED", entity_type="MODEL",
+                           entity_id=str(ver),
+                           description=f"Made model {ver} the active model.")
         conn.commit()
     except Exception:
         conn.rollback()

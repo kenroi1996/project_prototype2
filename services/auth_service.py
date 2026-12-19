@@ -119,6 +119,33 @@ class AuthService:
             print(f"[AuthService] Login error: {exc}")
             return False, f"Database error during login: {exc}"
 
+    # ── Activity log for account changes (FR6) ──────────────────────────
+    # Written in the same transaction as the change, so a change is never
+    # saved without its log entry (or the other way round).
+
+    @staticmethod
+    def _account_name(conn, user_id) -> str:
+        try:
+            with conn.cursor() as cur:
+                cur.execute("SELECT username, full_name FROM public.users "
+                            "WHERE user_id = %s", (int(user_id),))
+                row = cur.fetchone()
+            if row:
+                return f"{row[1] or row[0]} (@{row[0]})"
+        except Exception:
+            pass
+        return f"user #{user_id}"
+
+    @staticmethod
+    def _audit(conn, action: str, user_id, description: str, *,
+               old=None, new=None, status: str = "SUCCESS",
+               anonymous: bool = False) -> None:
+        from services.activity_logger import ActivityLogger
+        ActivityLogger.log(conn, action=action, entity_type="USER",
+                           entity_id=str(user_id) if user_id is not None else None,
+                           description=description, old_values=old, new_values=new,
+                           status=status, anonymous=anonymous)
+
     # ── User account management (FR5: MIS Office) ───────────────────────
     # Every method below refuses unless the logged-in user is an MIS
     # Office account. MIS may create and manage accounts of every role,
@@ -148,6 +175,13 @@ class AuthService:
                     """,
                     (username, password_hash, full_name, email, role, office),
                 )
+                cur.execute("SELECT user_id FROM public.users WHERE username = %s",
+                            (username,))
+                new_id = cur.fetchone()[0]
+            AuthService._audit(conn, "USER_CREATED", new_id,
+                               f"Created account {full_name} (@{username}) "
+                               f"with role {role}.",
+                               new={"username": username, "role": role, "office": office})
             conn.commit()
             return True, ""
         except Exception as exc:
@@ -195,6 +229,8 @@ class AuthService:
         if not ok:
             return False, err
         try:
+            old_role = AuthService.user_role(conn, user_id)
+            who = AuthService._account_name(conn, user_id)
             with conn.cursor() as cur:
                 cur.execute(
                     "UPDATE public.users SET role_id = "
@@ -202,6 +238,9 @@ class AuthService:
                     "office=%s WHERE user_id=%s",
                     (role, _roles.office_for(role), user_id),
                 )
+            AuthService._audit(conn, "ROLE_CHANGED", user_id,
+                               f"Changed the role of {who} from {old_role} to {role}.",
+                               old={"role": old_role}, new={"role": role})
             conn.commit()
             return True, ""
         except Exception as exc:
@@ -214,11 +253,16 @@ class AuthService:
         if not ok:
             return False, err
         try:
+            who = AuthService._account_name(conn, user_id)
             with conn.cursor() as cur:
                 cur.execute(
                     "UPDATE public.users SET is_active=%s WHERE user_id=%s",
                     (active, user_id),
                 )
+            AuthService._audit(conn, "USER_ENABLED" if active else "USER_DISABLED",
+                               user_id,
+                               f"{'Enabled' if active else 'Disabled'} the account of {who}.",
+                               old={"is_active": not active}, new={"is_active": active})
             conn.commit()
             return True, ""
         except Exception as exc:
@@ -245,6 +289,10 @@ class AuthService:
                 row = cur.fetchone()
 
             if not row or not bcrypt.checkpw(current_password.encode(), row[0].encode()):
+                AuthService._audit(conn, "PASSWORD_CHANGED", user_id,
+                                   "Password change refused: current password incorrect.",
+                                   status="FAILED")
+                conn.commit()
                 return False, "Current password is incorrect."
 
             new_hash = bcrypt.hashpw(new_password.encode(), bcrypt.gensalt()).decode()
@@ -253,6 +301,8 @@ class AuthService:
                     "UPDATE public.users SET password_hash=%s WHERE user_id=%s",
                     (new_hash, user_id),
                 )
+            AuthService._audit(conn, "PASSWORD_CHANGED", user_id,
+                               f"{AuthService._account_name(conn, user_id)} changed their password.")
             conn.commit()
             return True, ""
         except Exception as exc:
@@ -476,9 +526,15 @@ class AuthService:
                     SET    password_hash         = %s,
                            force_password_change = FALSE
                     WHERE  username = %s
+                    RETURNING user_id
                     """,
                     (pw_hash, username.strip())
                 )
+                row = cur.fetchone()
+            if row:
+                AuthService._audit(conn, "PASSWORD_RESET", row[0],
+                                   f"Password of @{username.strip()} reset with "
+                                   "the security question.", anonymous=True)
             conn.commit()
             return True, ""
         except Exception as e:
@@ -514,6 +570,10 @@ class AuthService:
                 )
                 if cur.rowcount == 0:
                     return False, "User not found."
+            AuthService._audit(conn, "PASSWORD_RESET", user_id,
+                               f"MIS reset the password of "
+                               f"{AuthService._account_name(conn, user_id)}; "
+                               "a new password is required at next sign-in.")
             conn.commit()
             return True, ""
         except Exception as e:
@@ -544,6 +604,9 @@ class AuthService:
                     """,
                     (pw_hash, user_id)
                 )
+            AuthService._audit(conn, "PASSWORD_CHANGED", user_id,
+                               f"{AuthService._account_name(conn, user_id)} set a new "
+                               "password after a reset.")
             conn.commit()
             return True, ""
         except Exception as e:

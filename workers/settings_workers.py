@@ -60,6 +60,7 @@ class _UserDeleter(QThread):
             self.error.emit(err)
             return
         try:
+            who = AuthService._account_name(conn, self._user_id)
             with conn.cursor() as cur:
                 # The account's interventions and activity log entries are
                 # kept: their counselor_id / user_id become NULL through
@@ -72,7 +73,8 @@ class _UserDeleter(QThread):
                 if cur.rowcount == 0:
                     raise ValueError(
                         "User not found — may have already been deleted.")
-
+            AuthService._audit(conn, "USER_DELETED", self._user_id,
+                               f"Permanently deleted the account of {who}.")
             conn.commit()
             self.finished.emit()
         except Exception as exc:

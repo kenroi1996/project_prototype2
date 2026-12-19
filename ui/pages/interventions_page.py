@@ -363,6 +363,7 @@ class InterventionsPage(QWidget):
         self._batch_worker = BatchWorker(students, self._ay, self._sem)
         self._batch_worker.progress.connect(self._on_batch_progress)
         self._batch_worker.one_done.connect(self._on_one_done)
+        self._batch_worker.one_failed.connect(self._on_one_failed)
         self._batch_worker.finished.connect(self._on_batch_finished)
         self._batch_worker.cancelled.connect(self._on_batch_cancelled)
         self._batch_worker.error.connect(self._on_batch_error)
@@ -370,6 +371,7 @@ class InterventionsPage(QWidget):
         self._batch_worker.start()
         self._batch_new_count     = 0
         self._batch_skipped_count = 0
+        self._batch_failed_count  = 0
 
     def _on_batch_progress(self, done: int, total: int, name: str):
         self._batch_bar.setValue(int(done / max(total,1) * 100))
@@ -395,18 +397,39 @@ class InterventionsPage(QWidget):
                 "recommendations": recs,
             })
 
-    def _on_batch_finished(self):
-        self._batch_bar.setValue(100); self._batch_bar.setVisible(False)
-        self._cancel_btn.setVisible(False); self._analyze_btn.setEnabled(True)
-        self._cohort_btn.setEnabled(bool(self._students))
-        new     = self._batch_new_count
-        skipped = self._batch_skipped_count
-        parts   = []
+    def _on_one_failed(self, student: dict, reason: str):
+        """No plan for this student (Ollama offline / error / empty answer).
+        Nothing is saved, so the next run tries this student again."""
+        self._batch_failed_count = getattr(self, "_batch_failed_count", 0) + 1
+        card = QLabel(f"⚠  {student.get('student_id', '—')}  ·  No plan saved — {reason}")
+        card.setWordWrap(True)
+        card.setStyleSheet(
+            "color:#B91C1C; background:rgba(220,38,38,0.06); "
+            "border:1px solid rgba(220,38,38,0.35); border-radius:8px; "
+            "padding:8px 12px; font-size:12px;")
+        self._batch_lo.insertWidget(self._batch_lo.count() - 1, card)
+
+    def _batch_counts_text(self) -> str:
+        new     = getattr(self, "_batch_new_count", 0)
+        skipped = getattr(self, "_batch_skipped_count", 0)
+        failed  = getattr(self, "_batch_failed_count", 0)
+        parts = []
         if new:
             parts.append(f"{new:,} new plan{'s' if new != 1 else ''} generated")
         if skipped:
             parts.append(f"{skipped:,} already analyzed (skipped)")
-        self._progress_lbl.setText("✓  " + ("  ·  ".join(parts) if parts else "Done"))
+        if failed:
+            parts.append(f"{failed:,} not analyzed (nothing saved — run again "
+                         "when Ollama is ready)")
+        return "  ·  ".join(parts)
+
+    def _on_batch_finished(self):
+        self._batch_bar.setValue(100); self._batch_bar.setVisible(False)
+        self._cancel_btn.setVisible(False); self._analyze_btn.setEnabled(True)
+        self._cohort_btn.setEnabled(bool(self._students))
+        counts = self._batch_counts_text()
+        mark = "⚠  " if getattr(self, "_batch_failed_count", 0) else "✓  "
+        self._progress_lbl.setText(mark + (counts or "Done"))
         self._batch_worker = None
         self._after_batch()
 
@@ -434,7 +457,9 @@ class InterventionsPage(QWidget):
     def _on_batch_error(self, msg: str):
         self._batch_bar.setVisible(False); self._cancel_btn.setVisible(False)
         self._analyze_btn.setEnabled(True); self._cohort_btn.setEnabled(bool(self._students))
-        self._progress_lbl.setText(f"⚠ {msg[:80]}")
+        counts = self._batch_counts_text()
+        self._progress_lbl.setText(f"⚠ {msg}" + (f"   ·   {counts}" if counts else ""))
+        self._progress_lbl.setWordWrap(True)
         w = self._batch_worker; self._batch_worker = None
         if w:
             try: w.wait(3000)
@@ -621,7 +646,7 @@ class InterventionsPage(QWidget):
             QComboBox#intervCombo QAbstractItemView { background:#FFFFFF; color:#374151;
                 selection-background-color:rgba(22, 163, 74, 0.18); }
             QPushButton#intervLoadBtn { background:#16A34A; border:none; border-radius:7px;
-                color:#0e1120; font-size:12px; font-weight:700; padding:0 16px; }
+                color:#FFFFFF; font-size:12px; font-weight:700; padding:0 16px; }
             QPushButton#intervLoadBtn:hover { background:rgba(22, 163, 74, 0.85); }
             QPushButton#intervLoadBtn:disabled { background:#FFFFFF;
                 color:#9CA3AF; }

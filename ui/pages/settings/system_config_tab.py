@@ -148,6 +148,8 @@ class _SystemConfigTab(QWidget):
         self._loader.start()
 
     def _on_config_loaded(self, cfg: dict):
+        if hasattr(self, "_risk_hint"):          # the active model may have changed
+            self._risk_hint.setText(self._risk_hint_text())
         if "institution_name"       in cfg: self._inst_name.setText(cfg["institution_name"])
         if "default_academic_year"  in cfg:
             if self._def_ay.findText(cfg["default_academic_year"]) < 0:
@@ -215,16 +217,33 @@ class _SystemConfigTab(QWidget):
 
     # ── Risk thresholds card ────────────────────────────────────────────
 
+    @staticmethod
+    def _risk_hint_text() -> str:
+        """Describes the active model's score: a calibrated probability or a
+        ranking score (FR12)."""
+        from services.model_bundle import active_version, meta_is_calibrated, score_name
+        calibrated = False
+        try:
+            v = active_version(DataStore.get().db_conn)
+            calibrated = meta_is_calibrated((v or {}).get("meta"))
+        except Exception:
+            pass
+        name = score_name(calibrated).lower()
+        return ("Students are placed in a risk level by their " + name + " from the "
+                "active model (0 to 1). A value at or above the High threshold is "
+                "High Risk; at or above the Moderate threshold, Moderate Risk; "
+                "below it, Low Risk. "
+                + ("The active model is calibrated, so the value is the probability "
+                   "that the student is at risk."
+                   if calibrated else
+                   "The active model is not calibrated, so the value ranks students "
+                   "and is not a probability."))
+
     def _build_risk_card(self, root):
         risk_card, risk_lo = _card()
         risk_lo.addWidget(_section_title("RISK THRESHOLDS"))
-        hint = QLabel(
-            "Students are placed in a risk level by their risk score from the "
-            "active model (0 to 1). A score at or above the High threshold is "
-            "High Risk; at or above the Moderate threshold, Moderate Risk; "
-            "below it, Low Risk. Scores come from a class-weighted model, so "
-            "they rank students and are not probabilities."
-        )
+        hint = QLabel(self._risk_hint_text())
+        self._risk_hint = hint
         hint.setWordWrap(True)
         hint.setStyleSheet(
             "color: #6B7280; font-size:11px; background:transparent;")

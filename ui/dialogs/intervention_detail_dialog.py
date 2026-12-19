@@ -106,7 +106,9 @@ class _InterventionDetailDialog(QDialog):
         br = QHBoxLayout()
         # NFR4: the AI's suggestions are advice only; the counselor records
         # the final decision here (interventions.review_decision).
-        if self._row.get("intervention_id") is not None and self._recs:
+        # Only AI suggestions are reviewed; a counselor's own record is not.
+        if (self._row.get("intervention_id") is not None and self._recs
+                and self._row.get("mode") != "manual"):
             dl = QLabel("Counselor decision:")
             dl.setStyleSheet("color:#374151; font-size:12px; font-weight:600;"
                              " background:transparent;")

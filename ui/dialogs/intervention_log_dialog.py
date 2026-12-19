@@ -89,7 +89,7 @@ class InterventionLogDialog(QDialog):
         self._sid_search  = self._inp("🔍  Student ID",    150)
         self._ay_filter   = self._cb(["All Terms"])
         self._sem_filter  = self._cb(["All Semesters","1st Semester","2nd Semester"])
-        self._mode_filter = self._cb(["All Types","per_student","cohort"])
+        self._mode_filter = self._cb(["All Types","per_student","cohort","manual"])
         self._date_from   = self._date_picker("From date")
         self._date_to     = self._date_picker("To date")
         clr = QPushButton("✕  Clear"); clr.setObjectName("logClearBtn")
@@ -374,7 +374,8 @@ class InterventionLogDialog(QDialog):
                 "#DC2626" if "high" in risk_l.lower() else
                 "#D97706" if "medium" in risk_l.lower() or "mod" in risk_l.lower()
                 else "#16A34A")
-            ml = "Per Student" if mode == "per_student" else "Cohort"
+            ml = {"per_student": "AI · Per Student", "cohort": "AI · Cohort",
+                  "manual": "Counselor"}.get(mode, mode)
 
             cb = QPushButton()
             cb.setObjectName("logCheckBtn")

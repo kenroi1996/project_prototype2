@@ -435,10 +435,12 @@ class PredictionEngine:
         for p in predictions:
             col = p["college"]
             if col not in by_college:
-                by_college[col] = {"total": 0, "high": 0}
+                by_college[col] = {"total": 0, "high": 0, "moderate": 0}
             by_college[col]["total"] += 1
             if p["category"] == "high_risk":
                 by_college[col]["high"] += 1
+            elif p["category"] == "moderate_risk":
+                by_college[col]["moderate"] += 1
 
         return PredictionSummary(
             total         = total,

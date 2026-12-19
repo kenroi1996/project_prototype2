@@ -94,6 +94,9 @@ class _TermDataWorker(QThread):
             fsr.risk_level_id,
             fsr.predicted_risk_score,
             fsr.predicted_at,
+            mr.version                                   AS model_version,
+            mr.model_name                                AS model_name,
+            mr.metadata->>'calibrated'                   AS model_calibrated,
             fsr.primary_factor,
             fsr.shap_factors_json,
             -- fact columns (pre-enrollment academic)
@@ -122,6 +125,8 @@ class _TermDataWorker(QThread):
         {W.STAGING_JOINS}
         LEFT JOIN public.dim_risk_level rl
               ON rl.risk_level_id = fsr.risk_level_id
+        LEFT JOIN public.model_registry mr
+              ON mr.model_id = fsr.model_id
         WHERE t.academic_year = %s
           AND t.semester      = %s
         ORDER BY fsr.predicted_risk_score DESC NULLS LAST
@@ -257,6 +262,8 @@ class _TermDataWorker(QThread):
                 "score":        score,
                 "category":     cat,
                 "label":        r.get("risk_label", "—"),
+                "model_version": r.get("model_version") or "",
+                "calibrated":   _calibrated(r),
                 "factor":       student_factor,
                 "shap_factors": shap_factors,
                 "gwa":          None,
@@ -291,10 +298,12 @@ class _TermDataWorker(QThread):
         for p in predictions:
             col = p["college"]
             if col not in by_college:
-                by_college[col] = {"total": 0, "high": 0}
+                by_college[col] = {"total": 0, "high": 0, "moderate": 0}
             by_college[col]["total"] += 1
             if p["category"] == "high_risk":
                 by_college[col]["high"] += 1
+            elif p["category"] == "moderate_risk":
+                by_college[col]["moderate"] += 1
 
         class _Summary:
             pass
@@ -310,6 +319,10 @@ class _TermDataWorker(QThread):
         class _Result:
             pass
         result            = _Result()
+        # When this term's run was saved (latest predicted_at), for the
+        # Dashboard's "Last prediction run" labels.
+        stamps = [r.get("predicted_at") for r in rows if r.get("predicted_at")]
+        result.last_run   = max(stamps) if stamps else None
         result.success    = True
         result.predictions = predictions
         result.summary    = s
@@ -477,3 +490,12 @@ class DashboardTermService(QObject):
 
     def _on_data_error(self, message: str) -> None:
         self.result_error.emit(message)
+
+def _calibrated(row: dict) -> bool:
+    """Whether the model that made this saved prediction is calibrated."""
+    from services.model_bundle import meta_is_calibrated
+    flag = row.get("model_calibrated")
+    meta = {"model_name": row.get("model_name") or ""}
+    if flag is not None:
+        meta["calibrated"] = str(flag).lower() in ("true", "1")
+    return meta_is_calibrated(meta)

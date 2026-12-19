@@ -1094,8 +1094,21 @@ class DashboardPage(PredictionMixin, QWidget):
 
     # ── Prediction status ─────────────────────────────────────────────────────
 
+    @staticmethod
+    def _last_run_text() -> str:
+        """When the predictions on screen were made: this session's run,
+        else the saved time of the loaded term's predictions."""
+        store = DataStore.get()
+        stamp = getattr(store.predictions, "last_run", None)   # term loaded from DB
+        if stamp is not None:
+            try:
+                return stamp.strftime("%b %d, %Y %I:%M %p")
+            except AttributeError:
+                return str(stamp)
+        return str(store.last_prediction_run or "")              # run made this session
+
     def _refresh_prediction_status(self) -> None:
-        last_run = DataStore.get().last_prediction_run
+        last_run = self._last_run_text()
         self._last_run_lbl.setText(
             f"Last prediction run: {last_run}" if last_run
             else "Last prediction run: Not yet run"
@@ -1539,9 +1552,9 @@ class DashboardPage(PredictionMixin, QWidget):
             "color:#16A34A; font-size:12px; font-weight:600; background:transparent;")
         self._model_term_lbl.setText(f"Term: {SystemConfig.term_label()}")
 
-        last_run = DataStore.get().last_prediction_run
+        last_run = self._last_run_text()
         self._model_lastrun_lbl.setText(
-            f"Last run: {last_run}" if last_run else "Last run: Just now")
+            f"Last run: {last_run}" if last_run else "Last run: —")
 
         self._clear_layout(self._score_strip_host.layout())
         preds = (result.predictions or [])[:10]

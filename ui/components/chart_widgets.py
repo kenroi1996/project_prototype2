@@ -358,10 +358,10 @@ class RiskAnalyticsChart(QChartView):
         self.chart().legend().setVisible(True)
         self.chart().setTitle("RISK BY COLLEGE")
 
-        # Sort colleges by total at-risk count descending
+        # Sort colleges by at-risk count (High + Moderate), descending.
         sorted_cols = sorted(
             by_college.items(),
-            key=lambda x: x[1].get("high", 0) + (x[1].get("total",0) - x[1].get("high",0)),
+            key=lambda x: x[1].get("high", 0) + x[1].get("moderate", 0),
             reverse=True,
         )
         colleges   = [c for c, _ in sorted_cols]
@@ -372,12 +372,13 @@ class RiskAnalyticsChart(QChartView):
         max_val   = 0
 
         for col, data in sorted_cols:
-            total = max(data.get("total", 0), 0)
+            # Moderate is counted on its own: Low-risk students are not part
+            # of either bar (TC-21; it used to be total - high).
             high  = data.get("high",  0)
-            mod   = total - high
+            mod   = data.get("moderate", 0)
             high_vals.append(high)
             mod_vals.append(max(mod, 0))
-            max_val = max(max_val, total)
+            max_val = max(max_val, high + mod)
 
         set_high = QBarSet(RISK_HIGH_LABEL)
         set_high.setColor(_HIGH)

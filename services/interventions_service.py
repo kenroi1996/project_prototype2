@@ -47,7 +47,113 @@ def set_review_decision(conn, intervention_id: int, decision: str | None) -> Non
     with conn.cursor() as cur:
         cur.execute("UPDATE public.interventions SET review_decision = %s "
                     "WHERE intervention_id = %s", (decision, int(intervention_id)))
+    from services.activity_logger import ActivityLogger
+    ActivityLogger.log(conn, action="INTERVENTION_REVIEWED", entity_type="INTERVENTION",
+                       entity_id=str(intervention_id),
+                       description=f"Counselor decision on intervention #{intervention_id}: "
+                                   f"{decision or 'not reviewed yet'}.",
+                       new_values={"review_decision": decision})
     conn.commit()
+
+
+# ── Manual interventions (FR14: a counselor records what was done) ─────────
+
+INTERVENTION_TYPES = (
+    "Counseling session",
+    "Academic advising",
+    "Referral to tutoring / peer support",
+    "Financial aid or scholarship referral",
+    "Parent or guardian conference",
+    "Referral to health or wellness services",
+    "Follow-up check-in",
+    "Other",
+)
+
+
+def log_manual(conn, student_id: str, kind: str, action_date, notes: str) -> int:
+    """Record an intervention a counselor carried out for a student, with or
+    without an AI plan. Tied to the student's latest saved prediction.
+    Returns the new intervention_id. Raises ValueError for bad input."""
+    from services.auth_service import AuthService
+    if not AuthService.is_guidance():
+        raise PermissionError("Only the Guidance Office can record interventions.")
+    notes = (notes or "").strip()
+    if kind not in INTERVENTION_TYPES:
+        raise ValueError("Choose the type of intervention.")
+    if len(notes) < 5:
+        raise ValueError("Describe what was done (at least a few words).")
+    date_txt = action_date.isoformat() if hasattr(action_date, "isoformat") else str(action_date)
+    user = AuthService.current_user() or {}
+    counselor_id = int(user["user_id"]) if user.get("user_id") else None
+    try:
+        with conn.cursor() as cur:
+            cur.execute("""
+                SELECT ds.student_key, f.term_key, f.prediction_id,
+                       t.academic_year, t.semester, COALESCE(f.primary_factor, '')
+                FROM   public.dim_student ds
+                JOIN   public.fact_prediction_result f ON f.student_key = ds.student_key
+                JOIN   public.dim_academic_term t ON t.term_key = f.term_key
+                WHERE  ds.student_id = %s
+                ORDER  BY t.academic_year DESC, t.semester DESC
+                LIMIT  1
+            """, (str(student_id),))
+            row = cur.fetchone()
+            if row is None:
+                raise ValueError(f"Student {student_id} has no saved prediction.")
+            student_key, term_key, prediction_id, ay, sem, factor = row
+            rec = {"type": kind, "action": notes, "rationale": "",
+                   "timeline": f"Done on {date_txt}", "date": date_txt,
+                   "manual": True}
+            cur.execute("""
+                INSERT INTO public.interventions
+                    (student_key, term_key, prediction_id, counselor_id, mode,
+                     risk_factors, recommendations, review_decision, notes, logged_at)
+                VALUES (%s, %s, %s, %s, 'manual', %s, %s::jsonb, NULL, %s, NOW())
+                RETURNING intervention_id
+            """, (student_key, term_key, prediction_id, counselor_id, factor,
+                  json.dumps([rec]), notes))
+            new_id = cur.fetchone()[0]
+        from services.activity_logger import ActivityLogger
+        ActivityLogger.log(conn, action="INTERVENTION_SAVED", entity_type="INTERVENTION",
+                           entity_id=str(new_id),
+                           description=f"Intervention recorded for student {student_id}: "
+                                       f"{kind} on {date_txt} ({ay}, semester {sem}).",
+                           new_values={"mode": "manual", "type": kind, "date": date_txt,
+                                       "student_id": str(student_id)})
+        conn.commit()
+        return new_id
+    except Exception:
+        conn.rollback()
+        raise
+
+
+def student_history(conn, student_id: str) -> list[dict]:
+    """Every intervention for one student, newest first: AI plans,
+    cohort-free manual records, with term, counselor and decision."""
+    with conn.cursor() as cur:
+        cur.execute("""
+            SELECT i.intervention_id, i.mode, i.recommendations, i.notes,
+                   i.review_decision, i.logged_at, t.academic_year, t.semester,
+                   COALESCE(u.full_name, u.username, '') AS counselor
+            FROM   public.interventions i
+            JOIN   public.dim_student ds ON ds.student_key = i.student_key
+            JOIN   public.dim_academic_term t ON t.term_key = i.term_key
+            LEFT JOIN public.users u ON u.user_id = i.counselor_id
+            WHERE  ds.student_id = %s
+            ORDER  BY i.logged_at DESC
+        """, (str(student_id),))
+        cols = [d[0] for d in cur.description]
+        rows = [dict(zip(cols, r)) for r in cur.fetchall()]
+    conn.commit()
+    for r in rows:
+        recs = r.get("recommendations")
+        if isinstance(recs, str):
+            try:
+                recs = json.loads(recs)
+            except Exception:
+                recs = []
+        r["recommendations"] = recs if isinstance(recs, list) else []
+    return rows
 
 
 def get_recommendations(conn, intervention_id: int) -> list:
@@ -325,12 +431,18 @@ class BatchWorker(QThread):
         skipped=True  → existing record found, Ollama was NOT called,
                         recs are the previously saved recommendations.
         skipped=False → Ollama was called and produced new recommendations.
+    one_failed(student_dict, reason)
+        Ollama could not be reached, answered with an error, or gave no
+        usable suggestions. Nothing is saved for that student, so the next
+        run tries again (TC-25). When Ollama cannot be reached at all, the
+        run stops after the first student and error() is emitted.
     finished()
     cancelled()
     error(message)
     """
     progress  = pyqtSignal(int, int, str)
     one_done  = pyqtSignal(dict, list, bool)   # student, recs, skipped
+    one_failed = pyqtSignal(dict, str)         # student, reason (nothing saved)
     finished  = pyqtSignal()
     cancelled = pyqtSignal()
     error     = pyqtSignal(str)
@@ -376,7 +488,9 @@ class BatchWorker(QThread):
                     recs = json.loads(recs)
                 except Exception:
                     recs = []
-            return recs if isinstance(recs, list) else []
+            # An empty plan (saved by older versions when Ollama was
+            # offline) does not count as analyzed: generate it again.
+            return recs if isinstance(recs, list) and recs else None
         except Exception as exc:
             print(f"[BatchWorker] existing_recs check failed: {exc}")
             return None   # treat as no record → proceed with Ollama
@@ -443,6 +557,7 @@ class BatchWorker(QThread):
                 )
                 prompt = build_ollama_prompt(SYSTEM_PER_STUDENT, user_prompt)
 
+                reason = ""
                 try:
                     resp = session.post(
                         api_url,
@@ -457,6 +572,8 @@ class BatchWorker(QThread):
                         timeout=(10, None),
                     )
                     raw = ""
+                    if resp.status_code != 200:
+                        reason = f"Ollama answered with an error (HTTP {resp.status_code})."
                     if resp.status_code == 200:
                         for line in resp.iter_lines():
                             if self._cancel:
@@ -477,12 +594,26 @@ class BatchWorker(QThread):
                     raw = re.sub(r"```(?:json)?", "", raw).replace("```", "").strip()
                     if not raw.strip().startswith("["):
                         raw = "[" + raw
-                    recs = parse_json_response(raw)
+                    recs = parse_json_response(raw) if not reason else []
 
+                except requests.exceptions.ConnectionError as exc:
+                    # Ollama is not running: no point trying the others.
+                    print(f"[BatchWorker] {name}: {exc}")
+                    self.one_failed.emit(s, "Ollama is not reachable.")
+                    self.error.emit(
+                        "Ollama is not reachable — start Ollama and check its "
+                        "address in Settings. Nothing was saved for the "
+                        "remaining students.")
+                    return
                 except Exception as exc:
                     recs = []
+                    reason = f"The AI request failed: {exc}"
                     print(f"[BatchWorker] {name}: {exc}")
 
+                if not recs:
+                    self.one_failed.emit(
+                        s, reason or "The AI gave no usable suggestions.")
+                    continue
                 self.one_done.emit(s, recs, False)
 
         finally:
@@ -539,12 +670,23 @@ class SaveWorker(QThread):
                     notes = r.get("risk_label")
                 # review_decision stays NULL until a counselor reviews the
                 # AI's suggestions (NFR4).
+                recs = r.get("recommendations", []) or []
+                if r.get("mode", "per_student") == "per_student" and student_key and recs:
+                    # Replace an empty, unreviewed AI plan left by an earlier
+                    # run while Ollama was offline (TC-25).
+                    cur.execute("""
+                        DELETE FROM public.interventions
+                        WHERE  student_key = %s AND term_key = %s
+                          AND  mode = 'per_student' AND review_decision IS NULL
+                          AND  COALESCE(jsonb_array_length(recommendations), 0) = 0
+                    """, (student_key, term_key))
                 cur.execute("""
                     INSERT INTO public.interventions
                         (student_key, term_key, prediction_id, counselor_id,
                          mode, risk_factors, recommendations, review_decision,
                          notes, logged_at)
                     VALUES (%s, %s, %s, %s, %s, %s, %s::jsonb, %s, %s, NOW())
+                    RETURNING intervention_id
                 """, (
                     student_key, term_key, prediction_id, counselor_id,
                     r.get("mode", "per_student"),
@@ -553,6 +695,18 @@ class SaveWorker(QThread):
                     r.get("review_decision"),
                     notes,
                 ))
+                new_id = cur.fetchone()[0]
+            from services.activity_logger import ActivityLogger
+            kind = {"per_student": "AI plan", "cohort": "AI cohort summary",
+                    "manual": "Intervention"}.get(r.get("mode", "per_student"), "Intervention")
+            ActivityLogger.log(
+                conn, action="INTERVENTION_SAVED", entity_type="INTERVENTION",
+                entity_id=str(new_id),
+                description=(f"{kind} saved"
+                             + (f" for student {r['student_id']}" if r.get("student_id") else "")
+                             + f" ({r.get('academic_year')}, semester {r.get('semester')})."),
+                new_values={"mode": r.get("mode", "per_student"),
+                            "student_id": r.get("student_id")})
             conn.commit()
             self.finished.emit()
         except Exception as e:

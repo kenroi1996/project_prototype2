@@ -16,13 +16,16 @@ from ui.helpers.settings_render import _section_title, _card, _ghost_btn, _prima
 class _ActivityLogsTab(QWidget):
     PAGE_SIZE = 25
 
+    # The action names the app actually records.
     _ACTIONS = [
         "All Actions",
         "LOGIN", "LOGOUT", "LOGIN_FAILED",
-        "PREDICTION_RUN", "MODEL_TRAINED",
-        "DATA_UPLOAD", "DATA_MERGE",
-        "INTERVENTION_SAVED", "PASSWORD_CHANGED",
-        "USER_CREATED", "ROLE_CHANGED", "USER_DISABLED",
+        "UPLOAD", "DELETE_UPLOAD", "MERGE", "PREDICT", "EXPORT", "VIEW",
+        "USER_CREATED", "ROLE_CHANGED", "USER_DISABLED", "USER_ENABLED",
+        "USER_DELETED", "PASSWORD_CHANGED", "PASSWORD_RESET",
+        "MODEL_REGISTERED", "MODEL_ACTIVATED", "SETTINGS_CHANGED",
+        "INTERVENTION_SAVED", "INTERVENTION_REVIEWED",
+        "ADD_SCHOOL_YEAR", "REMOVE_SCHOOL_YEAR",
     ]
     _STATUSES = ["All Statuses", "SUCCESS", "FAILED", "INFO", "WARNING"]
 

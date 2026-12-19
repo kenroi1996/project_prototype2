@@ -132,25 +132,75 @@ def match_columns(config: Dict[str, Any], headers: List[str]) -> Dict[str, int]:
     return col_indices
 
 
-def check_upload_columns(portal_key: str, headers: List[str]) -> Dict[str, Any]:
+# Template columns whose name does not itself name the model input they
+# supply (the rest are matched through model_inputs' accepted names).
+_SUPPLIES: Dict[str, Dict[str, str]] = {
+    "sao":      {"TES_AWARD_NO": "tes_grant"},        # TES grant = has an award no.
+    "guidance": {"family_income_bracket": "household_income"},
+}
+
+
+def required_columns(portal_key: str, model_features: List[str]) -> List[str]:
+    """The office's template columns that supply an input of the active
+    model (e.g. the Registrar's first_yr_1st_sem for the first-semester
+    grade). Without a model, none beyond the student ID."""
+    from services import model_inputs
+    config = PORTAL_SOURCE_CONFIGS.get(portal_key)
+    if not config or not model_features:
+        return []
+    canon = {model_inputs.resolve(f) for f in model_features} - {None}
+    keys = {model_inputs._key(f) for f in model_features}
+    extra = _SUPPLIES.get(portal_key, {})
+    out = []
+    for csv_col, db_col in config["field_map"].items():
+        if db_col == config["id_field"]:
+            continue
+        c = extra.get(csv_col) or model_inputs.resolve(csv_col)
+        if (c and c in canon) or model_inputs._key(csv_col) in keys:
+            out.append(csv_col)
+    return out
+
+
+def active_model_features(conn) -> List[str]:
+    """Input names of the active model bundle, read from its registry
+    record (no need to load the model itself). [] if none or on error."""
+    if conn is None:
+        return []
+    try:
+        from services.model_bundle import active_version
+        v = active_version(conn)
+        return list((v or {}).get("meta", {}).get("features") or [])
+    except Exception:
+        try:
+            conn.rollback()
+        except Exception:
+            pass
+        return []
+
+
+def check_upload_columns(portal_key: str, headers: List[str],
+                         model_features: Optional[List[str]] = None) -> Dict[str, Any]:
     """
     FR3: check an office's file has the columns the system needs.
 
     Returns {"id_column": name of the student ID column,
              "has_id": bool,            # without it the upload is refused
-             "missing": [expected column names not found]}.
+             "missing": [expected column names not found],
+             "missing_required": [missing columns the active model needs]}.
     """
     config = PORTAL_SOURCE_CONFIGS.get(portal_key)
     if not config:
-        return {"id_column": "", "has_id": False, "missing": []}
+        return {"id_column": "", "has_id": False, "missing": [], "missing_required": []}
     found = match_columns(config, headers)
     by_db = {db: csv for csv, db in config["field_map"].items()}
     id_field = config["id_field"]
     missing = [csv for csv, db in config["field_map"].items() if db not in found]
+    required = required_columns(portal_key, model_features or [])
     return {
         "id_column": by_db.get(id_field, id_field),
         "has_id": id_field in found,
         "missing": missing,
+        "missing_required": [c for c in required if c in missing],
     }
 
 

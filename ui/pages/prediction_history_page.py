@@ -47,6 +47,23 @@ def _badge_style(category: str) -> str:
 # BACKGROUND WORKERS
 # ─────────────────────────────────────────────────────────────────────────────
 
+def _run_summary(rows: list[dict]) -> str:
+    """'Run Dec 19, 2026 20:39 · model v2 (Logistic regression (calibrated))'
+    for a term's saved run (FR13: date and model version)."""
+    stamps = [r["predicted_at"] for r in rows if r.get("predicted_at")]
+    when = max(stamps) if stamps else None
+    when_txt = (when.strftime("%b %d, %Y %H:%M") if hasattr(when, "strftime")
+                else str(when)[:16] if when else "date unknown")
+    versions = []
+    for r in rows:
+        v = r.get("model_version") or "unknown model"
+        if r.get("model_name") and r.get("model_version"):
+            v = f"{r['model_version']} ({r['model_name']})"
+        if v not in versions:
+            versions.append(v)
+    return f"Run {when_txt}  ·  model {', '.join(versions) or 'unknown'}"
+
+
 class _HistoryLoader(QThread):
     finished = pyqtSignal(list, str)
     error    = pyqtSignal(str)
@@ -64,6 +81,8 @@ class _HistoryLoader(QThread):
             {W.ENTRANCE_EXAM}                             AS entrance_exam_score,
             {W.HS_GPA}                                    AS high_school_gpa,
             fsr.predicted_at,
+            mr.version                                    AS model_version,
+            mr.model_name                                 AS model_name,
             t.academic_year || ' — Sem ' || t.semester::text AS term_label
         FROM  {W.FACT} fsr
         JOIN  public.dim_academic_term  t
@@ -74,6 +93,8 @@ class _HistoryLoader(QThread):
         {W.STAGING_JOINS}
         LEFT JOIN public.dim_risk_level rl
               ON rl.risk_level_id = fsr.risk_level_id
+        LEFT JOIN public.model_registry mr
+              ON mr.model_id = fsr.model_id
         WHERE t.academic_year = %s
           AND t.semester      = %s
         ORDER BY fsr.predicted_risk_score DESC NULLS LAST
@@ -518,15 +539,15 @@ class PredictionHistoryPage(QWidget):
         table_layout = QVBoxLayout(table_frame)
         table_layout.setContentsMargins(0, 0, 0, 0)
 
-        # Columns: Student ID, Program, College, Risk Level, Score, Predicted At
-        # ("Name" column removed — Student ID is the sole displayed identifier,
-        # per data privacy requirements)
+        # Columns: Student ID, Program, College, Risk Level, Score,
+        # Predicted At, Model ("Name" column removed — Student ID is the sole
+        # displayed identifier, per data privacy requirements)
         self._table = QTableWidget()
         self._table.setObjectName("histTable")
-        self._table.setColumnCount(6)
+        self._table.setColumnCount(7)
         self._table.setHorizontalHeaderLabels([
             "Student ID", "Program", "College",
-            "Risk Level", "Score", "Predicted At",
+            "Risk Level", "Score", "Predicted At", "Model",
         ])
         self._table.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
         self._table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
@@ -542,6 +563,8 @@ class PredictionHistoryPage(QWidget):
             4, QHeaderView.ResizeMode.ResizeToContents)
         self._table.horizontalHeader().setSectionResizeMode(
             5, QHeaderView.ResizeMode.ResizeToContents)
+        self._table.horizontalHeader().setSectionResizeMode(
+            6, QHeaderView.ResizeMode.ResizeToContents)
 
         table_layout.addWidget(self._table)
         self._stack.addWidget(table_frame)   # index 1
@@ -644,7 +667,7 @@ class PredictionHistoryPage(QWidget):
 
         self._rows = rows
         self._term_lbl.setText(
-            f"📅  {term_label}  ·  {len(rows):,} students")
+            f"📅  {term_label}  ·  {len(rows):,} students  ·  {_run_summary(rows)}")
         self._update_stats(rows)
         self._populate_filter_dropdowns()
         self._apply_filter()
@@ -669,7 +692,8 @@ class PredictionHistoryPage(QWidget):
             return
         self._rows = rows
         self._term_lbl.setText(
-            f"📅  {term_label}  ·  {len(rows):,} students  ↻ Updated just now")
+            f"📅  {term_label}  ·  {len(rows):,} students  ·  {_run_summary(rows)}"
+            "  ↻ Updated just now")
         self._update_stats(rows)
         self._populate_filter_dropdowns()
         self._apply_filter()
@@ -945,7 +969,8 @@ class PredictionHistoryPage(QWidget):
                 if hasattr(predicted_at, "strftime")
                 else str(predicted_at)[:16] if predicted_at else "—"
             )
-            # Columns: Student ID, Program, College, Risk Level, Score, Predicted At
+            # Columns: Student ID, Program, College, Risk Level, Score,
+            # Predicted At, Model
             cells = [
                 str(row.get("student_id", "—")),
                 str(row.get("program",    "—")),
@@ -953,6 +978,7 @@ class PredictionHistoryPage(QWidget):
                 str(row.get("risk_label", "—")),
                 score_pct,
                 ts_str,
+                str(row.get("model_version") or "—"),
             ]
             for col_i, text in enumerate(cells):
                 item = QTableWidgetItem(text)
@@ -967,11 +993,13 @@ class PredictionHistoryPage(QWidget):
                     item.setForeground(color)
                     item.setFont(QFont("Segoe UI", 10, QFont.Weight.DemiBold))
                 if col_i == 4 and score_raw is not None:   # Score
-                    pct = float(score_raw) * 100
-                    item.setForeground(QColor(
-                        "#DC2626" if pct >= 50 else
-                        "#D97706" if pct >= 25 else "#16A34A"
-                    ))
+                    # Same colour as the saved risk level, which follows the
+                    # cut-offs in Settings (not fixed 50% / 25% bands).
+                    item.setForeground({
+                        "high_risk":     QColor("#DC2626"),
+                        "moderate_risk": QColor("#D97706"),
+                        "low_risk":      QColor("#16A34A"),
+                    }.get(category, QColor(17, 24, 39, 147)))
                 self._table.setItem(row_i, col_i, item)
 
     # ─────────────────────────────────────────────────────────────────

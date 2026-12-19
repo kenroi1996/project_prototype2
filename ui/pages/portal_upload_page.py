@@ -37,6 +37,7 @@ class PortalUploadPage(QWidget):
         super().__init__()
         self._portal_key = portal_key
         self.config = PORTAL_CONFIGS[portal_key]
+        self.setAcceptDrops(True)          # files can be dropped on the page
         # Every office, Guidance included, uploads its file as it is: no
         # preview or cleaning windows. Cleaning happens once, on the merged
         # data, in the Guidance prediction step (FR10).
@@ -579,7 +580,7 @@ class PortalUploadPage(QWidget):
         self._cleaned_rows = None
         self._last_updated = None
 
-        self._upload_lbl.setText("Drag & drop CSV file here")
+        self._upload_lbl.setText("Drag & drop a CSV or Excel file here")
         self._hint_lbl.setText(f"or browse for {self.config['file_hint']}")
         self.file_label.setText("No file selected")
         self.file_label.setStyleSheet("color: #6B7280; font-size: 12px;")
@@ -610,6 +611,23 @@ class PortalUploadPage(QWidget):
         layout.addWidget(lbl)      # label on top, number below (as on the Dashboard)
         layout.addWidget(val)
         return tile, val
+
+    # ── Drag and drop onto the page ──────────────────────────────
+    # The upload box says "Drag & drop"; a dropped file goes through the
+    # same checks as Browse Files (type, empty, ID column, model columns).
+
+    def dragEnterEvent(self, event):
+        urls = event.mimeData().urls() if event.mimeData().hasUrls() else []
+        if len(urls) == 1 and urls[0].isLocalFile():
+            event.acceptProposedAction()
+        else:
+            event.ignore()
+
+    def dropEvent(self, event):
+        urls = event.mimeData().urls()
+        if urls and urls[0].isLocalFile():
+            event.acceptProposedAction()
+            self._upload_csv(urls[0].toLocalFile())
 
     def _browse_file(self):
         path, _ = QFileDialog.getOpenFileName(
@@ -667,8 +685,17 @@ class PortalUploadPage(QWidget):
     def _upload_csv(self, path: str) -> None:
         """FR3: load the office's CSV or Excel file, check its columns, keep
         it ready to submit. The data is not cleaned or changed."""
-        from services.database_service import check_upload_columns
+        from services.database_service import check_upload_columns, active_model_features
         name = path.replace("\\", "/").split("/")[-1]
+        # TC-09: only CSV and Excel files; say so before trying to read it.
+        if not path.lower().endswith((".csv", ".xlsx", ".xls")):
+            ext = ("." + name.rsplit(".", 1)[-1]) if "." in name else "no extension"
+            QMessageBox.critical(
+                self, "Unsupported File Type",
+                f"{name} is not a CSV or Excel file ({ext}).\n\n"
+                "Only CSV or Excel (.csv, .xlsx, .xls) files are accepted. "
+                "Save the data in one of these formats and upload it again.")
+            return
         try:
             if path.lower().endswith((".xlsx", ".xls")):
                 headers, rows = self._read_excel(path)
@@ -682,7 +709,8 @@ class PortalUploadPage(QWidget):
                                 f"{name} has no data rows to upload.")
             return
 
-        check = check_upload_columns(self._portal_key, headers)
+        check = check_upload_columns(self._portal_key, headers,
+                                     active_model_features(DataStore.get().db_conn))
         if not check["has_id"]:
             QMessageBox.critical(
                 self, "Required Column Missing",
@@ -692,9 +720,27 @@ class PortalUploadPage(QWidget):
                 "match it with the other offices' data. Fix the file and "
                 "upload it again.")
             return
-        # Other missing columns are not checked here: the Guidance Admin
-        # sees them at prediction time, where each student with a missing
-        # model input is listed as incomplete.
+        # TC-07: columns the active model needs from this office are named
+        # here. The upload may still go ahead (the Guidance Admin decides at
+        # prediction time); those students will show as incomplete.
+        if check["missing_required"]:
+            cols = "\n".join(f"  •  {c}" for c in check["missing_required"])
+            box = QMessageBox(self)
+            box.setIcon(QMessageBox.Icon.Warning)
+            box.setWindowTitle("Required Columns Missing")
+            box.setText(f"{name} is missing column(s) the prediction model needs:")
+            box.setInformativeText(
+                f"{cols}\n\nStudents in this file cannot be scored until these "
+                "columns are uploaded. Upload the file anyway?")
+            box.setStandardButtons(QMessageBox.StandardButton.Yes
+                                   | QMessageBox.StandardButton.No)
+            box.setDefaultButton(QMessageBox.StandardButton.No)
+            box.button(QMessageBox.StandardButton.Yes).setText("Upload anyway")
+            box.button(QMessageBox.StandardButton.No).setText("Cancel")
+            box.setStyleSheet("QLabel { color:#111827; } QMessageBox { background:#FFFFFF; }"
+                              " QPushButton { color:#111827; padding:6px 14px; }")
+            if box.exec() != QMessageBox.StandardButton.Yes:
+                return
 
         self._cleaned_headers = headers
         self._cleaned_rows = rows
@@ -922,7 +968,7 @@ class PortalUploadPage(QWidget):
         icon.setObjectName("portalUploadIcon")
         icon.setAlignment(Qt.AlignmentFlag.AlignCenter)
 
-        self._upload_lbl = QLabel("Drag & drop CSV file here")
+        self._upload_lbl = QLabel("Drag & drop a CSV or Excel file here")
         self._upload_lbl.setObjectName("portalUploadTitle")
         self._upload_lbl.setAlignment(Qt.AlignmentFlag.AlignCenter)
 

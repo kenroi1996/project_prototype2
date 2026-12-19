@@ -221,8 +221,17 @@ def load_active(conn) -> Optional[dict[str, Any]]:
         "model_name": meta.get("model_name") or "Model bundle",
         "model_db_id": model_db_id,
         "metadata": meta,
+        # Calibrated model -> its scores are probabilities (FR12 wording).
+        "calibrated": (bool(meta["calibrated"]) if "calibrated" in meta
+                       else _is_calibrated(pipe) or "calibrat" in
+                       str(meta.get("model_name", "")).lower()),
         "model_ready": True,
     }
+
+
+def _is_calibrated(pipe) -> bool:
+    from services.model_bundle import is_calibrated
+    return is_calibrated(pipe)
 
 
 def model_tag(bundle: dict) -> str:
@@ -527,6 +536,7 @@ def run(bundle: dict, unified_dataset: dict, progress_cb=None):
             "gwa": meta.get("gwa", "—"),
             "absences": meta.get("absences", "—"),
             "model_version": tag,
+            "calibrated": bool(bundle.get("calibrated")),
             **{k: v for k, v in meta.items()},
         }
         if i in pos:
