@@ -1,6 +1,16 @@
 import os
 import sys
 
+# ── Packaged app (PyInstaller) ────────────────────────────────────────────────
+# Icons, images and the stylesheet are opened with paths like "assets/...",
+# relative to the working folder. Work from the folder that holds them: the
+# project folder when run from source, the bundled files when packaged.
+_BASE = getattr(sys, "_MEIPASS", None) or os.path.dirname(os.path.abspath(__file__))
+os.chdir(_BASE)
+
+# Load .env first: the encryption key is read when services are imported.
+import config  # noqa: E402,F401
+
 if sys.platform == "win32":
     try:
         import PyQt6 as _p
@@ -17,7 +27,7 @@ from PyQt6.QtWidgets import QApplication
 from ui.pages.login_dialog import LoginDialog
 
 
-ROOT        = Path(__file__).resolve().parent
+ROOT        = Path(_BASE)
 STYLES_PATH = ROOT / "assets" / "styles" / "theme.qss"
 
 

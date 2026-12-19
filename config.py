@@ -5,9 +5,21 @@ from pathlib import Path
 
 from dotenv import load_dotenv
 
-# ── Load .env from project root (works regardless of cwd) ────────────────────
-_ENV_PATH = Path(__file__).resolve().parent / ".env"
+import sys
+
+# ── Load .env ─────────────────────────────────────────────────────────────────
+# From source: the project folder. Packaged with PyInstaller: next to
+# EarlyAlert.exe (each computer keeps its own database settings there; the
+# .env is never built into the app), or %USERPROFILE%\.earlyalert\.env.
+if getattr(sys, "frozen", False):
+    _CANDIDATES = [Path(sys.executable).resolve().parent / ".env",
+                   Path.home() / ".earlyalert" / ".env"]
+else:
+    _CANDIDATES = [Path(__file__).resolve().parent / ".env"]
+_ENV_PATH = next((p for p in _CANDIDATES if p.is_file()), _CANDIDATES[0])
 load_dotenv(dotenv_path=_ENV_PATH, override=False)
+ENV_FILE: str = str(_ENV_PATH)
+ENV_FOUND: bool = _ENV_PATH.is_file()
 
 
 def _require(key: str) -> str:

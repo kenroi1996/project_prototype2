@@ -33,3 +33,7 @@ ml/saved_models/
 
 # Test / tool caches
 .pytest_cache/
+
+# PyInstaller output
+build/
+dist/

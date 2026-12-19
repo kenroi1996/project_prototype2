@@ -35,7 +35,12 @@ class _AuthWorker(QThread):
             from database.connection import get_connection
             conn = get_connection()
             if conn is None:
-                self.finished.emit(False, "Could not connect to the database.", None)
+                import config
+                where = (f"Server {config.DB_HOST}:{config.DB_PORT}, database "
+                         f"{config.DB_NAME}.")
+                if not config.ENV_FOUND:
+                    where += f" No settings file found — put a .env at {config.ENV_FILE}."
+                self.finished.emit(False, f"Could not connect to the database. {where}", None)
                 return
 
             from services.auth_service import AuthService
@@ -688,7 +693,7 @@ class LoginDialog(QDialog):
                 background-color: #4F46E5;
                 border: none; border-radius: 10px;
                 color: white; font-size: 14px; font-weight: 700;
-                text-align: center;
+                text-align: center; 
             }
             #loginBtn:hover   { background-color: rgba(79, 70, 229, 0.85); }
             #loginBtn:pressed { background-color: rgba(79, 70, 229, 0.7); }
